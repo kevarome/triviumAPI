@@ -65,6 +65,12 @@ class LeaderboardRepositoryTest {
         assertThat(result.entries().getFirst().username()).isEqualTo("Player 01");
         assertThat(result.entries().getLast().username()).isEqualTo("Player 50");
         assertThat(result.entries()).extracting(LeaderboardEntry::rank).containsOnly(1L);
+
+        User lastPlayer = player("Late arrival");
+        saveQuiz(lastPlayer, single, 0);
+        sessions.flush();
+        assertThat(leaderboard.findPlacement(lastPlayer.getId()))
+                .contains(new LeaderboardRepository.Placement(52, 52));
     }
 
     private User player(String username) {

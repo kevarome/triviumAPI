@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 class LeaderboardRepository {
@@ -25,14 +26,14 @@ class LeaderboardRepository {
                        count(*) as quizzes_played
                 from completed_quizzes
                 group by player_id
+            ),
+            ranked as (
+                select players.id as player_id, rank() over (order by correct_answers desc) as player_rank,
+                       players.username, correct_answers, questions_answered, quizzes_played,
+                       count(*) over () as ranked_players
+                from player_totals
+                join players on players.id = player_totals.player_id
             )
-            select rank() over (order by correct_answers desc) as player_rank,
-                   players.username, correct_answers, questions_answered, quizzes_played,
-                   count(*) over () as ranked_players
-            from player_totals
-            join players on players.id = player_totals.player_id
-            order by correct_answers desc, players.username, players.id
-            fetch first 50 rows only
             """;
 
     private final JdbcTemplate database;
@@ -42,7 +43,12 @@ class LeaderboardRepository {
     }
 
     Leaderboard findStandings() {
-        return database.query(STANDINGS, rows -> {
+        String topPlayers = STANDINGS + """
+                select * from ranked
+                order by player_rank, username, player_id
+                fetch first 50 rows only
+                """;
+        return database.query(topPlayers, rows -> {
             List<LeaderboardEntry> entries = new ArrayList<>();
             long rankedPlayers = 0;
             while (rows.next()) {
@@ -56,5 +62,15 @@ class LeaderboardRepository {
             }
             return new Leaderboard(entries, rankedPlayers);
         });
+    }
+
+    Optional<Placement> findPlacement(long playerId) {
+        String personalRank = STANDINGS + "select player_rank, ranked_players from ranked where player_id = ?";
+        return database.query(personalRank,
+                (row, index) -> new Placement(row.getLong("player_rank"), row.getLong("ranked_players")),
+                playerId).stream().findFirst();
+    }
+
+    record Placement(long rank, long rankedPlayers) {
     }
 }
