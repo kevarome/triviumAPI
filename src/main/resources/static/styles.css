@@ -129,6 +129,43 @@ tbody .rank { font-family: var(--mono); color: var(--muted); font-size: .8rem; }
 .identity { min-width: 0; overflow-wrap: anywhere; }
 .username { font-size: .95rem; font-weight: 650; }
 tbody .detail { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+.accuracy-meter {
+  display: inline-block;
+  vertical-align: middle;
+  width: clamp(24px, 3vw, 44px);
+  height: 4px;
+  margin-right: 7px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #394057;
+}
+.accuracy-meter i {
+  display: block;
+  height: 100%;
+  background: #99a6c5;
+}
+.accuracy {
+  display: inline-block;
+  min-width: 4ch;
+}
+[data-rank="1"] {
+  background: linear-gradient(90deg, #d7f85a0b, transparent 70%);
+}
+[data-rank="1"] .rank {
+  box-shadow: inset 3px 0 var(--lime);
+}
+[data-rank="1"] .accuracy-meter i {
+  background: var(--lime);
+}
+[data-rank="2"] .rank-label, [data-rank="3"] .rank-label {
+  border: 1px solid #626b86;
+  border-radius: 4px;
+  color: #d0d8ed;
+}
+[data-rank="3"] .rank-label {
+  color: #dbbba8;
+  border-color: #735f59;
+}
 tbody .points { color: var(--lime); font: 800 1.6rem/1.1 var(--display); }
 .mobile-stats { display: none; }
 .board-state { text-align: center; padding: 28px 20px; }

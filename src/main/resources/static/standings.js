@@ -1,3 +1,5 @@
+import { replaceStandingsRows } from "./standings-motion.js";
+
 const select = (selector) => document.querySelector(selector);
 const rows = select("#rows");
 const state = select("#board-state");
@@ -18,9 +20,10 @@ function showState(title, description, canPlay = false) {
 
 function createRow(entry) {
   const row = select("#entry-template").content.firstElementChild.cloneNode(true);
-  const accuracy = entry.questionsAnswered
-    ? Math.round(100 * entry.correctAnswers / entry.questionsAnswered) + "%"
-    : "—";
+  const accuracyPercent = entry.questionsAnswered
+    ? Math.round(100 * entry.correctAnswers / entry.questionsAnswered)
+    : 0;
+  const accuracy = entry.questionsAnswered ? `${accuracyPercent}%` : "—";
 
   row.dataset.player = entry.username;
   row.dataset.rank = entry.rank;
@@ -30,6 +33,7 @@ function createRow(entry) {
   row.querySelector(".avatar").textContent = Array.from(entry.username)[0]?.toLocaleUpperCase();
   row.querySelector(".quizzes").textContent = formatter.format(entry.quizzesPlayed);
   row.querySelector(".accuracy").textContent = accuracy;
+  row.querySelector(".accuracy-meter i").style.width = `${accuracyPercent}%`;
   row.querySelector(".mobile-stats").textContent =
     `${formatter.format(entry.quizzesPlayed)} ${entry.quizzesPlayed === 1 ? "quiz" : "quizzes"} · ${accuracy} accuracy`;
   row.querySelector(".points").textContent = formatter.format(entry.correctAnswers);
@@ -39,7 +43,7 @@ function createRow(entry) {
 function renderBoard({ entries, rankedPlayers }) {
   select("#player-count").textContent = formatter.format(rankedPlayers);
   select("#leading-score").textContent = entries.length ? formatter.format(entries[0].correctAnswers) : "—";
-  rows.replaceChildren(...entries.map(createRow));
+  replaceStandingsRows(rows, entries.map(createRow));
   if (entries.length) {
     state.hidden = true;
   } else {
