@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface QuizSessionRepository extends JpaRepository<QuizSession, Long> {
+    Optional<QuizSession> findByTokenAndPlayerId(String token, Long playerId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select quiz from QuizSession quiz where quiz.token = :token and quiz.player.id = :playerId")
     Optional<QuizSession> findForSubmission(@Param("token") String token, @Param("playerId") Long playerId);

@@ -87,6 +87,16 @@ class QuizService {
         return new QuizResult(score, assigned.size());
     }
 
+    @Transactional(readOnly = true)
+    QuizResult result(User player, String token) {
+        QuizSession session = sessions.findByTokenAndPlayerId(token, player.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
+        if (session.getScore() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Finish the quiz to see its score.");
+        }
+        return new QuizResult(session.getScore(), session.getQuestions().size());
+    }
+
     private static QuizQuestion toQuizQuestion(Question question) {
         List<QuizChoice> choices = new ArrayList<>();
         for (Choice choice : question.getChoices()) {

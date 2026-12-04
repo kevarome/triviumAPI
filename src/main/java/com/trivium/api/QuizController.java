@@ -9,6 +9,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -47,6 +51,15 @@ class QuizController {
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @Valid @RequestBody SubmitRequest request) {
         return quizzes.submit(auth.requirePlayer(apiKey), request.sessionToken(), request.answers());
+    }
+
+    @GetMapping("/{token}/result")
+    @Operation(summary = "Recover a completed quiz score")
+    ResponseEntity<QuizResult> result(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
+            @PathVariable String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(quizzes.result(auth.requirePlayer(apiKey), token));
     }
 
     record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count) {
