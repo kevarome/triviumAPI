@@ -101,6 +101,19 @@ class TriviumApiIntegrationTest {
     }
 
     @Test
+    void servesUpdatedNavigationEvenWhenTheBrowserHasAnOlderJarTimestamp() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/"))
+                .header("If-Modified-Since", "Fri, 01 Feb 1980 00:00:00 GMT")
+                .GET()
+                .build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).hasValue("no-cache");
+        assertThat(response.body()).contains("<a href=\"/play/\">Play</a>");
+    }
+
+    @Test
     void publishesSwaggerUiAndOpenApiSecuritySchemes() throws Exception {
         var request = HttpRequest.newBuilder(uri("/v3/api-docs")).GET()
                 .timeout(Duration.ofSeconds(10)).build();
