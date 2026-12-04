@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -44,7 +45,8 @@ class AdminQuestionController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mark exactly one choice as correct.");
         }
 
-        Question question = new Question(request.text().strip());
+        String explanation = StringUtils.hasText(request.explanation()) ? request.explanation().strip() : null;
+        Question question = new Question(request.text().strip(), explanation);
         for (NewChoice choice : request.choices()) {
             question.addChoice(choice.text().strip(), choice.correct());
         }
@@ -52,7 +54,8 @@ class AdminQuestionController {
     }
 
     record CreateQuestion(@NotBlank @Size(max = 500) String text,
-                          @NotNull @Size(min = 2, max = 10) List<@NotNull @Valid NewChoice> choices) {
+                          @NotNull @Size(min = 2, max = 10) List<@NotNull @Valid NewChoice> choices,
+                          @Size(max = Question.MAX_EXPLANATION_LENGTH) String explanation) {
     }
 
     record NewChoice(@NotBlank @Size(max = 250) String text, @NotNull Boolean correct) {

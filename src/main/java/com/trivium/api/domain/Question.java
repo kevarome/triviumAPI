@@ -16,12 +16,17 @@ import java.util.List;
 @Entity
 @Table(name = "questions")
 public class Question {
+    public static final int MAX_EXPLANATION_LENGTH = 1000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, length = 500)
     private String text;
+
+    @Column(length = MAX_EXPLANATION_LENGTH)
+    private String explanation;
 
     @OneToMany(mappedBy = "question", cascade = CascadeType.PERSIST)
     @OrderBy("id ASC")
@@ -31,7 +36,12 @@ public class Question {
     }
 
     public Question(String text) {
+        this(text, null);
+    }
+
+    public Question(String text, String explanation) {
         this.text = text;
+        this.explanation = explanation;
     }
 
     public void addChoice(String text, boolean correct) {
@@ -44,6 +54,16 @@ public class Question {
 
     public String getText() {
         return text;
+    }
+
+    public String getExplanation() {
+        return explanation;
+    }
+
+    public void addExplanationIfMissing(String explanation) {
+        if (this.explanation == null) {
+            this.explanation = explanation;
+        }
     }
 
     public List<Choice> getChoices() {
