@@ -1,6 +1,6 @@
 # TriviumAPI
 
-TriviumAPI is a Spring Boot REST API for authoring trivia questions, starting quizzes, and scoring answers. It uses a local H2 file database.
+TriviumAPI is a Spring Boot trivia app for authoring questions, playing quizzes, and tracking all-time standings. It uses a local H2 file database.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Install JDK 27 and Maven 3.10.2, then run this command from the repository root.
 mvn spring-boot:run
 ```
 
-The API listens on `127.0.0.1:8080` by default and stores its database under `data/`. Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to try the endpoints.
+The API listens on `127.0.0.1:8080` by default and stores its database under `data/`. Open the home page to see the standings, or use Swagger UI to play a quiz. [Leaderboard](http://localhost:8080/) · [Swagger UI](http://localhost:8080/swagger-ui/index.html)
 
 Run `mvn verify` to build the app and exercise the API against an in-memory H2 database.
 
@@ -53,3 +53,11 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
      ]
    }
    ```
+
+## View the standings
+
+Open the [leaderboard](http://localhost:8080/) and select **Refresh** after submitting a quiz. Each correct answer earns one point. The page displays up to 50 players, their completed quiz counts, and their accuracy across all answered questions. Equal point totals share a rank. Tied players appear in username order.
+
+Read the same standings from `GET /api/leaderboard`. The public endpoint returns `entries` and the total `rankedPlayers` count. A fresh database starts with an empty board.
+
+The [recreation report](docs/RECREATE.md) covers the build, database model, endpoints, interface, animations, and verification steps.
