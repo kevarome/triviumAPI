@@ -1,0 +1,190 @@
+/* The printed cards share an aspect ratio. Their face, border and corner marks scale together. */
+.deck-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  min-height: 420px;
+  border-inline-start: 1px solid var(--edge);
+  background:
+    radial-gradient(ellipse at 64% 33%, #5d658b80 0%, transparent 63%),
+    linear-gradient(125deg, #222942, #383f61 70%, #252a42);
+}
+.deck-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .52;
+  background-image: radial-gradient(#9fa9dc86 1px, transparent 1px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(138deg, transparent 4%, black 70%);
+}
+.deck-track {
+  position: absolute;
+  left: -15%;
+  top: 42%;
+  width: 128%;
+  height: 27%;
+  border: 1px solid #b4c47a62;
+  border-radius: 50%;
+  box-shadow: 0 0 0 14px #8990af0d, 0 0 0 15px #b1bad639;
+  transform: rotate(-22deg);
+}
+.deck-stack {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 39%;
+  aspect-ratio: .72;
+  transform: translate(-50%, -48%);
+  filter: drop-shadow(14px 23px 17px #11142680);
+}
+.art-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 8% / 6%;
+  border: 1px solid #8993bb;
+  box-shadow: 2px 4px 0 #121728, inset 0 0 0 2px #cad1e526;
+}
+.art-card.back {
+  transform: translate(12%, -3%) rotate(22deg);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, #a8b2ec39 7px 8px),
+    linear-gradient(145deg, #666e9f, #343b61);
+}
+.art-card.middle {
+  transform: translate(3%, -2%) rotate(7deg);
+  background:
+    repeating-linear-gradient(45deg, #acb7d537 0 1px, transparent 1px 7px),
+    linear-gradient(130deg, #6f7aa4, #474d6b 54%, #b4b9cc);
+}
+.art-card.front {
+  padding: 4%;
+  transform: translate(-10%, 1%) rotate(-12deg);
+  border-color: #edfca8;
+  background: linear-gradient(130deg, #f2ffa7, #e1f975 36%, #bad549 74%, #e8ff86);
+  box-shadow: 2px 5px 0 #738138, 4px 8px 0 #13182473;
+}
+.art-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  border: 1px solid #43531f;
+  border-radius: 5% / 4%;
+  color: #20283a;
+  background:
+    repeating-linear-gradient(133deg, #68743c22 0 1px, transparent 1px 6px),
+    radial-gradient(ellipse at 25% 20%, #f4ffbe, #d7ec69 48%, #aec748);
+}
+.art-core strong {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: .94;
+  border: 1px solid #657632;
+  border-radius: 50%;
+  outline: 1px solid #69782f;
+  outline-offset: 4px;
+  color: #26302b;
+  background: #d7ef72;
+  font: 800 24cqi/.9 var(--display);
+  text-shadow: 2px 2px 0 #c7d96e, 3px 3px 0 #687b36;
+  transform: skew(-5deg);
+}
+.card-corner, .art-spark, .result-emblem i {
+  position: absolute;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 60%, 50% 100%, 39% 60%, 0 50%, 39% 39%);
+}
+.card-corner { width: 12%; }
+.card-corner.top { left: 7%; top: 6%; }
+.card-corner.bottom { right: 7%; bottom: 6%; }
+.art-spark { width: 5%; color: #f0fac4; }
+.spark-near { left: 16%; top: 24%; }
+.spark-far { right: 13%; bottom: 22%; width: 3.4%; }
+
+.result-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+}
+.result-layout .display-title { max-width: 9ch; }
+.rank-line {
+  width: fit-content;
+  margin-top: 22px;
+  padding: 7px 12px;
+  border-inline-start: 3px solid var(--lime);
+  background: #293329;
+  color: var(--lime);
+  font-weight: 650;
+}
+.score-ticket {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 32px 24px;
+  border-inline-start: 1px dashed #a1ab797a;
+  background:
+    repeating-linear-gradient(130deg, transparent 0 10px, #c7d8a40d 10px 11px),
+    radial-gradient(ellipse at center, #3d4937, #252d35 75%);
+}
+.score-ticket .field-caption { color: #d9e2cb; }
+.result-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  filter: drop-shadow(3px 6px 0 #17201f);
+}
+.result-emblem::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px double #f3ffb1;
+  border-radius: 50%;
+  outline: 1px solid #91a342;
+  outline-offset: 3px;
+  background: linear-gradient(125deg, #fcffc3, #cada6e 52%, #8a9c44 90%);
+}
+.result-emblem i { width: 58%; color: #42542b; }
+.score-number {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  font: 800 clamp(2.6rem, 5vw, 4.6rem)/.92 var(--display);
+  color: #dbe1d7;
+  font-variant-numeric: tabular-nums;
+}
+.score-number strong { font-size: 1.7em; color: var(--lime); }
+.score-number span[aria-label] { font-size: .7em; color: #aab695; }
+
+@media (max-width: 720px) {
+  .deck-art {
+    grid-row: 1;
+    min-height: 0;
+    height: clamp(150px, 36vw, 218px);
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+  }
+  .deck-stack { width: min(22%, 112px); }
+  .deck-track { width: 65%; left: 17%; transform: rotate(-12deg); }
+  .art-core strong { font-size: min(12cqi, 66px); }
+  .spark-near { left: 26%; width: 3%; }
+  .spark-far { right: 26%; width: 2%; }
+  .result-layout { grid-template-columns: 1fr; }
+  .score-ticket { grid-row: 1; border: 0; border-bottom: 1px dashed #a1ab797a; padding: 23px; }
+  .result-emblem { width: 46px; margin-bottom: 3px; }
+  .result-layout .display-title { max-width: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action, .answer {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+}
