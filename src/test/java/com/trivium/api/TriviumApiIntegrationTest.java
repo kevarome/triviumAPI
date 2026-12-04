@@ -49,8 +49,12 @@ class TriviumApiIntegrationTest {
         post(START, null, 401, PLAYER_HEADER, "bad-key");
         post(START, null, 409, PLAYER_HEADER, playerKey);
 
-        var planet = question("Which planet is closest to the Sun?", "Mercury", "Venus");
-        var bird = question("Which bird cannot fly?", "Emu", "Eagle");
+        String planetPrompt = "Which planet is closest to the Sun?";
+        String birdPrompt = "Which bird cannot fly?";
+        String explanation = "Mercury orbits closer to the Sun than any other planet.";
+        var planet = Map.of("text", planetPrompt, "choices", choices("Mercury", "Venus"),
+                "explanation", explanation);
+        var bird = Map.of("text", birdPrompt, "choices", choices("Emu", "Eagle"));
         post(QUESTIONS, planet, 401, ADMIN_HEADER, "bad-key");
         long planetId = post(QUESTIONS, planet, 201, ADMIN_HEADER, ADMIN_KEY).get("id").longValue();
         long birdId = post(QUESTIONS, bird, 201, ADMIN_HEADER, ADMIN_KEY).get("id").longValue();
@@ -63,13 +67,26 @@ class TriviumApiIntegrationTest {
         getWithPlayerKey(resultUrl, playerKey, 409);
         JsonNode questions = quiz.get("questions");
         assertThat(questions.size()).isEqualTo(2);
+        for (JsonNode question : questions) {
+            assertThat(question.has("explanation")).isFalse();
+            assertThat(question.has("correctChoiceId")).isFalse();
+            assertThat(question.has("correctChoiceText")).isFalse();
+            for (JsonNode choice : question.get("choices")) {
+                assertThat(choice.has("correct")).isFalse();
+            }
+        }
 
         long mercuryId = choiceId(questions, planetId, "Mercury");
+        long emuId = choiceId(questions, birdId, "Emu");
         long eagleId = choiceId(questions, birdId, "Eagle");
         var rightAnswer = Map.of("questionId", planetId, "choiceId", mercuryId);
         var wrongAnswer = Map.of("questionId", birdId, "choiceId", eagleId);
         var foreignChoice = Map.of("questionId", birdId, "choiceId", mercuryId);
-        var answers = submission(sessionToken, List.of(wrongAnswer, rightAnswer));
+        // Always submit in reverse order, regardless of which question was assigned first.
+        int planetPosition = questions.get(0).get("id").longValue() == planetId ? 0 : 1;
+        int birdPosition = 1 - planetPosition;
+        var answers = submission(sessionToken, planetPosition == 0
+                ? List.of(wrongAnswer, rightAnswer) : List.of(rightAnswer, wrongAnswer));
 
         post(SUBMIT, answers, 404, PLAYER_HEADER, otherKey);
         post(SUBMIT, submission(sessionToken, List.of(rightAnswer)), 400, PLAYER_HEADER, playerKey);
@@ -85,6 +102,24 @@ class TriviumApiIntegrationTest {
         JsonNode result = json.readTree(first.statusCode() == 200 ? first.body() : second.body());
         assertThat(result.get("score").intValue()).isEqualTo(1);
         assertThat(result.get("total").intValue()).isEqualTo(2);
+        JsonNode review = result.get("review");
+        assertThat(review.size()).isEqualTo(2);
+        assertThat(review.get(planetPosition)).isEqualTo(json.readTree("""
+                {
+                  "questionId": %d, "questionText": "%s",
+                  "selectedChoiceId": %d, "selectedChoiceText": "Mercury",
+                  "correctChoiceId": %d, "correctChoiceText": "Mercury",
+                  "correct": true, "explanation": "%s"
+                }
+                """.formatted(planetId, planetPrompt, mercuryId, mercuryId, explanation)));
+        assertThat(review.get(birdPosition)).isEqualTo(json.readTree("""
+                {
+                  "questionId": %d, "questionText": "%s",
+                  "selectedChoiceId": %d, "selectedChoiceText": "Eagle",
+                  "correctChoiceId": %d, "correctChoiceText": "Emu",
+                  "correct": false, "explanation": null
+                }
+                """.formatted(birdId, birdPrompt, eagleId, emuId)));
         assertThat(getWithPlayerKey(resultUrl, playerKey, 200)).isEqualTo(result);
         getWithPlayerKey(resultUrl, otherKey, 404);
 
@@ -155,10 +190,10 @@ class TriviumApiIntegrationTest {
         return key;
     }
 
-    private Map<String, Object> question(String text, String correct, String incorrect) {
-        return Map.of("text", text, "choices", List.of(
+    private List<Map<String, Object>> choices(String correct, String incorrect) {
+        return List.of(
                 Map.of("text", correct, "correct", true),
-                Map.of("text", incorrect, "correct", false)));
+                Map.of("text", incorrect, "correct", false));
     }
 
     private Map<String, Object> submission(String token, List<Map<String, Long>> answers) {
@@ -169,7 +204,6 @@ class TriviumApiIntegrationTest {
         for (JsonNode question : questions) {
             if (question.get("id").longValue() == questionId) {
                 for (JsonNode choice : question.get("choices")) {
-                    assertThat(choice.has("correct")).isFalse();
                     if (choiceText.equals(choice.get("text").stringValue())) {
                         return choice.get("id").longValue();
                     }

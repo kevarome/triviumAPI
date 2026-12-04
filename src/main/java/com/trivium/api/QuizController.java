@@ -46,7 +46,7 @@ class QuizController {
     }
 
     @PostMapping("/submit")
-    @Operation(summary = "Submit one answer per question and score the quiz")
+    @Operation(summary = "Submit one answer per question and receive a score with answer review")
     QuizResult submit(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @Valid @RequestBody SubmitRequest request) {
@@ -54,7 +54,7 @@ class QuizController {
     }
 
     @GetMapping("/{token}/result")
-    @Operation(summary = "Recover a completed quiz score")
+    @Operation(summary = "Recover a completed quiz score and answer review")
     ResponseEntity<QuizResult> result(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @PathVariable String token) {
@@ -81,6 +81,12 @@ class QuizController {
     record QuizChoice(long id, String text) {
     }
 
-    record QuizResult(int score, int total) {
+    record QuizResult(int score, int total, List<AnswerReview> review) {
+    }
+
+    record AnswerReview(long questionId, String questionText,
+                        long selectedChoiceId, String selectedChoiceText,
+                        long correctChoiceId, String correctChoiceText,
+                        boolean correct, String explanation) {
     }
 }

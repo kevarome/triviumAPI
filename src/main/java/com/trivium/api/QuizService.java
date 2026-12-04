@@ -1,6 +1,7 @@
 package com.trivium.api;
 
 import com.trivium.api.QuizController.Answer;
+import com.trivium.api.QuizController.AnswerReview;
 import com.trivium.api.QuizController.QuizChoice;
 import com.trivium.api.QuizController.QuizQuestion;
 import com.trivium.api.QuizController.QuizResult;
@@ -67,24 +68,22 @@ class QuizService {
         }
 
         int score = 0;
+        List<AnswerReview> review = new ArrayList<>(assigned.size());
         for (Question question : assigned) {
             Long choiceId = choiceByQuestion.get(question.getId());
             if (choiceId == null) {
                 throw oneAnswerPerQuestion();
             }
 
-            Choice selectedChoice = question.getChoices().stream()
-                    .filter(choice -> choiceId.equals(choice.getId()))
-                    .findFirst()
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST, "A selected choice does not belong to its question."));
-            if (selectedChoice.isCorrect()) {
+            AnswerReview answerReview = reviewAnswer(question, choiceId);
+            review.add(answerReview);
+            if (answerReview.correct()) {
                 score++;
             }
         }
 
-        session.recordScore(score);
-        return new QuizResult(score, assigned.size());
+        session.recordSubmission(score, choiceByQuestion);
+        return new QuizResult(score, assigned.size(), review);
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +93,28 @@ class QuizService {
         if (session.getScore() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Finish the quiz to see its score.");
         }
-        return new QuizResult(session.getScore(), session.getQuestions().size());
+        List<Question> assigned = session.getQuestions();
+        Map<Long, Long> submittedChoices = session.getSubmittedChoices();
+        // Rounds scored before answer review was introduced have no saved choices.
+        List<AnswerReview> review = submittedChoices.isEmpty() ? List.of() : assigned.stream()
+                .map(question -> reviewAnswer(question, submittedChoices.get(question.getId())))
+                .toList();
+        return new QuizResult(session.getScore(), assigned.size(), review);
+    }
+
+    private static AnswerReview reviewAnswer(Question question, Long choiceId) {
+        List<Choice> choices = question.getChoices();
+        Choice selected = choices.stream()
+                .filter(choice -> choice.getId().equals(choiceId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "A selected choice does not belong to its question."));
+        Choice correct = choices.stream()
+                .filter(Choice::isCorrect)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("A quiz question has no correct choice."));
+        return new AnswerReview(question.getId(), question.getText(), selected.getId(), selected.getText(),
+                correct.getId(), correct.getText(), selected.isCorrect(), question.getExplanation());
     }
 
     private static QuizQuestion toQuizQuestion(Question question) {
