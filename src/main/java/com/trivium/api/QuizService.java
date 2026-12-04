@@ -1,0 +1,102 @@
+package com.trivium.api;
+
+import com.trivium.api.QuizController.Answer;
+import com.trivium.api.QuizController.QuizChoice;
+import com.trivium.api.QuizController.QuizQuestion;
+import com.trivium.api.QuizController.QuizResult;
+import com.trivium.api.QuizController.StartedQuiz;
+import com.trivium.api.domain.Choice;
+import com.trivium.api.domain.Question;
+import com.trivium.api.domain.QuestionRepository;
+import com.trivium.api.domain.QuizSession;
+import com.trivium.api.domain.QuizSessionRepository;
+import com.trivium.api.domain.User;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+class QuizService {
+    private final QuestionRepository questions;
+    private final QuizSessionRepository sessions;
+
+    QuizService(QuestionRepository questions, QuizSessionRepository sessions) {
+        this.questions = questions;
+        this.sessions = sessions;
+    }
+
+    @Transactional
+    StartedQuiz start(User player, int count) {
+        List<Question> selected = questions.findRandom(PageRequest.of(0, count));
+        if (selected.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The question bank is empty.");
+        }
+
+        String token = UUID.randomUUID().toString();
+        sessions.save(new QuizSession(player, token, selected));
+        return new StartedQuiz(token, selected.stream().map(QuizService::toQuizQuestion).toList());
+    }
+
+    @Transactional
+    QuizResult submit(User player, String token, List<Answer> answers) {
+        QuizSession session = sessions.findForSubmission(token, player.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
+        if (session.getScore() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This quiz has already been submitted.");
+        }
+
+        List<Question> assigned = session.getQuestions();
+        if (answers.size() != assigned.size()) {
+            throw oneAnswerPerQuestion();
+        }
+
+        Map<Long, Long> choiceByQuestion = new HashMap<>();
+        for (Answer answer : answers) {
+            if (choiceByQuestion.putIfAbsent(answer.questionId(), answer.choiceId()) != null) {
+                throw oneAnswerPerQuestion();
+            }
+        }
+
+        int score = 0;
+        for (Question question : assigned) {
+            Long choiceId = choiceByQuestion.get(question.getId());
+            if (choiceId == null) {
+                throw oneAnswerPerQuestion();
+            }
+
+            Choice selectedChoice = question.getChoices().stream()
+                    .filter(choice -> choiceId.equals(choice.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "A selected choice does not belong to its question."));
+            if (selectedChoice.isCorrect()) {
+                score++;
+            }
+        }
+
+        session.recordScore(score);
+        return new QuizResult(score, assigned.size());
+    }
+
+    private static QuizQuestion toQuizQuestion(Question question) {
+        List<QuizChoice> choices = new ArrayList<>();
+        for (Choice choice : question.getChoices()) {
+            choices.add(new QuizChoice(choice.getId(), choice.getText()));
+        }
+        Collections.shuffle(choices);
+        return new QuizQuestion(question.getId(), question.getText(), choices);
+    }
+
+    private static ResponseStatusException oneAnswerPerQuestion() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide one answer for each quiz question.");
+    }
+}

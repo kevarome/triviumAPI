@@ -1,0 +1,73 @@
+package com.trivium.api;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/quiz")
+@SecurityRequirement(name = "playerKey")
+class QuizController {
+    private static final int DEFAULT_QUESTION_COUNT = 10;
+    private static final int MAX_QUESTION_COUNT = 100;
+
+    private final PlayerAuth auth;
+    private final QuizService quizzes;
+
+    QuizController(PlayerAuth auth, QuizService quizzes) {
+        this.auth = auth;
+        this.quizzes = quizzes;
+    }
+
+    @PostMapping("/start")
+    @Operation(summary = "Start a quiz with randomly selected questions")
+    StartedQuiz start(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
+            @Valid @RequestBody(required = false) StartRequest request) {
+        int count = request == null || request.count() == null ? DEFAULT_QUESTION_COUNT : request.count();
+        return quizzes.start(auth.requirePlayer(apiKey), count);
+    }
+
+    @PostMapping("/submit")
+    @Operation(summary = "Submit one answer per question and score the quiz")
+    QuizResult submit(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
+            @Valid @RequestBody SubmitRequest request) {
+        return quizzes.submit(auth.requirePlayer(apiKey), request.sessionToken(), request.answers());
+    }
+
+    record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count) {
+    }
+
+    record SubmitRequest(@NotBlank @Size(max = 36) String sessionToken,
+                         @NotNull @Size(min = 1, max = MAX_QUESTION_COUNT) List<@NotNull @Valid Answer> answers) {
+    }
+
+    record Answer(@NotNull @Positive Long questionId, @NotNull @Positive Long choiceId) {
+    }
+
+    record StartedQuiz(String sessionToken, List<QuizQuestion> questions) {
+    }
+
+    record QuizQuestion(long id, String text, List<QuizChoice> choices) {
+    }
+
+    record QuizChoice(long id, String text) {
+    }
+
+    record QuizResult(int score, int total) {
+    }
+}
