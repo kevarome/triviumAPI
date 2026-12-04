@@ -1,6 +1,6 @@
 # Recreating TriviumAPI
 
-TriviumAPI lets an administrator write trivia questions and players take quizzes. The public leaderboard uses the scores from those quizzes. One Spring Boot process serves the API, the leaderboard page, and Swagger UI. H2 keeps the data in a local file.
+TriviumAPI lets an administrator write trivia questions and players take quizzes. The public leaderboard uses the scores from those quizzes. One Spring Boot process serves the API, the playable quiz, the leaderboard, and Swagger UI. H2 keeps the data in a local file.
 
 The initial brief called for Spring Boot 3.3 and Java 17. The request for current releases led to the Spring Boot 4.2.0 and Java 27 build recorded here.
 
@@ -80,6 +80,18 @@ Expose `GET /api/leaderboard` to the public. Use completed quiz sessions as the 
 6. Render points from `correctAnswers`. For accuracy, divide that player's total correct answers by their total answered questions and round once to a whole percentage. Render the same value in the desktop accuracy meter and the text on mobile. [Table rendering](../src/main/resources/static/standings.js) · [Layout](../src/main/resources/static/styles.css)
 7. Key the row transitions by username so movement follows the player through a tie or a change of place. Measure row positions before and after replacing the rows, animate the vertical difference to zero, and highlight changed scores. Stagger new arrivals briefly and skip the movement when reduced motion is enabled. The trophy entrance and shine use CSS keyframes under the same motion preference. [Row animations](../src/main/resources/static/standings-motion.js) · [Trophy illustration](../src/main/resources/static/trophy.css)
 
+### Add the browser quiz
+
+1. Seed twelve starter questions in a transactional application runner. Check the question bank before inserting any rows. This gives a new installation a playable first round and respects an existing collection. [Starter questions](../src/main/java/com/trivium/api/StarterQuestions.java)
+2. Add a player-key lookup at `GET /api/auth/me` and an owner-scoped score lookup at `GET /api/quiz/{token}/result`. Compute personal placement at `GET /api/leaderboard/me` by filtering the ranked result after the window functions run. This returns an accurate position beyond the public top 50.
+3. Create welcome, question, and result sections in the same page and redirect `/play` there. Share the leaderboard typeface and colors. Give options native radio inputs, group them under the question heading, and move focus to the new heading as the player advances. [Page and styles](../src/main/resources/static/play)
+4. Register new players, or validate a supplied key for returning players. Keep the current identity in local storage. Save the assigned questions, chosen IDs, index, and submission state in tab-scoped session storage after each interaction. Build the submission from those IDs. After a dropped response, recover the score from the server. [Session handling](../src/main/resources/static/play/quiz-session.js) · [Gameplay](../src/main/resources/static/play/play.js)
+5. Serve the Motion 14.14.0 browser bundle locally alongside its MIT license. To reproduce the dependency, download the pinned npm archive, check its SHA-512 digest, then copy `package/dist/motion.js` and `package/LICENSE.md` into the vendor directory under their committed names. Spring Boot packages these assets into the JAR. [Archive and integrity value](../src/main/resources/static/vendor/Motion-NOTICE.txt)
+6. Sequence question entrances and answer selections with Motion. Draw the card deck and score medal in CSS. Start the score reveal after the API returns the result, expose the final value to assistive technology, and honor reduced motion. [Animation module](../src/main/resources/static/play/motion.js)
+7. On devices with a fine pointer and motion enabled, map the pointer position over the deck to two small rotation angles and a foil highlight. Paint at most once per animation frame, then return to the resting pose when the pointer leaves. [Card interaction](../src/main/resources/static/play/card-tilt.js)
+
+![The quiz welcome screen with player setup and an illustrated deck of cards](images/play-welcome.png)
+
 ## 7. Build, run, and test
 
 From the repository root, run the verification lifecycle, then launch the packaged application from the same directory.
@@ -93,6 +105,7 @@ The JAR starts the embedded HTTP server on port 8080. During development you can
 
 | Open in a browser | What to check |
 | --- | --- |
+| [Play](http://localhost:8080/play/) | Register, select answers, refresh the tab mid-quiz, and finish the round to see your saved score. |
 | [Leaderboard](http://localhost:8080/) | A new database shows the empty standings. A scored quiz adds a row on refresh. |
 | [Leaderboard JSON](http://localhost:8080/api/leaderboard) | A new database returns `{"entries":[],"rankedPlayers":0}`. |
 | [Swagger UI](http://localhost:8080/swagger-ui/index.html) | Expand the operations and use **Authorize** to enter the admin or player key. |
@@ -104,7 +117,7 @@ The repository tests give two players the same total through different numbers o
 
 ## 8. Play a quiz and check persistence
 
-Use a fresh checkout's empty database for the expected one-question result. With the server running, open a second PowerShell terminal. The helper below sends JSON explicitly so PowerShell uses the API's expected media type. The commands also show the request bodies for clients using Swagger UI.
+For this deterministic one-question exercise, start the JAR from a new working directory with `--trivium.starter-questions=false` before its first run. Use that same directory and option when restarting. Open a second PowerShell terminal for the following commands. The helper sends JSON explicitly so PowerShell uses the API's expected media type.
 
 ```powershell
 $baseUrl = 'http://localhost:8080'
@@ -184,6 +197,9 @@ Inspect the leaderboard changes in implementation order with `git log --reverse 
 | Forced a failed refresh, restored the connection, and pressed Enter on Refresh | Previous results stayed visible during the failure. The response updated and keyboard focus stayed on the button. |
 | Checked layouts at 1440, 600, 390, and 320 pixels wide | The page fit the viewport at each width. The locally bundled font loaded. |
 | Stopped and restarted the executable JAR against the same file database | The public leaderboard returned the same entries, ranks, totals, and player count. |
+| Played a three-question browser round and reloaded after selecting an answer | The selection survived refresh. The server awarded 2/3 and the scorecard showed first place in the isolated test database. |
+| Opened a second round with an existing key and recovered an already-accepted submission | The browser displayed the stored score. The leaderboard counted exactly two completed rounds. |
+| Moved a pointer across the card deck and replayed with reduced motion | The foil and tilt tracked the pointer and settled on exit. The reduced-motion round displayed its final score without running the reveal. |
 
 ## Troubleshooting
 

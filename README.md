@@ -10,7 +10,7 @@ Install JDK 27 and Maven 3.10.2, then run this command from the repository root.
 mvn spring-boot:run
 ```
 
-The API listens on `127.0.0.1:8080` by default and stores its database under `data/`. Open the home page to see the standings, or use Swagger UI to play a quiz. [Leaderboard](http://localhost:8080/) · [Swagger UI](http://localhost:8080/swagger-ui/index.html)
+The app listens on `127.0.0.1:8080` and stores its database under `data/`. Use **Play quiz** on the home page to start a round. [Play](http://localhost:8080/play/) · [Leaderboard](http://localhost:8080/) · [API docs](http://localhost:8080/swagger-ui/index.html)
 
 Run `mvn verify` to build the app and exercise the API against an in-memory H2 database.
 
@@ -18,8 +18,15 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 | --- | --- | --- |
 | `TRIVIUM_ADMIN_KEY` | `super-secret-admin-key` | Key for `X-ADMIN-KEY` |
 | `TRIVIUM_BIND_ADDRESS` | `127.0.0.1` | Interface address for the HTTP server |
+| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load twelve starter questions at startup if the bank is empty |
 
 ## Play a quiz
+
+Choose a player name, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Select an answer for each question and finish the round to see your score and all-time rank. If your bank has fewer questions than requested, the round uses the available questions.
+
+The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
+
+## Try the API directly
 
 Use **Try it out** in Swagger UI for each request and **Authorize** to configure the keys.
 
