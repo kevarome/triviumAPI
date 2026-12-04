@@ -1,0 +1,80 @@
+.motion-final-score {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.motion-count::after {
+  content: attr(data-digits);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-track {
+  position: relative;
+  overflow: hidden;
+}
+
+#progress-fill {
+  display: none;
+}
+
+.meter-track[data-enhanced] {
+  background-color: var(--line, #333a50);
+}
+
+.meter-track[data-enhanced] progress {
+  opacity: 0;
+}
+
+.meter-track[data-enhanced] #progress-fill {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #a7ce44, var(--lime, #d7f85a));
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #progress-fill {
+    transition: transform 410ms cubic-bezier(.2, .72, .2, 1);
+  }
+
+  .art-card {
+    animation: deal-card 680ms cubic-bezier(.16, .8, .21, 1) backwards;
+  }
+
+  .art-card:nth-of-type(2) { animation-delay: 55ms; }
+  .art-card:nth-of-type(3) { animation-delay: 105ms; }
+
+  .art-core::after, .result-emblem::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 37%, #ffffeb8c 49%, transparent 61%)
+      230% 0 / 240% 100% no-repeat;
+    animation: sweep-foil 900ms 220ms cubic-bezier(.35, .1, .4, 1) both;
+  }
+}
+
+/* Individual translate preserves the artwork's resting rotation and perspective. */
+@keyframes deal-card {
+  from { translate: 0 18px; opacity: .35; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@keyframes sweep-foil {
+  from { background-position-x: 120%; opacity: 0; }
+  20%, 70% { opacity: 1; }
+  to { background-position-x: -20%; opacity: 0; }
+}
+
+@media (forced-colors: active) {
+  .meter-track[data-enhanced] progress { opacity: 1; }
+  .meter-track[data-enhanced] #progress-fill { display: none; }
+}
