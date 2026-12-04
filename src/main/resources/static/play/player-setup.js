@@ -1,0 +1,121 @@
+import { currentPlayer, rememberPlayer, requestJson, saveRound } from "./quiz-session.js";
+
+const byId = id => document.getElementById(id);
+const usernameInput = byId("username");
+const keyInput = byId("player-key");
+let busy = false;
+
+export function renderPlayerSetup(message = "") {
+  const player = currentPlayer();
+  byId("username-field").hidden = Boolean(player);
+  usernameInput.disabled = Boolean(player);
+  byId("returning-player").hidden = !player;
+  byId("returning-name").textContent = player?.username || "";
+  byId("switch-player").hidden = !player;
+  byId("key-login").hidden = Boolean(player);
+  byId("key-login").open = false;
+  byId("saved-key-output").hidden = true;
+  byId("saved-key-output").value = "";
+  byId("start-error").textContent = message;
+  byId("key-error").textContent = "";
+  keyInput.value = "";
+}
+
+function setBusy(value) {
+  busy = value;
+  for (const id of ["start-button", "use-key", "switch-player", "count"]) {
+    byId(id).disabled = value;
+  }
+}
+
+async function copyPlayerKey() {
+  const key = currentPlayer()?.apiKey;
+  if (!key) return;
+  try {
+    await navigator.clipboard.writeText(key);
+    byId("notice").textContent = "Player key copied.";
+    byId("copy-key").textContent = "Copied";
+  } catch {
+    const output = byId("saved-key-output");
+    output.value = key;
+    output.hidden = false;
+    output.select();
+    byId("notice").textContent = "Your player key is selected. Copy it to keep it.";
+  }
+}
+
+export function bindPlayerSetup(onStarted) {
+  byId("copy-key").addEventListener("click", copyPlayerKey);
+  byId("switch-player").addEventListener("click", () => {
+    rememberPlayer(null);
+    saveRound(null);
+    usernameInput.value = "";
+    byId("copy-key").textContent = "Copy key";
+    renderPlayerSetup();
+    usernameInput.focus();
+  });
+
+  byId("key-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    const apiKey = keyInput.value.trim();
+    if (!apiKey) {
+      byId("key-error").textContent = "Enter your player key.";
+      keyInput.focus();
+      return;
+    }
+    setBusy(true);
+    byId("key-error").textContent = "";
+    try {
+      const { username } = await requestJson("/api/auth/me", { apiKey });
+      rememberPlayer({ username, apiKey });
+      renderPlayerSetup();
+      byId("notice").textContent = `Signed in as ${username}.`;
+    } catch (error) {
+      byId("key-error").textContent = error.status === 401 ? "That player key wasn’t recognized." : error.message;
+    } finally {
+      setBusy(false);
+    }
+    if (currentPlayer()) byId("start-button").focus();
+  });
+
+  byId("start-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    const username = usernameInput.value.trim();
+    if (!currentPlayer() && !username) {
+      byId("start-error").textContent = "Enter a player name.";
+      usernameInput.focus();
+      return;
+    }
+    const count = Number(byId("count").value);
+    const label = byId("start-button").querySelector("[data-label]");
+    label.textContent = "Starting quiz…";
+    setBusy(true);
+    byId("start-error").textContent = "";
+    try {
+      if (!currentPlayer()) {
+        const player = await requestJson("/api/auth/register", { body: { username } });
+        rememberPlayer(player);
+        renderPlayerSetup();
+      }
+      const player = currentPlayer();
+      const quiz = await requestJson("/api/quiz/start", { apiKey: player.apiKey, body: { count } });
+      onStarted(player, quiz);
+    } catch (error) {
+      if (error.status === 401) {
+        rememberPlayer(null);
+        renderPlayerSetup("Your saved key wasn’t recognized. Enter an existing player key or choose a new name.");
+      } else if (error.status === 409 && !currentPlayer()) {
+        byId("start-error").textContent = "That name is already registered. Use your player key below or choose another name.";
+      } else if (error.status === 409) {
+        byId("start-error").textContent = "There are no questions yet. An admin can add some in API docs.";
+      } else {
+        byId("start-error").textContent = error.message;
+      }
+    } finally {
+      label.textContent = "Start quiz";
+      setBusy(false);
+    }
+  });
+}
