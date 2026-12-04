@@ -39,6 +39,27 @@
   transform: translate(-50%, -48%);
   filter: drop-shadow(14px 23px 17px #11142680);
 }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .deck-stack {
+    transform: translate(-50%, -48%) perspective(700px) rotateX(var(--turn-x, 0deg)) rotateY(var(--turn-y, 0deg));
+    transition: transform 480ms cubic-bezier(.18, 1.28, .34, 1);
+  }
+  .deck-art[data-tracking] .deck-stack { transition-duration: 140ms; }
+  .art-card.front::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%),
+      #ffffe29c, #bdffee38 28%, transparent 65%);
+    mix-blend-mode: soft-light;
+  }
+  .deck-art[data-tracking] .art-card.front::after { opacity: 1; }
+}
 .art-card {
   position: absolute;
   inset: 0;
