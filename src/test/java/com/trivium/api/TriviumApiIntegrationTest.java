@@ -42,6 +42,9 @@ class TriviumApiIntegrationTest {
         String playerKey = register("ada");
         String otherKey = register("grace");
         assertThat(playerKey).isNotEqualTo(otherKey);
+        assertThat(getWithPlayerKey("/api/auth/me", playerKey, 200).get("username").stringValue())
+                .isEqualTo("ada");
+        getWithPlayerKey("/api/auth/me", "unknown-key", 401);
         post(REGISTER, Map.of("username", "ada"), 409);
         post(START, null, 401, PLAYER_HEADER, "bad-key");
         post(START, null, 409, PLAYER_HEADER, playerKey);
@@ -56,6 +59,8 @@ class TriviumApiIntegrationTest {
         assertThat(singleQuestionQuiz.get("questions").size()).isEqualTo(1);
         var quiz = post(START, null, 200, PLAYER_HEADER, playerKey);
         String sessionToken = quiz.get("sessionToken").stringValue();
+        String resultUrl = "/api/quiz/" + sessionToken + "/result";
+        getWithPlayerKey(resultUrl, playerKey, 409);
         JsonNode questions = quiz.get("questions");
         assertThat(questions.size()).isEqualTo(2);
 
@@ -80,6 +85,8 @@ class TriviumApiIntegrationTest {
         JsonNode result = json.readTree(first.statusCode() == 200 ? first.body() : second.body());
         assertThat(result.get("score").intValue()).isEqualTo(1);
         assertThat(result.get("total").intValue()).isEqualTo(2);
+        assertThat(getWithPlayerKey(resultUrl, playerKey, 200)).isEqualTo(result);
+        getWithPlayerKey(resultUrl, otherKey, 404);
 
         var standingsRequest = HttpRequest.newBuilder(uri("/api/leaderboard")).GET().build();
         var standingsResponse = client.send(standingsRequest, HttpResponse.BodyHandlers.ofString());
@@ -118,6 +125,13 @@ class TriviumApiIntegrationTest {
         var swaggerUi = HttpRequest.newBuilder(uri("/swagger-ui/index.html")).GET()
                 .timeout(Duration.ofSeconds(10)).build();
         assertThat(client.send(swaggerUi, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
+    }
+
+    private JsonNode getWithPlayerKey(String path, String key, int expectedStatus) throws Exception {
+        var request = HttpRequest.newBuilder(uri(path)).header(PLAYER_HEADER, key).GET().build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(path).isEqualTo(expectedStatus);
+        return json.readTree(response.body());
     }
 
     private String register(String username) throws Exception {
