@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>Leaderboard · TriviumAPI</title>
+  <script type="module" src="/standings.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#standings">Skip to standings</a>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/" aria-current="page">Leaderboard</a>
+        <a href="/swagger-ui/index.html">API docs <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+  <main class="page-width">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">All-time rankings</p>
+        <h1 id="page-title">Leaderboard</h1>
+        <p class="intro">Every correct answer earns a point. See who’s leading across all completed quizzes.</p>
+        <dl class="totals">
+          <div><dt>Ranked players</dt><dd id="player-count">—</dd></div>
+          <div><dt>Leading score</dt><dd id="leading-score">—</dd></div>
+        </dl>
+      </div>
+      <div class="arena" aria-hidden="true">
+        <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+        <div class="trophy">
+          <i class="handle left"></i><i class="handle right"></i><i class="cup"></i>
+          <i class="rim"></i><i class="star"></i><i class="stem"></i><i class="foot"></i>
+        </div>
+        <i class="spark spark-one"></i><i class="spark spark-two"></i>
+      </div>
+    </section>
+
+    <section class="board" id="standings" aria-labelledby="standings-title" tabindex="-1">
+      <header class="board-heading">
+        <div>
+          <h2 id="standings-title">Player standings</h2>
+          <p>Top 50 players by total points</p>
+        </div>
+        <button id="refresh" type="button"><span class="refresh-icon" aria-hidden="true">↻</span>Refresh</button>
+      </header>
+      <table aria-label="All-time player standings">
+        <thead><tr>
+          <th scope="col" class="rank">Rank</th><th scope="col">Player</th>
+          <th scope="col" class="detail">Quizzes</th><th scope="col" class="detail">Accuracy</th>
+          <th scope="col" class="points">Points</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="board-state" id="board-state">
+        <span class="podium-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p id="state-title">Loading standings…</p>
+        <p id="state-description">Checking for completed quizzes.</p>
+        <a href="/swagger-ui/index.html" id="play-link" hidden>Open quiz API <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="board-status"><span class="status-dot" aria-hidden="true"></span><span id="status" role="status">Loading rankings</span></div>
+      <noscript><p>Enable JavaScript to see the leaderboard, or <a href="/api/leaderboard">view the rankings as JSON</a>.</p></noscript>
+    </section>
+  </main>
+  <template id="entry-template">
+    <tr>
+      <td class="rank"><span class="rank-label"></span></td>
+      <th scope="row"><div class="player"><span class="avatar" aria-hidden="true"></span>
+        <div class="identity"><bdi class="username"></bdi><small class="mobile-stats"></small></div>
+      </div></th>
+      <td class="detail quizzes"></td><td class="detail accuracy"></td><td class="points"></td>
+    </tr>
+  </template>
+</body>
+</html>
