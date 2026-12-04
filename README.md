@@ -22,7 +22,7 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 
 ## Play a quiz
 
-Choose a player name, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Select an answer for each question and finish the round to see your score and all-time rank. If your bank has fewer questions than requested, the round uses the available questions.
+Choose a player name, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Finish the round to see your score, all-time rank, and answer review. The review shows your choices, the correct answers, and any explanations. If your bank has fewer questions than requested, the round uses the available questions.
 
 The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
 
@@ -41,6 +41,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
    ```json
    {
      "text": "Which planet has the shortest year?",
+     "explanation": "Mercury completes one orbit of the Sun in about 88 Earth days.",
      "choices": [
        {"text": "Mercury", "correct": true},
        {"text": "Venus", "correct": false}
@@ -50,7 +51,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
 
 3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, or omit the body to request up to 10. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. An empty question bank returns HTTP 409.
 
-4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one answer per question. The result contains `score` and `total`. Resubmitting a scored quiz returns HTTP 409.
+4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one answer per question. The result contains `score`, `total`, and `review`. Resubmitting a scored quiz returns HTTP 409. To retrieve the saved result, make an authenticated request to `GET /api/quiz/{token}/result`.
 
    ```json
    {

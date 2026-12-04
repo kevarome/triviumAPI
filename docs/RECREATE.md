@@ -66,7 +66,8 @@ Use request and response records in `QuizController` and put each state change i
 2. Select up to that many random questions. For an empty bank, return HTTP 409. For a populated bank, create a session with its owner, UUID token, and ordered question IDs. A null score means the quiz is open.
 3. Return the token, prompts, and shuffled choices. Expose choice IDs and text so the client can answer without learning which choice is correct.
 4. On submit, lock the session for its owner. Return HTTP 404 if that lookup fails or HTTP 409 if the score is already set. Require one answer for every assigned question. Check for repeated question IDs and verify that each choice belongs to its question.
-5. Count the correct answers, store the score, and return `score` and `total`. Zero is a completed score. The lock prevents two concurrent submissions from scoring the same quiz twice.
+5. Count the correct answers and store the score with the selected choice for each question in the same transaction. Zero is a completed score. The lock prevents two concurrent submissions from scoring the same quiz twice. Return `score`, `total`, and `review` in question order.
+6. Add an optional explanation to each question. Include it with the selected and correct choices in the completed round response. Keep the explanation and answer key out of the start response. A round scored before choices were saved keeps its score and returns an empty review.
 
 ## 6. Build the leaderboard
 
@@ -154,7 +155,7 @@ Send-QuizPost '/api/quiz/submit' $submission $playerHeaders
 Invoke-RestMethod "$baseUrl/api/leaderboard" | ConvertTo-Json -Depth 4
 ```
 
-Expect `{"score":1,"total":1}` and a leaderboard response with this content. Refresh the page to see Ada's first result.
+Expect `score` and `total` to both equal 1, with Mercury marked correct in `review`. Refresh the page to see Ada's first result.
 
 ```json
 {
