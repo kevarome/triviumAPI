@@ -1,6 +1,8 @@
 package com.trivium.api;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -8,6 +10,8 @@ import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,5 +41,17 @@ class AuthController {
     }
 
     record Registration(String username, String apiKey) {
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Look up the player for an existing API key")
+    @SecurityRequirement(name = "playerKey")
+    ResponseEntity<PlayerProfile> currentPlayer(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey) {
+        String username = auth.requirePlayer(apiKey).getUsername();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PlayerProfile(username));
+    }
+
+    record PlayerProfile(String username) {
     }
 }
