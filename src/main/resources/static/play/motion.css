@@ -38,6 +38,31 @@
   transform-origin: left center;
 }
 
+@supports (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    #welcome-title {
+      background: linear-gradient(
+        108deg,
+        var(--ink) 30%,
+        #bdf9ff 42%,
+        #68e3dd 48%,
+        #e6fffe 52%,
+        #8cf3ef 57%,
+        var(--ink) 70%
+      ) 100% center / 420% 100% no-repeat;
+      background-clip: text;
+      color: transparent;
+      animation: title-tide 7s ease-in-out infinite;
+    }
+  }
+}
+
+/* Sweep in, wash back out, then leave a beat of still water between waves. */
+@keyframes title-tide {
+  0%, 94%, 100% { background-position-x: 100%; }
+  44%, 50% { background-position-x: 0%; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   #progress-fill {
     transition: transform 410ms cubic-bezier(.2, .72, .2, 1);
