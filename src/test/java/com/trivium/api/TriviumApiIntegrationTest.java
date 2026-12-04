@@ -79,6 +79,17 @@ class TriviumApiIntegrationTest {
         JsonNode result = json.readTree(first.statusCode() == 200 ? first.body() : second.body());
         assertThat(result.get("score").intValue()).isEqualTo(1);
         assertThat(result.get("total").intValue()).isEqualTo(2);
+
+        var standingsRequest = HttpRequest.newBuilder(uri("/api/leaderboard")).GET().build();
+        var standingsResponse = client.send(standingsRequest, HttpResponse.BodyHandlers.ofString());
+        assertThat(standingsResponse.statusCode()).isEqualTo(200);
+        JsonNode board = json.readTree(standingsResponse.body());
+        assertThat(board.get("rankedPlayers").intValue()).isEqualTo(1);
+        JsonNode leader = board.get("entries").get(0);
+        assertThat(leader.get("username").stringValue()).isEqualTo("ada");
+        assertThat(leader.get("correctAnswers").intValue()).isEqualTo(1);
+        assertThat(leader.get("questionsAnswered").intValue()).isEqualTo(2);
+        assertThat(leader.get("quizzesPlayed").intValue()).isEqualTo(1);
     }
 
     @Test
@@ -92,6 +103,7 @@ class TriviumApiIntegrationTest {
         for (String endpoint : List.of(REGISTER, QUESTIONS, START, SUBMIT)) {
             assertThat(paths.path(endpoint).has("post")).as(endpoint).isTrue();
         }
+        assertThat(paths.path("/api/leaderboard").has("get")).isTrue();
         assertThat(paths.path(REGISTER).at("/post/responses/201").isObject()).isTrue();
         assertThat(paths.path(QUESTIONS).at("/post/security/0/adminKey").isArray()).isTrue();
         for (String endpoint : List.of(START, SUBMIT)) {
