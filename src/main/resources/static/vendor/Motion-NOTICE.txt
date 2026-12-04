@@ -1,0 +1,11 @@
+TriviumAPI ships Motion 14.14.0 with the browser quiz.
+
+The motion.js file is the unmodified package/dist/motion.js browser bundle
+from the motion package published on npm. It exposes the Motion global.
+The MIT license supplied with the distribution is in Motion-LICENSE.md.
+
+Package archive
+https://registry.npmjs.org/motion/-/motion-14.14.0.tgz
+
+Archive integrity (npm SHA-512)
+sha512-a306U6sV5VKq1abtzKiinB+UQjiY88jrsvQzWORP3WPv/DFANyoYVlPbdnmJPMEbusyPXB4GyQJVANaq/pSIYQ==
