@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "server.address=127.0.0.1",
+        "trivium.starter-questions=false",
         "spring.datasource.url=jdbc:h2:mem:trivium-test;DB_CLOSE_DELAY=-1",
         "trivium.admin-key=integration-admin-key"
 })
