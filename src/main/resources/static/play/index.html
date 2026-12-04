@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="./quiz.css">
   <link rel="stylesheet" href="./quiz-stage.css">
+  <link rel="stylesheet" href="./answer-review.css">
   <link rel="stylesheet" href="./motion.css">
   <script type="module" src="./play.js"></script>
 </head>
@@ -119,6 +120,7 @@
         <p id="results-message" class="game-intro"></p>
         <p id="rank-line" class="rank-line" hidden></p>
         <div class="result-actions">
+          <a id="review-link" class="action secondary" href="#review-title" hidden>Review answers <span aria-hidden="true">↓</span></a>
           <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
           <a class="action secondary" href="/">Leaderboard <span aria-hidden="true">↗</span></a>
         </div>
@@ -128,6 +130,11 @@
         <span class="field-caption">Correct answers</span>
         <p class="score-number"><strong id="result-score">0</strong><span aria-label="out of">/</span><span id="result-total">0</span></p>
       </div>
+      <section class="answer-review" aria-labelledby="review-title">
+        <h2 id="review-title" tabindex="-1">Answer review</h2>
+        <p id="review-unavailable" hidden>Only the score was saved for this round.</p>
+        <ol id="review-list" class="review-list" role="list" hidden></ol>
+      </section>
     </section>
     <p id="notice" class="sr-only" role="status"></p>
   </main>

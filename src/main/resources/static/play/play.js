@@ -1,4 +1,5 @@
 import "./card-tilt.js";
+import { renderAnswerReview } from "./answer-review.js";
 import { advanceProgress, playEntrance, playSelection } from "./motion.js";
 import { bindPlayerSetup, renderPlayerSetup } from "./player-setup.js";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
@@ -77,6 +78,7 @@ async function showResult(moveFocus = true) {
   byId("results-message").textContent = `${finished.username}, you earned ${score} ${score === 1 ? "point" : "points"} this round.`;
   const rankLine = byId("rank-line");
   rankLine.hidden = true;
+  renderAnswerReview(finished.result.review);
   showScreen("results-screen", moveFocus);
   try {
     const placement = await requestJson("/api/leaderboard/me", { apiKey: currentPlayer().apiKey });
