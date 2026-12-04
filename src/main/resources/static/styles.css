@@ -26,6 +26,17 @@ button { font: inherit; }
 a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 5px; }
+
+/* Keep the navigation anchored when moving between play and the standings. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-navigation; }
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+  }
+}
 .page-width { width: min(1160px, calc(100% - 72px)); margin-inline: auto; }
 .site-header { border-bottom: 1px solid var(--line); }
 .site-header nav, .nav-links, .brand, .board-heading, .player, #refresh {
@@ -75,6 +86,20 @@ main { padding-block: 32px 56px; }
 h1, h2, p, dl, dd { margin: 0; }
 h1 { font: 800 clamp(4.5rem, 8.5vw, 7.8rem)/.98 var(--display); letter-spacing: -.028em; text-transform: uppercase; margin: 9px 0 12px; }
 .intro { max-width: 31rem; color: #c6cce0; line-height: 1.55; }
+.play-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-top: 18px;
+  padding: 10px 18px;
+  border-radius: 7px;
+  background: var(--lime);
+  color: var(--page);
+  font-weight: 750;
+  text-decoration: none;
+}
+.play-cta:hover { background: #efffa6; }
 .totals { display: flex; margin-top: 26px; }
 .totals > div { display: flex; flex-direction: column-reverse; }
 .totals > div + div { margin-left: 27px; padding-left: 27px; border-left: 1px solid #4d5670; }

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>Play trivia · TriviumAPI</title>
+  <link rel="preload" href="/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="./quiz.css">
+  <link rel="stylesheet" href="./quiz-stage.css">
+  <link rel="stylesheet" href="./motion.css">
+  <script type="module" src="./play.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#game">Skip to quiz</a>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/play/index.html" aria-current="page">Play</a>
+        <a href="/">Leaderboard</a>
+        <a href="/swagger-ui/index.html">API docs <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="game" class="game-shell page-width" tabindex="-1">
+    <noscript><p>Enable JavaScript to play in your browser, or use the <a href="/swagger-ui/index.html">quiz API</a>.</p></noscript>
+    <section id="welcome-screen" class="game-panel welcome-layout" aria-labelledby="welcome-title">
+      <div class="welcome-copy">
+        <p class="eyebrow">Single-player quiz</p>
+        <h1 id="welcome-title" class="screen-heading display-title" tabindex="-1">Play trivia<span>.</span></h1>
+        <p class="game-intro">Pick your answers and see how you rank. Every correct answer earns a point.</p>
+
+        <form id="start-form">
+          <div id="returning-player" class="player-profile" hidden>
+            <span class="field-caption">Playing as</span>
+            <bdi id="returning-name"></bdi>
+            <p>This browser remembers your player key. Copy it before switching players.</p>
+            <div class="profile-actions">
+              <button id="copy-key" class="text-button" type="button">Copy key</button>
+              <button id="switch-player" class="text-button" type="button" hidden>Switch player</button>
+            </div>
+            <input id="saved-key-output" aria-label="Your player key" readonly hidden>
+          </div>
+          <div class="setup-fields">
+            <label id="username-field" class="field" for="username">
+              <span class="field-caption">Player name</span>
+              <input id="username" name="username" placeholder="Choose a name" autocomplete="nickname" maxlength="80" required>
+            </label>
+            <label class="field" for="count">
+              <span class="field-caption">Round length</span>
+              <select id="count" name="count">
+                <option value="3">3 questions</option>
+                <option value="5" selected>5 questions</option>
+                <option value="10">10 questions</option>
+              </select>
+            </label>
+          </div>
+          <p id="start-error" class="error-message" role="alert"></p>
+          <button id="start-button" class="action primary" type="submit">
+            <span data-label>Start quiz</span><span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <details id="key-login">
+          <summary>Use an existing player key</summary>
+          <form id="key-form">
+            <label class="field" for="player-key">
+              <span class="field-caption">Player key</span>
+              <input id="player-key" type="password" autocomplete="off" required>
+            </label>
+            <button id="use-key" class="action secondary" type="submit"><span data-label>Use key</span></button>
+            <p id="key-error" class="error-message" role="alert"></p>
+          </form>
+        </details>
+      </div>
+
+      <div class="deck-art" aria-hidden="true">
+        <div class="deck-track"></div>
+        <div class="deck-stack">
+          <div class="art-card back"></div>
+          <div class="art-card middle"></div>
+          <div class="art-card front">
+            <div class="art-core">
+              <i class="card-corner top"></i><strong>?</strong><i class="card-corner bottom"></i>
+            </div>
+          </div>
+        </div>
+        <i class="art-spark spark-near"></i><i class="art-spark spark-far"></i>
+      </div>
+    </section>
+
+    <section id="question-screen" class="game-panel round-panel" aria-labelledby="question-text" hidden>
+      <div class="round-progress">
+        <p class="eyebrow" id="question-position">Question</p>
+        <div class="meter-track">
+          <progress id="progress" value="0" max="1" aria-label="Quiz progress"></progress>
+          <span id="progress-fill" aria-hidden="true"></span>
+        </div>
+      </div>
+      <h1 id="question-text" class="screen-heading prompt" tabindex="-1">Question</h1>
+      <fieldset id="choices" aria-labelledby="question-text"></fieldset>
+      <div class="round-actions">
+        <p id="quiz-error" class="error-message" role="alert"></p>
+        <button type="button" id="next-button" class="action primary" disabled>
+          <span data-label>Next question</span><span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="results-screen" class="game-panel result-layout" aria-labelledby="result-title" hidden>
+      <div class="result-copy">
+        <p class="eyebrow">Scorecard</p>
+        <h1 id="result-title" class="screen-heading display-title" tabindex="-1">Round complete<span>.</span></h1>
+        <p id="results-message" class="game-intro"></p>
+        <p id="rank-line" class="rank-line" hidden></p>
+        <div class="result-actions">
+          <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
+          <a class="action secondary" href="/">Leaderboard <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div id="result-metrics" class="score-ticket">
+        <div class="result-emblem" aria-hidden="true"><i></i></div>
+        <span class="field-caption">Correct answers</span>
+        <p class="score-number"><strong id="result-score">0</strong><span aria-label="out of">/</span><span id="result-total">0</span></p>
+      </div>
+    </section>
+    <p id="notice" class="sr-only" role="status"></p>
+  </main>
+</body>
+</html>
