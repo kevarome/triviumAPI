@@ -1,0 +1,15 @@
+.daily-hero {
+  padding: clamp(22px, 4.5vw, 54px);
+  background:
+    radial-gradient(ellipse at 95% 10%, #64734e47, transparent 60%),
+    linear-gradient(120deg, #20263a, #2b3149);
+}
+
+.daily-hero h1 { font-size: clamp(3rem, 8vw, 7rem); }
+.daily-hero .play-cta { gap: .9rem; }
+#daily-rows th { font-size: .95rem; overflow-wrap: anywhere; }
+
+@media (max-width: 530px) {
+  .daily-hero .daily-cta { margin-inline-start: 0; display: table; }
+  #daily-rows .points { width: 24%; }
+}

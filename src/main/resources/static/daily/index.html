@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>Daily Challenge · TriviumAPI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/daily/daily.css">
+  <script type="module" src="/daily/daily.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#standings">Skip to standings</a>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/play/">Play</a>
+        <a href="/">Leaderboard</a>
+        <a href="/daily/" aria-current="page">Daily</a>
+      </div>
+    </nav>
+  </header>
+  <main class="page-width">
+    <section class="hero daily-hero" aria-labelledby="page-title">
+      <p class="eyebrow" id="daily-date">Daily rankings</p>
+      <h1 id="page-title">Daily Challenge</h1>
+      <p class="intro">Five shared questions and one attempt per player. A new round opens every day at midnight UTC.</p>
+      <a class="play-cta" href="/play/?mode=daily">Play today's challenge <span aria-hidden="true">→</span></a>
+      <a class="daily-cta" href="/daily/" id="back-to-today" hidden>View today's standings</a>
+    </section>
+    <section class="board" id="standings" aria-labelledby="standings-title" tabindex="-1">
+      <header class="board-heading">
+        <div>
+          <h2 id="standings-title">Daily standings</h2>
+          <p>Players with the same score share a rank.</p>
+        </div>
+        <button id="refresh" type="button"><span class="refresh-icon" aria-hidden="true">↻</span>Refresh</button>
+      </header>
+      <table aria-label="Daily player standings">
+        <thead>
+          <tr><th scope="col" class="rank">Rank</th><th scope="col">Player</th><th scope="col" class="points">Score</th></tr>
+        </thead>
+        <tbody id="daily-rows"></tbody>
+      </table>
+      <p class="board-state" id="daily-empty" hidden>No scores for this challenge yet.</p>
+      <div class="board-status" id="daily-board-status">
+        <span class="status-dot" aria-hidden="true"></span><span id="daily-status" role="status">Loading rankings…</span>
+      </div>
+      <noscript><p>Enable JavaScript or <a href="/api/daily/leaderboard">view the daily leaderboard as JSON</a>.</p></noscript>
+    </section>
+  </main>
+</body>
+</html>

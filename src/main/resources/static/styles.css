@@ -100,6 +100,15 @@ h1 { font: 800 clamp(4.5rem, 8.5vw, 7.8rem)/.98 var(--display); letter-spacing: 
   text-decoration: none;
 }
 .play-cta:hover { background: #efffa6; }
+.daily-cta {
+  display: inline-flex;
+  gap: .65rem;
+  margin: 12px 0 0 16px;
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.daily-cta:hover { color: var(--lime); }
 .totals { display: flex; margin-top: 26px; }
 .totals > div { display: flex; flex-direction: column-reverse; }
 .totals > div + div { margin-left: 27px; padding-left: 27px; border-left: 1px solid #4d5670; }
