@@ -1,5 +1,6 @@
 const playerKey = "trivium.player.v1";
 const roundKey = "trivium.round.v1";
+const dailyRoundKey = "trivium.daily-round.v1";
 
 // A player survives browser restarts. Each tab owns its own unfinished round.
 function readSaved(area, key) {
@@ -35,8 +36,8 @@ export function rememberPlayer(identity) {
   save("localStorage", playerKey, identity);
 }
 
-export function saveRound(round) {
-  save("sessionStorage", roundKey, round);
+export function saveRound(round, mode = round?.dailyDate ? "daily" : "practice") {
+  save("sessionStorage", mode === "daily" ? dailyRoundKey : roundKey, round);
 }
 
 function validQuestion(question) {
@@ -50,9 +51,11 @@ function validResult(result, total) {
     && result.score >= 0 && result.score <= total;
 }
 
-export function restoreRound() {
-  const round = readSaved("sessionStorage", roundKey);
+export function restoreRound(mode = "practice") {
+  const daily = mode === "daily";
+  const round = readSaved("sessionStorage", daily ? dailyRoundKey : roundKey);
   if (!player || round?.username !== player.username || typeof round.sessionToken !== "string") return null;
+  if (daily && (!/^\d{4}-\d{2}-\d{2}$/.test(round.dailyDate) || !Number.isFinite(Date.parse(round.closesAt)))) return null;
 
   const { questions, answers, index, result } = round;
   if (!Array.isArray(questions) || !questions.length || questions.length > 100) return null;
@@ -65,19 +68,25 @@ export function restoreRound() {
   });
   if (!validAnswers) return null;
   if (round.sent && (index !== questions.length - 1 || answers.includes(null))) return null;
-  if (result !== null && (!validResult(result, questions.length) || answers.includes(null))) return null;
+  // A completed daily round can be recovered from the API on another device without local selections.
+  if (result !== null && (!validResult(result, questions.length) || (!daily && answers.includes(null)))) return null;
   return round;
 }
 
 export function newRound(username, quiz) {
-  return {
+  const round = {
     username,
     sessionToken: quiz.sessionToken,
     questions: quiz.questions,
     answers: Array(quiz.questions.length).fill(null),
     index: 0,
-    result: null,
+    result: quiz.result ?? null,
   };
+  if (quiz.date) {
+    round.dailyDate = quiz.date;
+    round.closesAt = quiz.closesAt;
+  }
+  return round;
 }
 
 export async function requestJson(path, { apiKey, body } = {}) {
