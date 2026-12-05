@@ -1,6 +1,104 @@
 const list = document.getElementById("review-list");
 const unavailable = document.getElementById("review-unavailable");
-const reviewLink = document.getElementById("review-link");
+const toggle = document.getElementById("review-link");
+const toggleLabel = toggle.querySelector("[data-review-label]");
+const panel = document.getElementById("answer-review-panel");
+const title = document.getElementById("review-title");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const unfoldEase = "cubic-bezier(.2, .72, .24, 1)";
+
+let expanded = false;
+let panelAnimation;
+let cardAnimations = [];
+
+function cancelAnimations() {
+  panelAnimation?.cancel();
+  panelAnimation = undefined;
+  for (const animation of cardAnimations) animation.cancel();
+  cardAnimations = [];
+}
+
+function settlePanel() {
+  panel.hidden = panel.inert = !expanded;
+  panel.classList.remove("review-unfolding");
+}
+
+function scrollToTitle(behavior) {
+  title.scrollIntoView({ block: "start", behavior });
+}
+
+function canAnimateReview() {
+  return !motionPreference.matches && typeof panel.animate === "function";
+}
+
+function revealCards() {
+  // A short lead-in introduces the stack without delaying the remaining answers.
+  cardAnimations = Array.from(list.children).slice(0, 6).map((card, index) => card.animate([
+    { opacity: 0, transform: "translateY(-9px) scale(.99)" },
+    { opacity: 1, transform: "translateY(0) scale(1)" },
+  ], { duration: 250, delay: 70 + index * 28, fill: "backwards", easing: unfoldEase }));
+}
+
+function animatePanel(from, scrollOnOpen, reveal) {
+  cancelAnimations();
+  if (!canAnimateReview()) {
+    settlePanel();
+    if (scrollOnOpen) scrollToTitle("auto");
+    return;
+  }
+
+  panel.classList.add("review-unfolding");
+  const to = expanded ? panel.scrollHeight : 0;
+  const animation = panel.animate([
+    { height: `${from}px` },
+    { height: `${to}px` },
+  ], { duration: expanded ? 380 : 210, easing: unfoldEase });
+  panelAnimation = animation;
+  animation.onfinish = () => {
+    if (panelAnimation !== animation) return;
+    panelAnimation = undefined;
+    settlePanel();
+    if (scrollOnOpen && document.activeElement === title) scrollToTitle("smooth");
+  };
+  if (reveal) revealCards();
+}
+
+function setExpanded(open, moveFocus) {
+  const from = panel.hidden ? 0 : panel.getBoundingClientRect().height;
+  expanded = open;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggleLabel.textContent = open ? "Hide review" : "Review answers";
+
+  if (open) {
+    panel.hidden = panel.inert = false;
+    if (moveFocus) title.focus({ preventScroll: true });
+  } else {
+    if (panel.contains(document.activeElement)) toggle.focus();
+    panel.inert = true;
+  }
+  animatePanel(from, open && moveFocus, open && !list.hidden);
+}
+
+export function resetAnswerReview() {
+  cancelAnimations();
+  expanded = false;
+  toggle.setAttribute("aria-expanded", "false");
+  toggleLabel.textContent = "Review answers";
+  settlePanel();
+}
+
+toggle.addEventListener("click", () => setExpanded(!expanded, true));
+panel.addEventListener("keydown", event => {
+  if (event.key === "Escape" && expanded) {
+    event.preventDefault();
+    setExpanded(false, false);
+  }
+});
+motionPreference.addEventListener("change", () => {
+  if (!motionPreference.matches) return;
+  cancelAnimations();
+  settlePanel();
+});
 
 function addAnswer(details, label, text) {
   const term = document.createElement("dt");
@@ -56,9 +154,12 @@ function isReviewItem(answer) {
 export function renderAnswerReview(review, unavailableMessage = "Only the score was saved for this round.") {
   // Old saved results only contain the score. Keep that result usable.
   const hasReview = Array.isArray(review) && review.length > 0 && review.every(isReviewItem);
+  const newlyAvailable = list.hidden && hasReview;
+  const from = expanded ? panel.getBoundingClientRect().height : 0;
   list.replaceChildren(...(hasReview ? review.map(createReviewItem) : []));
   list.hidden = !hasReview;
   unavailable.textContent = unavailableMessage;
   unavailable.hidden = hasReview;
-  reviewLink.hidden = !hasReview;
+  toggle.hidden = false;
+  if (expanded && newlyAvailable) animatePanel(from, false, true);
 }

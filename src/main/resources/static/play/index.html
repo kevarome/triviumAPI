@@ -159,7 +159,10 @@
           </div>
         </aside>
         <div class="result-actions">
-          <a id="review-link" class="action secondary" href="#review-title" hidden>Review answers <span aria-hidden="true">↓</span></a>
+          <button id="review-link" class="action secondary" type="button" aria-expanded="false"
+                  aria-controls="answer-review-panel">
+            <span data-review-label>Review answers</span><span class="review-chevron" aria-hidden="true">↓</span>
+          </button>
           <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
           <a id="result-leaderboard" class="action secondary" href="/">Leaderboard</a>
           <button id="share-daily" class="action secondary" type="button" hidden>Copy result</button>
@@ -174,11 +177,13 @@
         <span class="field-caption">Correct answers</span>
         <p class="score-number"><strong id="result-score">0</strong><span aria-label="out of">/</span><span id="result-total">0</span></p>
       </div>
-      <section class="answer-review" aria-labelledby="review-title">
-        <h2 id="review-title" tabindex="-1">Answer review</h2>
-        <p id="review-unavailable" hidden>Only the score was saved for this round.</p>
-        <button id="daily-review-refresh" class="text-button" type="button" hidden>Check answer review</button>
-        <ol id="review-list" class="review-list" role="list" hidden></ol>
+      <section id="answer-review-panel" class="answer-review" aria-labelledby="review-title" hidden>
+        <div class="answer-review-body">
+          <h2 id="review-title" tabindex="-1">Answer review</h2>
+          <p id="review-unavailable" hidden>Only the score was saved for this round.</p>
+          <button id="daily-review-refresh" class="text-button" type="button" hidden>Check answer review</button>
+          <ol id="review-list" class="review-list" role="list" hidden></ol>
+        </div>
       </section>
     </section>
     <p id="notice" class="sr-only" role="status"></p>

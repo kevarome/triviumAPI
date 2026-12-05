@@ -1,5 +1,5 @@
 import "./card-tilt.js";
-import { renderAnswerReview } from "./answer-review.js";
+import { renderAnswerReview, resetAnswerReview } from "./answer-review.js";
 import { applyMode, copyDailyResult, formatReset, getDailyChallenge, modeFromLocation, placementUrl,
   refreshDailyInfo, renderResultMode, resultUrl } from "./daily-round.js";
 import { playEntrance, playSelection } from "./motion.js";
@@ -86,8 +86,8 @@ function showQuestion(moveFocus = true) {
 function showReview(result) {
   const locked = round.dailyDate && !result.review?.length;
   const notice = locked ? `Answers unlock ${formatReset(result.reviewAvailableAt ?? round.closesAt)}.` : undefined;
-  renderAnswerReview(result.review, notice);
   reviewRefresh.hidden = !locked;
+  renderAnswerReview(result.review, notice);
 }
 
 async function refreshSavedReview(announce = false) {
@@ -123,6 +123,7 @@ async function showResult(moveFocus = true) {
   byId("results-message").textContent = `${finished.username}, you earned ${score} ${score === 1 ? "point" : "points"} this round.`;
   resetRankReveal();
   renderResultMode(finished);
+  resetAnswerReview();
   showReview(finished.result);
   nextDailyAvailable = false;
   replayLabel.textContent = finished.dailyDate ? "Play practice" : "Play again";
