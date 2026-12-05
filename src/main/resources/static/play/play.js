@@ -1,5 +1,7 @@
 import "./card-tilt.js";
 import { renderAnswerReview } from "./answer-review.js";
+import { applyMode, copyDailyResult, formatReset, getDailyChallenge, modeFromLocation, placementUrl,
+  refreshDailyInfo, renderResultMode, resultUrl } from "./daily-round.js";
 import { advanceProgress, playEntrance, playSelection } from "./motion.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
@@ -8,8 +10,12 @@ const byId = id => document.getElementById(id);
 const choices = byId("choices");
 const nextButton = byId("next-button");
 const nextLabel = nextButton.querySelector("[data-label]");
+const replayLabel = byId("play-again").querySelector("[data-label]");
+const reviewRefresh = byId("daily-review-refresh");
 const screens = ["welcome-screen", "question-screen", "results-screen"].map(byId);
-let round = restoreRound();
+let mode = modeFromLocation();
+let round;
+let nextDailyAvailable = false;
 let submitting = false;
 
 function showScreen(screenId, moveFocus) {
@@ -20,11 +26,16 @@ function showScreen(screenId, moveFocus) {
 }
 
 function welcome(message = "", moveFocus = true) {
-  round = null;
-  saveRound(null);
   renderPlayerSetup(message);
-  refreshCategories();
+  if (mode === "daily") refreshDailyInfo();
+  else refreshCategories();
   showScreen("welcome-screen", moveFocus);
+}
+
+function clearCurrentRound(message) {
+  saveRound(null, mode);
+  round = null;
+  welcome(message);
 }
 
 function textSpan(className, text) {
@@ -55,7 +66,8 @@ function showQuestion(moveFocus = true) {
   const position = round.index + 1;
   const total = round.questions.length;
   byId("question-text").textContent = question.text;
-  byId("question-position").textContent = `Question ${position} of ${total}`;
+  const progress = `Question ${position} of ${total}`;
+  byId("question-position").textContent = round.dailyDate ? `Daily · ${progress}` : progress;
   byId("progress").max = total;
   byId("progress").value = position;
   choices.replaceChildren(...question.choices.map(answerOption));
@@ -71,6 +83,38 @@ function showQuestion(moveFocus = true) {
   advanceProgress(byId("progress-fill"), position / total);
 }
 
+function showReview(result) {
+  const locked = round.dailyDate && !result.review?.length;
+  const notice = locked ? `Answers unlock ${formatReset(result.reviewAvailableAt ?? round.closesAt)}.` : undefined;
+  renderAnswerReview(result.review, notice);
+  reviewRefresh.hidden = !locked;
+}
+
+async function refreshSavedReview(announce = false) {
+  const saved = round;
+  if (reviewRefresh.disabled || !saved?.result || !saved.dailyDate) return;
+  reviewRefresh.disabled = true;
+  try {
+    const result = await requestJson(resultUrl(saved), { apiKey: currentPlayer().apiKey });
+    if (round !== saved) return;
+    saved.result = result;
+    saveRound(saved);
+    showReview(result);
+    if (result.review?.length) {
+      nextDailyAvailable = true;
+      replayLabel.textContent = "Play today’s challenge";
+    }
+    if (announce) {
+      byId("notice").textContent = result.review?.length ? "Answer review is ready." : "Answer review is still locked.";
+    }
+  } catch (error) {
+    if (announce && round === saved) renderAnswerReview(saved.result.review, error.message);
+  } finally {
+    reviewRefresh.disabled = false;
+    if (announce && round === saved) (reviewRefresh.hidden ? byId("review-title") : reviewRefresh).focus();
+  }
+}
+
 async function showResult(moveFocus = true) {
   const finished = round;
   const { score, total } = finished.result;
@@ -79,17 +123,46 @@ async function showResult(moveFocus = true) {
   byId("results-message").textContent = `${finished.username}, you earned ${score} ${score === 1 ? "point" : "points"} this round.`;
   const rankLine = byId("rank-line");
   rankLine.hidden = true;
-  renderAnswerReview(finished.result.review);
+  renderResultMode(finished);
+  showReview(finished.result);
+  nextDailyAvailable = false;
+  replayLabel.textContent = finished.dailyDate ? "Play practice" : "Play again";
   showScreen("results-screen", moveFocus);
+  if (finished.dailyDate) checkDailyDate(finished);
   try {
-    const placement = await requestJson("/api/leaderboard/me", { apiKey: currentPlayer().apiKey });
+    const placement = await requestJson(placementUrl(finished), { apiKey: currentPlayer().apiKey });
     if (round !== finished) return;
-    rankLine.textContent = `All-time rank #${placement.rank} of ${placement.rankedPlayers}`;
+    const kind = finished.dailyDate ? "Daily" : "All-time";
+    rankLine.textContent = `${kind} rank #${placement.rank} of ${placement.rankedPlayers}`;
   } catch {
     if (round !== finished) return;
     rankLine.textContent = "Score saved. Your rank is temporarily unavailable.";
   }
   rankLine.hidden = false;
+}
+
+async function checkDailyDate(saved) {
+  const { date } = await getDailyChallenge().catch(() => ({}));
+  if (!date || round !== saved || submitting || saved.dailyDate >= date) return;
+  if (saved.result) {
+    nextDailyAvailable = true;
+    replayLabel.textContent = "Play today’s challenge";
+    if (!saved.result.review?.length) refreshSavedReview();
+  } else if (saved.sent) {
+    try {
+      const result = await requestJson(resultUrl(saved), { apiKey: currentPlayer().apiKey });
+      if (round !== saved || submitting) return;
+      saved.result = result;
+      saveRound(saved);
+      showResult();
+    } catch (error) {
+      if (error.status === 409 && round === saved && !submitting) {
+        clearCurrentRound("That Daily Challenge has closed. Today’s challenge is ready.");
+      }
+    }
+  } else {
+    clearCurrentRound("That Daily Challenge has closed. Today’s challenge is ready.");
+  }
 }
 
 async function submitAnswers() {
@@ -102,7 +175,6 @@ async function submitAnswers() {
   byId("notice").textContent = "Scoring your answers.";
   byId("quiz-error").textContent = "";
   const apiKey = currentPlayer().apiKey;
-  const resultUrl = `/api/quiz/${encodeURIComponent(round.sessionToken)}/result`;
   try {
     const answers = round.questions.map((question, index) => ({
       questionId: question.id,
@@ -116,7 +188,7 @@ async function submitAnswers() {
     } catch (error) {
       // The server might have committed the score before its response reached this tab.
       if (error.status === 409 || !error.status || error.status >= 500) {
-        result = await requestJson(resultUrl, { apiKey });
+        result = await requestJson(resultUrl(round), { apiKey });
       } else {
         throw error;
       }
@@ -127,9 +199,10 @@ async function submitAnswers() {
   } catch (error) {
     if (error.status === 401) {
       rememberPlayer(null);
-      welcome("Your player key wasn’t recognized. Use an existing key or enter a new player name.");
-    } else if (error.status === 404) {
-      welcome("This quiz session is no longer available. Start a new round.");
+      clearCurrentRound("Your player key wasn’t recognized. Use an existing key or enter a new player name.");
+    } else if (error.status === 404 || error.status === 410) {
+      clearCurrentRound(error.status === 410 ? "That Daily Challenge has closed. Today’s challenge is ready."
+        : "This quiz session is no longer available. Start a new round.");
     } else {
       if (error.status === 400 || error.status === 409) {
         round.sent = false;
@@ -166,17 +239,37 @@ nextButton.addEventListener("click", () => {
   }
 });
 
-byId("play-again").addEventListener("click", () => welcome());
+byId("share-daily").addEventListener("click", () => copyDailyResult(round));
+reviewRefresh.addEventListener("click", () => refreshSavedReview(true));
+byId("play-again").addEventListener("click", () => {
+  if (mode === "daily" && !nextDailyAvailable) {
+    openMode("practice", true, true);
+    return;
+  }
+  clearCurrentRound();
+});
+
+function openMode(selected, moveFocus = true, freshAfterResult = false) {
+  mode = selected;
+  applyMode(mode);
+  round = restoreRound(mode);
+  if (round?.result && freshAfterResult) {
+    clearCurrentRound();
+  } else if (round?.result) {
+    showResult(moveFocus);
+  } else if (round) {
+    showQuestion(moveFocus);
+    if (round.dailyDate) checkDailyDate(round);
+  } else {
+    welcome("", moveFocus && freshAfterResult);
+  }
+}
+
+byId("play-mode").addEventListener("change", event => openMode(event.target.value));
 bindPlayerSetup((player, quiz) => {
   round = newRound(player.username, quiz);
   saveRound(round);
-  showQuestion();
+  if (round.result) showResult();
+  else showQuestion();
 });
-
-if (round?.result) {
-  showResult(false);
-} else if (round) {
-  showQuestion(false);
-} else {
-  welcome("", false);
-}
+openMode(mode, false);

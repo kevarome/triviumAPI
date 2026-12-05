@@ -1,3 +1,4 @@
+import { startLabel } from "./daily-round.js";
 import { currentPlayer, rememberPlayer, requestJson, saveRound } from "./quiz-session.js";
 
 const byId = id => document.getElementById(id);
@@ -43,7 +44,7 @@ export function renderPlayerSetup(message = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["start-button", "use-key", "switch-player", "count", "category"]) {
+  for (const id of ["start-button", "use-key", "switch-player", "count", "category", "play-mode"]) {
     byId(id).disabled = value;
   }
 }
@@ -68,7 +69,8 @@ export function bindPlayerSetup(onStarted) {
   byId("copy-key").addEventListener("click", copyPlayerKey);
   byId("switch-player").addEventListener("click", () => {
     rememberPlayer(null);
-    saveRound(null);
+    saveRound(null, "practice");
+    saveRound(null, "daily");
     usernameInput.value = "";
     byId("copy-key").textContent = "Copy key";
     renderPlayerSetup();
@@ -110,6 +112,7 @@ export function bindPlayerSetup(onStarted) {
     }
     const count = Number(byId("count").value);
     const category = categorySelect.value || null;
+    const mode = byId("play-mode").querySelector("input:checked").value;
     const label = byId("start-button").querySelector("[data-label]");
     label.textContent = "Starting quiz…";
     setBusy(true);
@@ -121,7 +124,9 @@ export function bindPlayerSetup(onStarted) {
         renderPlayerSetup();
       }
       const player = currentPlayer();
-      const quiz = await requestJson("/api/quiz/start", { apiKey: player.apiKey, body: { count, category } });
+      const endpoint = mode === "daily" ? "/api/daily/start" : "/api/quiz/start";
+      const body = mode === "daily" ? {} : { count, category };
+      const quiz = await requestJson(endpoint, { apiKey: player.apiKey, body });
       onStarted(player, quiz);
     } catch (error) {
       if (error.status === 401) {
@@ -131,12 +136,12 @@ export function bindPlayerSetup(onStarted) {
         byId("start-error").textContent = "That name is already registered. Use your player key below or choose another name.";
       } else if (error.status === 409) {
         byId("start-error").textContent = error.message;
-        refreshCategories();
+        if (mode === "practice") refreshCategories();
       } else {
         byId("start-error").textContent = error.message;
       }
     } finally {
-      label.textContent = "Start quiz";
+      label.textContent = startLabel(mode);
       setBusy(false);
     }
   });

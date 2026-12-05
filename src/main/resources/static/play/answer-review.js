@@ -53,11 +53,12 @@ function isReviewItem(answer) {
     && (answer.explanation == null || typeof answer.explanation === "string");
 }
 
-export function renderAnswerReview(review) {
+export function renderAnswerReview(review, unavailableMessage = "Only the score was saved for this round.") {
   // Old saved results only contain the score. Keep that result usable.
   const hasReview = Array.isArray(review) && review.length > 0 && review.every(isReviewItem);
   list.replaceChildren(...(hasReview ? review.map(createReviewItem) : []));
   list.hidden = !hasReview;
+  unavailable.textContent = unavailableMessage;
   unavailable.hidden = hasReview;
   reviewLink.hidden = !hasReview;
 }

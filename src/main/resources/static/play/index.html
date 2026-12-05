@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./quiz.css">
   <link rel="stylesheet" href="./quiz-stage.css">
   <link rel="stylesheet" href="./answer-review.css">
+  <link rel="stylesheet" href="./daily-round.css">
   <link rel="stylesheet" href="./motion.css">
   <script type="module" src="./play.js"></script>
 </head>
@@ -37,6 +38,17 @@
         <p class="game-intro">Pick your answers and see how you rank. Every correct answer earns a point.</p>
 
         <form id="start-form">
+          <fieldset id="play-mode" class="game-modes">
+            <legend class="field-caption">Game mode</legend>
+            <div class="mode-options">
+              <label><input type="radio" name="mode" value="practice" checked> Practice</label>
+              <label><input type="radio" name="mode" value="daily"> Daily Challenge</label>
+            </div>
+          </fieldset>
+          <div id="daily-info" class="daily-info" hidden>
+            <p>Five shared questions. One ranked attempt per player each UTC day.</p>
+            <p><span id="daily-close"></span><a href="/daily/">Daily standings</a></p>
+          </div>
           <div id="returning-player" class="player-profile" hidden>
             <span class="field-caption">Playing as</span>
             <bdi id="returning-name"></bdi>
@@ -52,13 +64,13 @@
               <span class="field-caption">Player name</span>
               <input id="username" name="username" placeholder="Choose a name" autocomplete="nickname" maxlength="80" required>
             </label>
-            <label class="field" for="category">
+            <label id="category-field" class="field" for="category">
               <span class="field-caption">Category</span>
               <select id="category" name="category">
                 <option value="">Mixed</option>
               </select>
             </label>
-            <label class="field" for="count">
+            <label id="count-field" class="field" for="count">
               <span class="field-caption">Round length</span>
               <select id="count" name="count">
                 <option value="3">3 questions</option>
@@ -122,15 +134,20 @@
 
     <section id="results-screen" class="game-panel result-layout" aria-labelledby="result-title" hidden>
       <div class="result-copy">
-        <p class="eyebrow">Scorecard</p>
+        <p class="eyebrow" id="result-kicker">Scorecard</p>
         <h1 id="result-title" class="screen-heading display-title" tabindex="-1">Round complete<span>.</span></h1>
         <p id="results-message" class="game-intro"></p>
         <p id="rank-line" class="rank-line" hidden></p>
         <div class="result-actions">
           <a id="review-link" class="action secondary" href="#review-title" hidden>Review answers <span aria-hidden="true">↓</span></a>
           <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
-          <a class="action secondary" href="/">Leaderboard <span aria-hidden="true">↗</span></a>
+          <a id="result-leaderboard" class="action secondary" href="/">Leaderboard</a>
+          <button id="share-daily" class="action secondary" type="button" hidden>Copy result</button>
         </div>
+        <label id="share-daily-label" class="field" hidden>
+          <span class="field-caption">Result to share</span>
+          <textarea id="share-daily-text" rows="2" readonly></textarea>
+        </label>
       </div>
       <div id="result-metrics" class="score-ticket">
         <div class="result-emblem" aria-hidden="true"><i></i></div>
@@ -140,6 +157,7 @@
       <section class="answer-review" aria-labelledby="review-title">
         <h2 id="review-title" tabindex="-1">Answer review</h2>
         <p id="review-unavailable" hidden>Only the score was saved for this round.</p>
+        <button id="daily-review-refresh" class="text-button" type="button" hidden>Check answer review</button>
         <ol id="review-list" class="review-list" role="list" hidden></ol>
       </section>
     </section>
