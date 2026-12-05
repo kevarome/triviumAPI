@@ -49,8 +49,6 @@ function resultSequence(screen) {
       { at: 0, type: "spring", duration: 0.6, bounce: 0.15 }],
     [screen.querySelector("#result-title"), { opacity: [0.4, 1], y: [12, 0] },
       { at: 0.08, duration: 0.46, ease: easeOut }],
-    [screen.querySelector("#rank-line"), { opacity: [0.35, 1], y: [6, 0] },
-      { at: 0.24, duration: 0.42, ease: easeOut }],
   ];
 }
 

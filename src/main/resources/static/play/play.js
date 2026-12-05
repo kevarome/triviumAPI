@@ -5,6 +5,7 @@ import { applyMode, copyDailyResult, formatReset, getDailyChallenge, modeFromLoc
 import { advanceProgress, playEntrance, playSelection } from "./motion.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
+import { resetRankReveal, showRankReveal } from "./rank-reveal.js";
 
 const byId = id => document.getElementById(id);
 const choices = byId("choices");
@@ -121,24 +122,39 @@ async function showResult(moveFocus = true) {
   byId("result-score").textContent = score;
   byId("result-total").textContent = total;
   byId("results-message").textContent = `${finished.username}, you earned ${score} ${score === 1 ? "point" : "points"} this round.`;
-  const rankLine = byId("rank-line");
-  rankLine.hidden = true;
+  resetRankReveal();
   renderResultMode(finished);
   showReview(finished.result);
   nextDailyAvailable = false;
   replayLabel.textContent = finished.dailyDate ? "Play practice" : "Play again";
   showScreen("results-screen", moveFocus);
   if (finished.dailyDate) checkDailyDate(finished);
-  try {
-    const placement = await requestJson(placementUrl(finished), { apiKey: currentPlayer().apiKey });
-    if (round !== finished) return;
-    const kind = finished.dailyDate ? "Daily" : "All-time";
-    rankLine.textContent = `${kind} rank #${placement.rank} of ${placement.rankedPlayers}`;
-  } catch {
-    if (round !== finished) return;
-    rankLine.textContent = "Score saved. Your rank is temporarily unavailable.";
+  showRoundRank(finished, moveFocus);
+}
+
+async function showRoundRank(finished, animate) {
+  const kind = finished.dailyDate ? "Daily" : "All-time";
+  const previous = finished.dailyDate ? null : finished.rankAtStart;
+  const current = finished.rankAfterRound ?? await requestJson(placementUrl(finished), {
+    apiKey: currentPlayer().apiKey,
+  }).catch(() => null);
+  if (round !== finished) return;
+  if (current) {
+    finished.rankAfterRound = current;
+    saveRound(finished);
   }
-  rankLine.hidden = false;
+  showRankReveal(kind, previous, current, animate);
+}
+
+async function captureStartingRank(started, apiKey) {
+  try {
+    started.rankAtStart = await requestJson(placementUrl(started), { apiKey });
+  } catch (error) {
+    if (error.status !== 404) return;
+    started.rankAtStart = null;
+  }
+  if (round === started && !started.sent) saveRound(started);
+  else delete started.rankAtStart;
 }
 
 async function checkDailyDate(saved) {
@@ -269,7 +285,11 @@ byId("play-mode").addEventListener("change", event => openMode(event.target.valu
 bindPlayerSetup((player, quiz) => {
   round = newRound(player.username, quiz);
   saveRound(round);
-  if (round.result) showResult();
-  else showQuestion();
+  if (round.result) {
+    showResult();
+  } else {
+    if (!round.dailyDate) captureStartingRank(round, player.apiKey);
+    showQuestion();
+  }
 });
 openMode(mode, false);

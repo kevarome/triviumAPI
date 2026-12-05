@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./quiz-stage.css">
   <link rel="stylesheet" href="./answer-review.css">
   <link rel="stylesheet" href="./daily-round.css">
+  <link rel="stylesheet" href="./rank-reveal.css">
   <link rel="stylesheet" href="./motion.css">
   <script type="module" src="./play.js"></script>
 </head>
@@ -137,7 +138,25 @@
         <p class="eyebrow" id="result-kicker">Scorecard</p>
         <h1 id="result-title" class="screen-heading display-title" tabindex="-1">Round complete<span>.</span></h1>
         <p id="results-message" class="game-intro"></p>
-        <p id="rank-line" class="rank-line" hidden></p>
+        <aside id="rank-line" class="rank-ticket" aria-label="Leaderboard placement" hidden>
+          <p id="rank-summary" class="sr-only" role="status"></p>
+          <p id="rank-error" class="rank-error" aria-hidden="true" hidden>Score saved. Your rank is temporarily unavailable.</p>
+          <div id="rank-display" aria-hidden="true">
+            <div class="rank-ticket-heading">
+              <span id="rank-kind" class="field-caption"></span>
+              <span id="rank-delta" class="rank-delta" hidden></span>
+            </div>
+            <div class="rank-positions">
+              <span id="rank-start" class="rank-start" hidden>
+                <span>Started at</span><strong id="rank-start-value"></strong><span class="rank-arrow">→</span>
+              </span>
+              <span class="rank-end">
+                <span id="rank-reel" class="rank-reel"><strong id="rank-current"></strong></span>
+                <span id="rank-population" class="rank-population"></span>
+              </span>
+            </div>
+          </div>
+        </aside>
         <div class="result-actions">
           <a id="review-link" class="action secondary" href="#review-title" hidden>Review answers <span aria-hidden="true">↓</span></a>
           <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
