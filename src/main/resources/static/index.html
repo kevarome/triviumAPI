@@ -67,7 +67,11 @@
         <p id="state-description">Checking for completed quizzes.</p>
         <a href="/play/" id="play-link" hidden>Start your first quiz <span aria-hidden="true">→</span></a>
       </div>
-      <div class="board-status"><span class="status-dot" aria-hidden="true"></span><span id="status" role="status">Loading rankings</span></div>
+      <footer class="board-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status" role="status">Loading rankings</span>
+        <a class="manage-questions" href="/admin/index.html">Manage questions</a>
+      </footer>
       <noscript><p>Enable JavaScript to see the leaderboard, or <a href="/api/leaderboard">view the rankings as JSON</a>.</p></noscript>
     </section>
   </main>

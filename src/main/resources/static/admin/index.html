@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>Question bank · TriviumAPI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#question-bank">Skip to question bank</a>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/play/index.html">Play</a>
+        <a href="/">Leaderboard</a>
+        <a href="index.html" aria-current="page">Questions</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="question-bank" class="page-width admin" tabindex="-1">
+    <div class="admin-masthead">
+      <h1>Question bank</h1>
+      <button type="button" class="admin-button" id="lock-admin" hidden>Lock admin</button>
+    </div>
+    <noscript><p>Enable JavaScript to manage questions, or use the <a href="/swagger-ui/index.html">admin API</a>.</p></noscript>
+
+    <section id="admin-access" class="admin-panel" aria-labelledby="access-heading">
+      <h2 id="access-heading">Admin sign-in</h2>
+      <p class="admin-muted">Use the admin key to manage the question bank. This page keeps the key until you lock it or reload.</p>
+      <form id="admin-sign-in">
+        <label class="admin-field" for="admin-key">
+          <span>Admin key</span>
+          <input type="password" id="admin-key" autocomplete="off" required>
+        </label>
+        <button class="admin-button primary" type="submit">Unlock</button>
+      </form>
+      <p class="admin-error" id="sign-in-error" role="alert"></p>
+    </section>
+
+    <section id="question-library" class="admin-panel" aria-labelledby="library-heading" hidden>
+      <div class="library-heading">
+        <div>
+          <h2 id="library-heading" tabindex="-1">Questions</h2>
+          <p id="question-count" class="admin-muted"></p>
+        </div>
+        <div class="admin-actions">
+          <button type="button" id="open-import" class="admin-button">Import JSON</button>
+          <button type="button" id="new-question" class="admin-button primary">New question</button>
+        </div>
+      </div>
+      <div class="library-filters">
+        <label class="admin-field" for="filter-category">
+          <span>Category</span>
+          <select id="filter-category"><option value="">All categories</option></select>
+        </label>
+        <label class="admin-field" for="filter-status">
+          <span>Status</span>
+          <select id="filter-status">
+            <option value="">All statuses</option>
+            <option value="false">Active</option>
+            <option value="true">Archived</option>
+          </select>
+        </label>
+        <button type="button" id="refresh-questions" class="admin-button">Refresh</button>
+      </div>
+      <p id="library-notice" class="admin-notice" role="status"></p>
+      <p id="library-error" class="admin-error" role="alert"></p>
+      <div id="question-results">
+        <p id="question-empty" class="admin-muted" hidden>No questions match these filters.</p>
+        <ul class="question-list" id="question-list" role="list"></ul>
+      </div>
+      <nav id="question-pagination" class="pagination" aria-label="Question pages" hidden>
+        <button type="button" id="previous-page" class="admin-button">Previous</button>
+        <p id="page-count" class="admin-muted"></p>
+        <button type="button" id="next-page" class="admin-button">Next</button>
+      </nav>
+    </section>
+  </main>
+
+  <dialog id="question-editor" class="admin-dialog" aria-labelledby="editor-heading">
+    <form id="question-form">
+      <h2 id="editor-heading" tabindex="-1">New question</h2>
+      <fieldset class="editor-fields" id="editor-fields">
+        <label class="admin-field" for="question-text">
+          <span>Question</span>
+          <textarea id="question-text" rows="2" maxlength="500" required></textarea>
+        </label>
+        <label class="admin-field" for="question-category">
+          <span>Category</span>
+          <select id="question-category" required></select>
+        </label>
+        <fieldset class="choice-fields">
+          <legend>Answer choices</legend>
+          <p class="admin-muted">Enter 2–10 choices and select the correct answer.</p>
+          <div id="choice-list"></div>
+          <button type="button" id="add-choice" class="admin-button">Add choice</button>
+        </fieldset>
+        <label class="admin-field" for="question-explanation">
+          <span>Explanation (optional)</span>
+          <textarea id="question-explanation" rows="3" maxlength="1000"></textarea>
+        </label>
+      </fieldset>
+      <p id="editor-error" class="admin-error" role="alert"></p>
+      <div class="admin-actions dialog-actions">
+        <button type="button" id="cancel-editor" class="admin-button">Cancel</button>
+        <button type="submit" class="admin-button primary" id="save-question">Save question</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="archive-dialog" class="admin-dialog" aria-labelledby="archive-heading" aria-describedby="archive-description">
+    <form id="archive-form">
+      <h2 id="archive-heading">Archive question?</h2>
+      <p id="archive-description" class="admin-muted">Archiving removes this question from new rounds. Existing rounds keep their original question.</p>
+      <p class="archive-prompt" id="archive-prompt"></p>
+      <p id="archive-error" class="admin-error" role="alert"></p>
+      <div class="admin-actions dialog-actions">
+        <button type="button" id="cancel-archive" class="admin-button" autofocus>Cancel</button>
+        <button type="submit" id="confirm-archive" class="admin-button warning">Archive question</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="admin-dialog" aria-labelledby="import-heading">
+    <form id="import-form">
+      <h2 id="import-heading">Import questions</h2>
+      <p class="admin-muted">Paste up to 100 questions as JSON. The entire batch must pass validation.</p>
+      <details class="import-example">
+        <summary>See the JSON format</summary>
+        <pre><code>{
+  "questions": [
+    {
+      "text": "How many sides does a pentagon have?",
+      "category": "GENERAL_KNOWLEDGE",
+      "explanation": "A pentagon has five edges.",
+      "choices": [
+        { "text": "Five", "correct": true },
+        { "text": "Six", "correct": false }
+      ]
+    }
+  ]
+}</code></pre>
+        <p class="admin-muted" id="import-categories"></p>
+      </details>
+      <label class="admin-field" for="import-json">
+        <span>Question JSON</span>
+        <textarea id="import-json" rows="9" class="json-input" spellcheck="false" required></textarea>
+      </label>
+      <p id="import-error" class="admin-error" role="alert"></p>
+      <div class="admin-actions dialog-actions">
+        <button type="button" id="cancel-import" class="admin-button">Cancel</button>
+        <button type="submit" id="submit-import" class="admin-button primary">Import</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

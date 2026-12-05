@@ -199,6 +199,11 @@ tbody .points { color: var(--lime); font: 800 1.6rem/1.1 var(--display); }
 #play-link { display: inline-flex; align-items: center; gap: 5px; color: var(--lime); }
 #play-link:hover { text-decoration: underline; }
 .board-status { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 12px 28px; font-size: .7rem; color: var(--muted); }
+.manage-questions {
+  margin-inline-start: auto;
+  text-underline-offset: 3px;
+}
+.manage-questions:hover { color: var(--lime); }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #8991a8; }
 [data-state="ready"] .status-dot { background: var(--lime); }
 [data-state="error"] .status-dot { background: #ffad82; }
