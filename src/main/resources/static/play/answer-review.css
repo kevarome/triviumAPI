@@ -47,14 +47,50 @@
 
 .review-item {
   --answer-status: var(--lime);
+  min-width: 0;
+  perspective: 1100px;
+}
+
+.review-card {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.review-card.is-face-down {
+  transform: rotateY(180deg);
+}
+
+.review-card-face {
   padding: clamp(14px, 2.5vw, 24px);
   border: 1px solid var(--edge);
-  border-inline-start: 3px solid var(--answer-status);
   border-radius: 10px;
-  background: #242b3f;
+  backface-visibility: hidden;
   box-shadow: inset 0 1px 0 #ffffff06, 0 3px 8px #11172529;
   overflow-wrap: anywhere;
-  transform-origin: center top;
+}
+
+.review-card-front {
+  border-inline-start: 3px solid var(--answer-status);
+  background: #242b3f;
+}
+
+.review-card-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: rotateY(180deg);
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #3b4660, transparent 72%),
+              repeating-linear-gradient(135deg, #252d42 0 7px, #22293c 7px 8px);
+  color: var(--lime);
+  font: 800 clamp(2rem, 6vw, 4rem)/1 var(--display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-card.is-face-down {
+    transform: none;
+  }
 }
 
 .review-item[data-outcome="incorrect"] {

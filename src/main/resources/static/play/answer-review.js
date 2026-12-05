@@ -11,13 +11,19 @@ const reviewScrollLead = 200;
 
 let expanded = false;
 let panelAnimation;
-let cardAnimations = [];
+let cardObserver;
+const cardAnimations = new Set();
 
 function cancelAnimations() {
   panelAnimation?.cancel();
   panelAnimation = undefined;
+  cardObserver?.disconnect();
+  cardObserver = undefined;
   for (const animation of cardAnimations) animation.cancel();
-  cardAnimations = [];
+  cardAnimations.clear();
+  for (const card of list.querySelectorAll(".review-card.is-face-down")) {
+    card.classList.remove("is-face-down");
+  }
 }
 
 function settlePanel() {
@@ -34,11 +40,37 @@ function canAnimateReview() {
 }
 
 function revealCards(delay) {
-  // Give the heading time to scroll into view before the first card arrives.
-  cardAnimations = Array.from(list.children).slice(0, 6).map((card, index) => card.animate([
-    { opacity: 0, transform: "translateY(16px) scale(.985)" },
-    { opacity: 1, transform: "translateY(0) scale(1)" },
-  ], { duration: 460, delay: delay + index * 85, fill: "backwards", easing: unfoldEase }));
+  if (typeof IntersectionObserver !== "function") return;
+
+  const revealAfter = performance.now() + delay;
+  const observer = new IntersectionObserver(entries => {
+    if (cardObserver !== observer) return;
+    const visible = entries.filter(entry => entry.isIntersecting);
+    const lead = Math.max(0, revealAfter - performance.now());
+
+    visible.forEach((entry, index) => {
+      const card = entry.target.firstElementChild;
+      observer.unobserve(entry.target);
+      card.classList.remove("is-face-down");
+      const animation = card.animate([
+        { transform: "rotateY(180deg)" },
+        { transform: "rotateY(0deg)" },
+      ], {
+        duration: 640,
+        delay: lead + Math.min(index, 3) * 95,
+        fill: "backwards",
+        easing: unfoldEase,
+      });
+      cardAnimations.add(animation);
+      animation.onfinish = () => cardAnimations.delete(animation);
+    });
+  }, { rootMargin: "0px 0px -10% 0px" });
+
+  cardObserver = observer;
+  for (const item of list.children) {
+    item.firstElementChild.classList.add("is-face-down");
+    observer.observe(item);
+  }
 }
 
 function animatePanel(from, scrollOnOpen, reveal) {
@@ -115,6 +147,15 @@ function createReviewItem(answer, index) {
   item.className = "review-item";
   item.dataset.outcome = answer.correct ? "correct" : "incorrect";
 
+  const card = document.createElement("div");
+  card.className = "review-card";
+  const front = document.createElement("div");
+  front.className = "review-card-face review-card-front";
+  const back = document.createElement("div");
+  back.className = "review-card-face review-card-back";
+  back.setAttribute("aria-hidden", "true");
+  back.textContent = "?";
+
   const heading = document.createElement("div");
   heading.className = "review-item-heading";
 
@@ -135,13 +176,15 @@ function createReviewItem(answer, index) {
     addAnswer(details, "Correct answer", answer.correctChoiceText);
   }
 
-  item.append(heading, question, details);
+  front.append(heading, question, details);
   if (answer.explanation) {
     const explanation = document.createElement("p");
     explanation.className = "review-explanation";
     explanation.textContent = answer.explanation;
-    item.append(explanation);
+    front.append(explanation);
   }
+  card.append(front, back);
+  item.append(card);
   return item;
 }
 
