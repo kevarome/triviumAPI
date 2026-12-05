@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface QuestionRepository extends JpaRepository<Question, Long> {
-    List<Question> findByTextIn(List<String> prompts);
+    List<Question> findByTextInAndDailyOnlyFalse(List<String> prompts);
+
+    long countByDailyOnlyFalse();
 
     String IN_CATEGORY = """
             (:category is null or question.category = :category
@@ -23,7 +25,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("""
             select question
             from Question question
-            where question.supersededBy is null and question.archived = false and
+            where question.supersededBy is null and question.archived = false and question.dailyOnly = false and
             """ + IN_CATEGORY + """
             order by function('random')
             """)
@@ -32,7 +34,7 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("""
             select question.category as category, count(question) as questionCount
             from Question question
-            where question.archived = false and question.supersededBy is null
+            where question.archived = false and question.supersededBy is null and question.dailyOnly = false
             group by question.category
             """)
     List<CategoryCount> countActiveByCategory();
@@ -40,14 +42,14 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("""
             select question
             from Question question
-            where question.supersededBy is null
+            where question.supersededBy is null and question.dailyOnly = false
                 and (:archived is null or question.archived = :archived) and
             """ + IN_CATEGORY)
     Page<Question> findCurrentRevisions(@Param("category") QuestionCategory category,
                                         @Param("archived") Boolean archived, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select question from Question question where question.id = :id")
+    @Query("select question from Question question where question.id = :id and question.dailyOnly = false")
     Optional<Question> findForRevision(@Param("id") long id);
 
     interface CategoryCount {

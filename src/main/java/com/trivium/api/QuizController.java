@@ -1,5 +1,6 @@
 package com.trivium.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.trivium.api.domain.QuestionCategory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -20,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -94,7 +97,8 @@ class QuizController {
     record QuizChoice(long id, String text) {
     }
 
-    record QuizResult(int score, int total, List<AnswerReview> review) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record QuizResult(int score, int total, List<AnswerReview> review, LocalDate dailyDate, Instant reviewAvailableAt) {
     }
 
     record AnswerReview(long questionId, String questionText,

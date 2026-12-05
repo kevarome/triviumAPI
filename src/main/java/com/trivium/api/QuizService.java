@@ -20,6 +20,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -33,10 +37,12 @@ import java.util.UUID;
 class QuizService {
     private final QuestionRepository questions;
     private final QuizSessionRepository sessions;
+    private final Clock clock;
 
-    QuizService(QuestionRepository questions, QuizSessionRepository sessions) {
+    QuizService(QuestionRepository questions, QuizSessionRepository sessions, Clock clock) {
         this.questions = questions;
         this.sessions = sessions;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -63,7 +69,7 @@ class QuizService {
 
         String token = UUID.randomUUID().toString();
         sessions.save(new QuizSession(player, token, selected));
-        return new StartedQuiz(token, selected.stream().map(QuizService::toQuizQuestion).toList());
+        return new StartedQuiz(token, selected.stream().map(question -> toQuizQuestion(question, true)).toList());
     }
 
     @Transactional
@@ -72,6 +78,9 @@ class QuizService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
         if (session.getScore() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This quiz has already been submitted.");
+        }
+        if (session.getDailyDate() != null && !clock.instant().isBefore(dailyClosesAt(session.getDailyDate()))) {
+            throw new ResponseStatusException(HttpStatus.GONE, "This daily challenge has closed.");
         }
 
         List<Question> assigned = session.getQuestions();
@@ -102,7 +111,7 @@ class QuizService {
         }
 
         session.recordSubmission(score, choiceByQuestion);
-        return new QuizResult(score, assigned.size(), review);
+        return completedResult(session, assigned.size(), review);
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +127,24 @@ class QuizService {
         List<AnswerReview> review = submittedChoices.isEmpty() ? List.of() : assigned.stream()
                 .map(question -> reviewAnswer(question, submittedChoices.get(question.getId())))
                 .toList();
-        return new QuizResult(session.getScore(), assigned.size(), review);
+        return completedResult(session, assigned.size(), review);
+    }
+
+    StartedQuiz toDailyQuiz(QuizSession session) {
+        return new StartedQuiz(session.getToken(), session.getQuestions().stream()
+                .map(question -> toQuizQuestion(question, false))
+                .toList());
+    }
+
+    static Instant dailyClosesAt(LocalDate date) {
+        return date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+    }
+
+    private QuizResult completedResult(QuizSession session, int total, List<AnswerReview> review) {
+        LocalDate date = session.getDailyDate();
+        Instant revealAt = date == null ? null : dailyClosesAt(date);
+        List<AnswerReview> visibleReview = revealAt != null && clock.instant().isBefore(revealAt) ? List.of() : review;
+        return new QuizResult(session.getScore(), total, visibleReview, date, revealAt);
     }
 
     private static AnswerReview reviewAnswer(Question question, Long choiceId) {
@@ -136,12 +162,14 @@ class QuizService {
                 correct.getId(), correct.getText(), selected.isCorrect(), question.getExplanation());
     }
 
-    private static QuizQuestion toQuizQuestion(Question question) {
+    private static QuizQuestion toQuizQuestion(Question question, boolean shuffleChoices) {
         List<QuizChoice> choices = new ArrayList<>();
         for (Choice choice : question.getChoices()) {
             choices.add(new QuizChoice(choice.getId(), choice.getText()));
         }
-        Collections.shuffle(choices);
+        if (shuffleChoices) {
+            Collections.shuffle(choices);
+        }
         return new QuizQuestion(question.getId(), question.getText(), choices);
     }
 

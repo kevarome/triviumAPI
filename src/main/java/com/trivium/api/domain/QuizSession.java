@@ -15,14 +15,17 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Entity
-@Table(name = "quiz_sessions")
+@Table(name = "quiz_sessions", uniqueConstraints = @UniqueConstraint(
+        name = "unique_player_daily_attempt", columnNames = {"player_id", "daily_date"}))
 public class QuizSession {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,6 +36,9 @@ public class QuizSession {
 
     @Column(nullable = false, unique = true, length = 36)
     private String token;
+
+    @Column(name = "daily_date")
+    private LocalDate dailyDate;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "quiz_session_questions",
@@ -53,13 +59,22 @@ public class QuizSession {
     }
 
     public QuizSession(User player, String token, List<Question> questions) {
+        this(player, token, questions, null);
+    }
+
+    public QuizSession(User player, String token, List<Question> questions, LocalDate dailyDate) {
         this.player = player;
         this.token = token;
+        this.dailyDate = dailyDate;
         this.questions.addAll(questions);
     }
 
     public String getToken() {
         return token;
+    }
+
+    public LocalDate getDailyDate() {
+        return dailyDate;
     }
 
     public List<Question> getQuestions() {

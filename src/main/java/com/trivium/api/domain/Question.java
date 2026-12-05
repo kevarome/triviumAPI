@@ -41,6 +41,9 @@ public class Question {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean archived;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean dailyOnly;
+
     // An edit links this revision to its replacement. Existing rounds still reference this row.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "superseded_by_id")
@@ -66,6 +69,12 @@ public class Question {
         this.text = text;
         this.explanation = explanation;
         this.category = category;
+    }
+
+    public static Question daily(String text, String explanation, QuestionCategory category) {
+        Question question = new Question(text, explanation, category);
+        question.dailyOnly = true;
+        return question;
     }
 
     public void addChoice(String text, boolean correct) {

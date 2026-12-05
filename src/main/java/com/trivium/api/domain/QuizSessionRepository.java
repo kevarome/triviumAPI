@@ -6,10 +6,13 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 public interface QuizSessionRepository extends JpaRepository<QuizSession, Long> {
     Optional<QuizSession> findByTokenAndPlayerId(String token, Long playerId);
+
+    Optional<QuizSession> findByPlayerIdAndDailyDate(Long playerId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select quiz from QuizSession quiz where quiz.token = :token and quiz.player.id = :playerId")

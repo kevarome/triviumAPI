@@ -16,7 +16,7 @@ class LeaderboardRepository {
                 select quiz.player_id, quiz.score, count(assigned.question_id) as question_count
                 from quiz_sessions quiz
                 left join quiz_session_questions assigned on assigned.session_id = quiz.id
-                where quiz.score is not null
+                where quiz.score is not null and quiz.daily_date is null
                 group by quiz.id, quiz.player_id, quiz.score
             ),
             player_totals as (

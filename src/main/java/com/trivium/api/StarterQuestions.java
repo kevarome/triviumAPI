@@ -25,14 +25,14 @@ class StarterQuestions implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments arguments) {
-        if (questions.count() == 0) {
+        if (questions.countByDailyOnlyFalse() == 0) {
             questions.saveAll(StarterQuestionBank.ALL.stream().map(StarterQuestion::create).toList());
             return;
         }
 
         var byPrompt = StarterQuestionBank.ALL.stream()
                 .collect(Collectors.toMap(StarterQuestion::prompt, starter -> starter));
-        var existingQuestions = questions.findByTextIn(List.copyOf(byPrompt.keySet()));
+        var existingQuestions = questions.findByTextInAndDailyOnlyFalse(List.copyOf(byPrompt.keySet()));
         Set<String> presentPrompts = new HashSet<>();
         Set<String> matchingPrompts = new HashSet<>();
         for (Question question : existingQuestions) {
