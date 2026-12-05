@@ -52,6 +52,12 @@
               <span class="field-caption">Player name</span>
               <input id="username" name="username" placeholder="Choose a name" autocomplete="nickname" maxlength="80" required>
             </label>
+            <label class="field" for="category">
+              <span class="field-caption">Category</span>
+              <select id="category" name="category">
+                <option value="">Mixed</option>
+              </select>
+            </label>
             <label class="field" for="count">
               <span class="field-caption">Round length</span>
               <select id="count" name="count">
@@ -61,6 +67,7 @@
               </select>
             </label>
           </div>
+          <p id="category-status" class="category-status" role="status"></p>
           <p id="start-error" class="error-message" role="alert"></p>
           <button id="start-button" class="action primary" type="submit">
             <span data-label>Start quiz</span><span aria-hidden="true">→</span>

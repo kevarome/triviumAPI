@@ -3,7 +3,27 @@ import { currentPlayer, rememberPlayer, requestJson, saveRound } from "./quiz-se
 const byId = id => document.getElementById(id);
 const usernameInput = byId("username");
 const keyInput = byId("player-key");
+const categorySelect = byId("category");
 let busy = false;
+
+export async function refreshCategories() {
+  const status = byId("category-status");
+  try {
+    const categories = await requestJson("/api/quiz/categories");
+    const selected = categorySelect.value;
+    const available = categories
+      .filter(category => category.questionCount > 0)
+      .map(category => new Option(category.label, category.id));
+    categorySelect.replaceChildren(new Option("Mixed", ""), ...available);
+    if (available.some(option => option.value === selected)) {
+      categorySelect.value = selected;
+    }
+    status.textContent = "";
+  } catch {
+    categorySelect.replaceChildren(new Option("Mixed", ""));
+    status.textContent = "Couldn’t load categories. Mixed is selected.";
+  }
+}
 
 export function renderPlayerSetup(message = "") {
   const player = currentPlayer();
@@ -23,7 +43,7 @@ export function renderPlayerSetup(message = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["start-button", "use-key", "switch-player", "count"]) {
+  for (const id of ["start-button", "use-key", "switch-player", "count", "category"]) {
     byId(id).disabled = value;
   }
 }
@@ -89,6 +109,7 @@ export function bindPlayerSetup(onStarted) {
       return;
     }
     const count = Number(byId("count").value);
+    const category = categorySelect.value || null;
     const label = byId("start-button").querySelector("[data-label]");
     label.textContent = "Starting quiz…";
     setBusy(true);
@@ -100,7 +121,7 @@ export function bindPlayerSetup(onStarted) {
         renderPlayerSetup();
       }
       const player = currentPlayer();
-      const quiz = await requestJson("/api/quiz/start", { apiKey: player.apiKey, body: { count } });
+      const quiz = await requestJson("/api/quiz/start", { apiKey: player.apiKey, body: { count, category } });
       onStarted(player, quiz);
     } catch (error) {
       if (error.status === 401) {
@@ -109,7 +130,8 @@ export function bindPlayerSetup(onStarted) {
       } else if (error.status === 409 && !currentPlayer()) {
         byId("start-error").textContent = "That name is already registered. Use your player key below or choose another name.";
       } else if (error.status === 409) {
-        byId("start-error").textContent = "There are no questions yet. An admin can add some in API docs.";
+        byId("start-error").textContent = error.message;
+        refreshCategories();
       } else {
         byId("start-error").textContent = error.message;
       }

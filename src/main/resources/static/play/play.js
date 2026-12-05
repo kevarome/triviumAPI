@@ -1,7 +1,7 @@
 import "./card-tilt.js";
 import { renderAnswerReview } from "./answer-review.js";
 import { advanceProgress, playEntrance, playSelection } from "./motion.js";
-import { bindPlayerSetup, renderPlayerSetup } from "./player-setup.js";
+import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
 
 const byId = id => document.getElementById(id);
@@ -23,6 +23,7 @@ function welcome(message = "", moveFocus = true) {
   round = null;
   saveRound(null);
   renderPlayerSetup(message);
+  refreshCategories();
   showScreen("welcome-screen", moveFocus);
 }
 

@@ -47,7 +47,9 @@
   grid-template-columns: minmax(0, 1fr) max-content;
   gap: 12px;
 }
-.setup-fields:has(#username-field[hidden]) { grid-template-columns: 1fr; }
+#username-field { grid-column: 1 / -1; }
+.category-status { color: var(--muted); font-size: .85rem; }
+.category-status:empty { display: none; }
 .field { display: grid; gap: 7px; min-width: 0; }
 .field-caption {
   color: var(--muted);
