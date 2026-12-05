@@ -26,6 +26,14 @@ Choose a player name, select **Mixed** or a category, pick a round of 3, 5, or 1
 
 The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
 
+## Daily Challenge
+
+Select **Daily Challenge** to play five shared questions, one from each category. Each player gets one ranked round per UTC date. Reopening the challenge uses the same attempt or shows the saved score. An unfinished attempt closes at midnight UTC.
+
+Daily scores have their own standings. Use **Copy result** on the scorecard to share the date, score, and standings link. Correct answers and explanations unlock when that date's challenge closes. [Play today's challenge](http://localhost:8080/play/?mode=daily) · [Daily standings](http://localhost:8080/daily/)
+
+For API clients, `GET /api/daily` provides the deadline, `POST /api/daily/start` uses the player key, and `GET /api/daily/leaderboard?date=YYYY-MM-DD` reads the public standings for a date. Submit daily answers through the same quiz submission endpoint as practice.
+
 ## Manage the question bank
 
 Select **Manage questions** at the bottom of the leaderboard and enter the configured admin key. Use the category and status filters to find a question, then create, edit, or archive it. Editing publishes a new revision. Active and completed rounds retain the question and choices they were originally assigned. [Question admin](http://localhost:8080/admin/index.html)

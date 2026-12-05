@@ -100,6 +100,13 @@ Expose `GET /api/leaderboard` to the public. Use completed quiz sessions as the 
 3. Protect the bank endpoints with the admin key. List and filter current revisions with `GET /api/admin/questions`, add with `POST`, edit with `PUT /api/admin/questions/{id}`, archive with `DELETE /api/admin/questions/{id}`, and batch import with `POST /api/admin/questions/import`. Lock the current revision before editing or archiving. An edit creates fresh choices and links the old revision to its replacement so already-assigned rounds retain the original answers. [Admin service](../src/main/java/com/trivium/api/AdminQuestionService.java)
 4. Build the admin page with a filtered list, editor, archive confirmation, and JSON import. Keep the admin key in page memory and clear it when the page is locked. [Admin frontend](../src/main/resources/static/admin)
 
+### Add the Daily Challenge
+
+1. Author a separate question deck and pick one question per category using the UTC date. Save the selected question revisions and their order the first time that date is played. Keep daily questions out of practice and the admin bank so a practice review cannot reveal the day's answers. [Question deck](../src/main/java/com/trivium/api/DailyQuestionDeck.java) · [Daily challenge entity](../src/main/java/com/trivium/api/domain/DailyChallenge.java)
+2. Store the challenge date on the quiz session. Add a unique constraint on player and date. Start or resume that same attempt inside one transaction and use the existing owner-checked quiz submission route. Unfinished attempts expire at midnight UTC. Completed attempts store the selections and score, then release reviews after the cutoff. [Daily service](../src/main/java/com/trivium/api/DailyService.java) · [Quiz service](../src/main/java/com/trivium/api/QuizService.java)
+3. Rank completed daily attempts by score for the requested date, with shared ranks for ties. Keep the existing all-time standings based on practice rounds. [Daily ranking query](../src/main/java/com/trivium/api/DailyLeaderboardRepository.java)
+4. Reuse the play flow and keep daily progress separate from practice in tab storage. Link the scorecard to the dated daily standings and copy only the date, score, and link. [Daily play behavior](../src/main/resources/static/play/daily-round.js) · [Daily board](../src/main/resources/static/daily/index.html)
+
 ## 7. Build, run, and test
 
 From the repository root, run the verification lifecycle, then launch the packaged application from the same directory.
@@ -114,6 +121,7 @@ The JAR starts the embedded HTTP server on port 8080. During development you can
 | Open in a browser | What to check |
 | --- | --- |
 | [Play](http://localhost:8080/play/) | Register, select answers, refresh the tab mid-quiz, and finish the round to see your saved score. |
+| [Daily standings](http://localhost:8080/daily/) | Play the same day's questions with two player keys. Both attempts belong to that UTC date and can be resumed. |
 | [Leaderboard](http://localhost:8080/) | A new database shows the empty standings. A scored quiz adds a row on refresh. |
 | [Leaderboard JSON](http://localhost:8080/api/leaderboard) | A new database returns `{"entries":[],"rankedPlayers":0}`. |
 | [Swagger UI](http://localhost:8080/swagger-ui/index.html) | Expand the operations and use **Authorize** to enter the admin or player key. |
