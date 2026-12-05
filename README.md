@@ -24,6 +24,8 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 
 Choose a player name, select **Mixed** or a category, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Finish the round to see your score, all-time rank, and answer review. The review shows your choices, the correct answers, and any explanations. If the selected category has fewer questions than requested, the round uses the available questions.
 
+Each selected answer fills one segment on the question screen. On the scorecard, **Review answers** opens the round's explanation cards. When both practice ranks are available, the scorecard shows where you started and where you placed after the round.
+
 The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
 
 ## Daily Challenge

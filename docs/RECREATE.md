@@ -107,6 +107,12 @@ Expose `GET /api/leaderboard` to the public. Use completed quiz sessions as the 
 3. Rank completed daily attempts by score for the requested date, with shared ranks for ties. Keep the existing all-time standings based on practice rounds. [Daily ranking query](../src/main/java/com/trivium/api/DailyLeaderboardRepository.java)
 4. Reuse the play flow and keep daily progress separate from practice in tab storage. Link the scorecard to the dated daily standings and copy only the date, score, and link. [Daily play behavior](../src/main/resources/static/play/daily-round.js) · [Daily board](../src/main/resources/static/daily/index.html)
 
+### Polish the round and results
+
+1. Update a native progress element from the count of selected answers. Add a visual segment for each question in short rounds. Fill the segment when the player makes a selection and move the current-question outline when they advance. Keep the native bar for long rounds and forced colors. [Progress styles and rendering](../src/main/resources/static/play/quiz-progress.js)
+2. Make the answer review an expandable panel with a button that exposes its state. Animate the panel height and stagger the first few explanation cards. Focus the heading when the review opens and move focus back to the button when Escape closes it. Reduced motion opens and closes the panel immediately. [Review rendering](../src/main/resources/static/play/answer-review.js)
+3. Record the player's starting practice rank and the first placement returned after scoring in the saved round. Show the two positions and the number of places moved, when available. Daily completions show their first placement for that date. Render the final rank as accessible text while the visual number moves into place. [Placement rendering](../src/main/resources/static/play/rank-reveal.js)
+
 ## 7. Build, run, and test
 
 From the repository root, run the verification lifecycle, then launch the packaged application from the same directory.
