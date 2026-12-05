@@ -2,8 +2,9 @@ import "./card-tilt.js";
 import { renderAnswerReview } from "./answer-review.js";
 import { applyMode, copyDailyResult, formatReset, getDailyChallenge, modeFromLocation, placementUrl,
   refreshDailyInfo, renderResultMode, resultUrl } from "./daily-round.js";
-import { advanceProgress, playEntrance, playSelection } from "./motion.js";
+import { playEntrance, playSelection } from "./motion.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js";
+import { renderQuizProgress } from "./quiz-progress.js";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
 import { resetRankReveal, showRankReveal } from "./rank-reveal.js";
 
@@ -69,8 +70,6 @@ function showQuestion(moveFocus = true) {
   byId("question-text").textContent = question.text;
   const progress = `Question ${position} of ${total}`;
   byId("question-position").textContent = round.dailyDate ? `Daily · ${progress}` : progress;
-  byId("progress").max = total;
-  byId("progress").value = position;
   choices.replaceChildren(...question.choices.map(answerOption));
   choices.disabled = Boolean(round.sent);
   nextButton.disabled = round.answers[round.index] === null;
@@ -81,7 +80,7 @@ function showQuestion(moveFocus = true) {
     byId("quiz-error").textContent = "Your answers are saved in this tab. Check the result to finish.";
   }
   showScreen("question-screen", moveFocus);
-  advanceProgress(byId("progress-fill"), position / total);
+  renderQuizProgress(round);
 }
 
 function showReview(result) {
@@ -240,6 +239,7 @@ choices.addEventListener("change", event => {
   if (!round || round.sent || event.target.name !== "answer") return;
   round.answers[round.index] = Number(event.target.value);
   saveRound(round);
+  renderQuizProgress(round);
   nextButton.disabled = false;
   playSelection(event.target.closest("label"));
 });

@@ -1,0 +1,73 @@
+.quiz-meter {
+  position: relative;
+  inline-size: min(44%, 18rem);
+  margin-inline-start: auto;
+}
+
+.quiz-meter progress {
+  display: block;
+  inline-size: 100%;
+  block-size: 8px;
+  border: 0;
+  border-radius: 4px;
+  accent-color: var(--lime);
+  background: #354059;
+}
+
+.quiz-meter progress::-webkit-progress-bar { border-radius: 4px; background: #354059; }
+.quiz-meter progress::-webkit-progress-value { border-radius: 4px; background: var(--lime); }
+.quiz-meter progress::-moz-progress-bar { border-radius: 4px; background: var(--lime); }
+
+.progress-segments {
+  display: grid;
+  grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+  gap: clamp(3px, .5vw, 7px);
+}
+
+.progress-segments > span {
+  position: relative;
+  overflow: clip;
+  block-size: 10px;
+  border: 1px solid #546079;
+  border-radius: 3px;
+  background: #303a50;
+}
+
+.progress-segments > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #accf47, var(--lime));
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.progress-segments > [data-current] {
+  border-color: var(--lime);
+  background: #394631;
+}
+
+.progress-segments > [data-answered]::before { transform: scaleX(1); }
+
+@media (forced-colors: none) {
+  .quiz-meter[data-segmented] progress {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .progress-segments { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-segments > span { transition: border-color 180ms ease, background-color 180ms ease; }
+  .progress-segments > span::before { transition: transform 280ms cubic-bezier(.2, .72, .2, 1); }
+}
+
+@media (max-width: 530px) {
+  .round-progress { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .quiz-meter { inline-size: min(100%, 18rem); margin-inline-start: 0; }
+}

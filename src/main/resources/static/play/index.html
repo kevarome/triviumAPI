@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./answer-review.css">
   <link rel="stylesheet" href="./daily-round.css">
   <link rel="stylesheet" href="./rank-reveal.css">
+  <link rel="stylesheet" href="./quiz-progress.css">
   <link rel="stylesheet" href="./motion.css">
   <script type="module" src="./play.js"></script>
 </head>
@@ -118,9 +119,9 @@
     <section id="question-screen" class="game-panel round-panel" aria-labelledby="question-text" hidden>
       <div class="round-progress">
         <p class="eyebrow" id="question-position">Question</p>
-        <div class="meter-track">
+        <div class="quiz-meter">
           <progress id="progress" value="0" max="1" aria-label="Quiz progress"></progress>
-          <span id="progress-fill" aria-hidden="true"></span>
+          <div id="progress-segments" class="progress-segments" aria-hidden="true" hidden></div>
         </div>
       </div>
       <h1 id="question-text" class="screen-heading prompt" tabindex="-1">Question</h1>

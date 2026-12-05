@@ -109,8 +109,3 @@ export async function playSelection(label) {
     type: "spring", stiffness: 460, damping: 21, mass: 0.55,
   });
 }
-
-export function advanceProgress(fill, fraction) {
-  fill.parentElement.dataset.enhanced = "";
-  fill.style.transform = `scaleX(${Math.max(0, Math.min(fraction, 1))})`;
-}
