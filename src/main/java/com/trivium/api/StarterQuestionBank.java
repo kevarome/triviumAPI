@@ -1,5 +1,15 @@
 package com.trivium.api;
 
+import com.trivium.api.domain.QuestionCategory;
+import org.springframework.core.io.ClassPathResource;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -49,7 +59,7 @@ final class StarterQuestionBank {
                     "Three lines join opposite vertices. Three more pass through the midpoints of opposite sides.",
                     "3", "8", "12"));
 
-    static final List<StarterQuestion> EXPANSION = List.of(
+    private static final List<StarterQuestion> FIRST_EXPANSION = List.of(
             new StarterQuestion(GENERAL_KNOWLEDGE, "What number does the Roman numeral XL represent?", "40",
                     "X before L means subtract 10 from 50.", "60", "90", "110"),
             new StarterQuestion(GENERAL_KNOWLEDGE, "How many cards are in a standard deck without jokers?", "52",
@@ -135,7 +145,35 @@ final class StarterQuestionBank {
                     "Rebel barons forced King John to seal the agreement at Runnymede.",
                     "Henry II", "Richard I", "Edward I"));
 
+    static final List<StarterQuestion> EXPANSION = Stream.concat(
+            FIRST_EXPANSION.stream(),
+            Arrays.stream(QuestionCategory.values()).flatMap(category -> readCategory(category).stream())).toList();
     static final List<StarterQuestion> ALL = Stream.concat(ORIGINAL.stream(), EXPANSION.stream()).toList();
+
+    private static List<StarterQuestion> readCategory(QuestionCategory category) {
+        String path = "starter-questions/" + category.name() + ".tsv";
+        var resource = new ClassPathResource(path);
+        var questions = new ArrayList<StarterQuestion>();
+        try (var reader = new BufferedReader(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
+            int lineNumber = 0;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                if (line.isBlank() || line.startsWith("#")) {
+                    continue;
+                }
+                String[] fields = line.split("\\t", -1);
+                if (fields.length != 6 || Arrays.stream(fields).anyMatch(String::isBlank)) {
+                    throw new IllegalStateException("Incomplete question at " + path + ":" + lineNumber);
+                }
+                questions.add(new StarterQuestion(category, fields[0], fields[1], fields[5],
+                        fields[2], fields[3], fields[4]));
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Could not read starter questions from " + path, exception);
+        }
+        return questions;
+    }
 
     private StarterQuestionBank() {
     }

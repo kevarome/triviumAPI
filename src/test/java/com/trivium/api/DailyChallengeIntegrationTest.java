@@ -58,6 +58,19 @@ class DailyChallengeIntegrationTest {
         request("GET", DAILY + "/leaderboard/me", cam, null, 404);
 
         JsonNode categories = request("GET", "/api/quiz/categories", PUBLIC, null, 200);
+        assertThat(categories.size()).isEqualTo(5);
+        for (JsonNode category : categories) {
+            assertThat(category.get("questionCount").intValue()).isEqualTo(50);
+            var settings = Map.of("count", 50, "category", category.get("id").stringValue());
+            JsonNode round = questions(request("POST", "/api/quiz/start", alice, settings, 200));
+            assertThat(round.size()).isEqualTo(50);
+            var prompts = new ArrayList<String>();
+            for (JsonNode question : round) {
+                prompts.add(question.get("text").stringValue());
+                assertThat(question.get("choices").size()).isEqualTo(4);
+            }
+            assertThat(prompts).doesNotHaveDuplicates();
+        }
         var startRequest = httpRequest("POST", DAILY + "/start", alice, null);
         var first = client.sendAsync(startRequest, HttpResponse.BodyHandlers.ofString());
         var second = client.sendAsync(startRequest, HttpResponse.BodyHandlers.ofString());
@@ -81,9 +94,9 @@ class DailyChallengeIntegrationTest {
         long dailyQuestionId = aliceQuiz.at("/questions/0/id").longValue();
         request("DELETE", "/api/admin/questions/" + dailyQuestionId, admin, null, 404);
         assertThat(request("GET", "/api/admin/questions?size=100", admin, null, 200)
-                .get("totalElements").intValue()).isEqualTo(42);
+                .get("totalElements").intValue()).isEqualTo(250);
         assertThat(questions(request("POST", "/api/quiz/start", alice, Map.of("count", 100), 200)).size())
-                .isEqualTo(42);
+                .isEqualTo(100);
 
         JsonNode aliceScore = request("POST", "/api/quiz/submit", alice, submission(aliceQuiz), 200);
         JsonNode baoScore = request("POST", "/api/quiz/submit", bao, submission(baoQuiz), 200);

@@ -18,7 +18,7 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 | --- | --- | --- |
 | `TRIVIUM_ADMIN_KEY` | `super-secret-admin-key` | Key for `X-ADMIN-KEY` |
 | `TRIVIUM_BIND_ADDRESS` | `127.0.0.1` | Interface address for the HTTP server |
-| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 42 starter questions for an empty bank and expand databases with the original starter set |
+| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 250 starter questions (50 per category) for an empty bank and expand databases with the original starter set |
 
 ## Play a quiz
 
