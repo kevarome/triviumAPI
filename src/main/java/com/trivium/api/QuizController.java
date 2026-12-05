@@ -1,5 +1,6 @@
 package com.trivium.api;
 
+import com.trivium.api.domain.QuestionCategory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,7 +24,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/quiz")
-@SecurityRequirement(name = "playerKey")
 class QuizController {
     private static final int DEFAULT_QUESTION_COUNT = 10;
     private static final int MAX_QUESTION_COUNT = 100;
@@ -36,17 +36,26 @@ class QuizController {
         this.quizzes = quizzes;
     }
 
+    @GetMapping("/categories")
+    @Operation(summary = "List quiz categories and their active question counts")
+    List<QuizCategory> categories() {
+        return quizzes.categories();
+    }
+
     @PostMapping("/start")
     @Operation(summary = "Start a quiz with randomly selected questions")
+    @SecurityRequirement(name = "playerKey")
     StartedQuiz start(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @Valid @RequestBody(required = false) StartRequest request) {
         int count = request == null || request.count() == null ? DEFAULT_QUESTION_COUNT : request.count();
-        return quizzes.start(auth.requirePlayer(apiKey), count);
+        QuestionCategory category = request == null ? null : request.category();
+        return quizzes.start(auth.requirePlayer(apiKey), count, category);
     }
 
     @PostMapping("/submit")
     @Operation(summary = "Submit one answer per question and receive a score with answer review")
+    @SecurityRequirement(name = "playerKey")
     QuizResult submit(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @Valid @RequestBody SubmitRequest request) {
@@ -55,6 +64,7 @@ class QuizController {
 
     @GetMapping("/{token}/result")
     @Operation(summary = "Recover a completed quiz score and answer review")
+    @SecurityRequirement(name = "playerKey")
     ResponseEntity<QuizResult> result(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @PathVariable String token) {
@@ -62,7 +72,10 @@ class QuizController {
                 .body(quizzes.result(auth.requirePlayer(apiKey), token));
     }
 
-    record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count) {
+    record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count, QuestionCategory category) {
+    }
+
+    record QuizCategory(QuestionCategory id, String label, long questionCount) {
     }
 
     record SubmitRequest(@NotBlank @Size(max = 36) String sessionToken,

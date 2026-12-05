@@ -2,12 +2,14 @@ package com.trivium.api;
 
 import com.trivium.api.QuizController.Answer;
 import com.trivium.api.QuizController.AnswerReview;
+import com.trivium.api.QuizController.QuizCategory;
 import com.trivium.api.QuizController.QuizChoice;
 import com.trivium.api.QuizController.QuizQuestion;
 import com.trivium.api.QuizController.QuizResult;
 import com.trivium.api.QuizController.StartedQuiz;
 import com.trivium.api.domain.Choice;
 import com.trivium.api.domain.Question;
+import com.trivium.api.domain.QuestionCategory;
 import com.trivium.api.domain.QuestionRepository;
 import com.trivium.api.domain.QuizSession;
 import com.trivium.api.domain.QuizSessionRepository;
@@ -19,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,11 +39,26 @@ class QuizService {
         this.sessions = sessions;
     }
 
+    @Transactional(readOnly = true)
+    List<QuizCategory> categories() {
+        var counts = new EnumMap<QuestionCategory, Long>(QuestionCategory.class);
+        for (var count : questions.countActiveByCategory()) {
+            var category = count.getCategory() == null ? QuestionCategory.GENERAL_KNOWLEDGE : count.getCategory();
+            counts.merge(category, count.getQuestionCount(), Long::sum);
+        }
+        return Arrays.stream(QuestionCategory.values())
+                .map(category -> new QuizCategory(category, category.getLabel(), counts.getOrDefault(category, 0L)))
+                .toList();
+    }
+
     @Transactional
-    StartedQuiz start(User player, int count) {
-        List<Question> selected = questions.findRandom(PageRequest.of(0, count));
+    StartedQuiz start(User player, int count, QuestionCategory category) {
+        List<Question> selected = questions.findRandomActive(category, PageRequest.of(0, count));
         if (selected.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The question bank is empty.");
+            String message = category == null
+                    ? "The question bank is empty."
+                    : "No questions are available in " + category.getLabel() + ". Choose another category or Mixed.";
+            throw new ResponseStatusException(HttpStatus.CONFLICT, message);
         }
 
         String token = UUID.randomUUID().toString();

@@ -3,12 +3,18 @@ package com.trivium.api.domain;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +34,21 @@ public class Question {
     @Column(length = MAX_EXPLANATION_LENGTH)
     private String explanation;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private QuestionCategory category;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean archived;
+
+    // An edit links this revision to its replacement. Existing rounds still reference this row.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "superseded_by_id")
+    private Question supersededBy;
+
     @OneToMany(mappedBy = "question", cascade = CascadeType.PERSIST)
     @OrderBy("id ASC")
+    @BatchSize(size = 32)
     private List<Choice> choices = new ArrayList<>();
 
     protected Question() {
@@ -40,8 +59,13 @@ public class Question {
     }
 
     public Question(String text, String explanation) {
+        this(text, explanation, null);
+    }
+
+    public Question(String text, String explanation, QuestionCategory category) {
         this.text = text;
         this.explanation = explanation;
+        this.category = category;
     }
 
     public void addChoice(String text, boolean correct) {
@@ -58,6 +82,34 @@ public class Question {
 
     public String getExplanation() {
         return explanation;
+    }
+
+    public QuestionCategory getCategory() {
+        return category == null ? QuestionCategory.GENERAL_KNOWLEDGE : category;
+    }
+
+    public boolean addCategoryIfMissing(QuestionCategory category) {
+        if (this.category != null) {
+            return false;
+        }
+        this.category = category;
+        return true;
+    }
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public void archive() {
+        archived = true;
+    }
+
+    public boolean isSuperseded() {
+        return supersededBy != null;
+    }
+
+    public void supersedeWith(Question replacement) {
+        supersededBy = replacement;
     }
 
     public void addExplanationIfMissing(String explanation) {
