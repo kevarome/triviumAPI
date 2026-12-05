@@ -14,8 +14,6 @@ import java.util.Optional;
 public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByTextIn(List<String> prompts);
 
-    List<Question> findByTextInAndExplanationIsNull(List<String> prompts);
-
     String IN_CATEGORY = """
             (:category is null or question.category = :category
                 or (question.category is null
