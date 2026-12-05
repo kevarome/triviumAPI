@@ -83,7 +83,7 @@ Expose `GET /api/leaderboard` to the public. Use completed quiz sessions as the 
 
 ### Add the browser quiz
 
-1. Seed twelve starter questions in a transactional application runner. Check the question bank before inserting any rows. This gives a new installation a playable first round and respects an existing collection. [Starter questions](../src/main/java/com/trivium/api/StarterQuestions.java)
+1. Seed 42 starter questions across five categories in a transactional application runner. On upgrade, identify the original starter set by matching prompts and choices. Add missing metadata and insert new prompts that do not already exist. Include archived and superseded versions in that check so retired starters stay retired. [Starter bank](../src/main/java/com/trivium/api/StarterQuestionBank.java) · [Startup runner](../src/main/java/com/trivium/api/StarterQuestions.java)
 2. Add a player-key lookup at `GET /api/auth/me` and an owner-scoped score lookup at `GET /api/quiz/{token}/result`. Compute personal placement at `GET /api/leaderboard/me` by filtering the ranked result after the window functions run. This returns an accurate position beyond the public top 50.
 3. Create welcome, question, and result sections in the same page and redirect `/play` there. Share the leaderboard typeface and colors. Give options native radio inputs, group them under the question heading, and move focus to the new heading as the player advances. [Page and styles](../src/main/resources/static/play)
 4. Register new players, or validate a supplied key for returning players. Keep the current identity in local storage. Save the assigned questions, chosen IDs, index, and submission state in tab-scoped session storage after each interaction. Build the submission from those IDs. After a dropped response, recover the score from the server. [Session handling](../src/main/resources/static/play/quiz-session.js) · [Gameplay](../src/main/resources/static/play/play.js)
@@ -92,6 +92,13 @@ Expose `GET /api/leaderboard` to the public. Use completed quiz sessions as the 
 7. On devices with a fine pointer and motion enabled, map the pointer position over the deck to two small rotation angles and a foil highlight. Paint at most once per animation frame, then return to the resting pose when the pointer leaves. [Card interaction](../src/main/resources/static/play/card-tilt.js)
 
 ![The quiz welcome screen with player setup and an illustrated deck of cards](images/play-welcome.png)
+
+### Add question-bank management
+
+1. Store the category, archive flag, and replacement reference on each question revision. Treat a legacy row without a category as General Knowledge. Exclude archived and superseded questions when selecting new rounds and counting available questions.
+2. Accept the optional category in `POST /api/quiz/start`. Feed the player dropdown from the public category counts at `GET /api/quiz/categories`.
+3. Protect the bank endpoints with the admin key. List and filter current revisions with `GET /api/admin/questions`, add with `POST`, edit with `PUT /api/admin/questions/{id}`, archive with `DELETE /api/admin/questions/{id}`, and batch import with `POST /api/admin/questions/import`. Lock the current revision before editing or archiving. An edit creates fresh choices and links the old revision to its replacement so already-assigned rounds retain the original answers. [Admin service](../src/main/java/com/trivium/api/AdminQuestionService.java)
+4. Build the admin page with a filtered list, editor, archive confirmation, and JSON import. Keep the admin key in page memory and clear it when the page is locked. [Admin frontend](../src/main/resources/static/admin)
 
 ## 7. Build, run, and test
 

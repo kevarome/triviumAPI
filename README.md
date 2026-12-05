@@ -18,13 +18,19 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 | --- | --- | --- |
 | `TRIVIUM_ADMIN_KEY` | `super-secret-admin-key` | Key for `X-ADMIN-KEY` |
 | `TRIVIUM_BIND_ADDRESS` | `127.0.0.1` | Interface address for the HTTP server |
-| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load twelve starter questions at startup if the bank is empty |
+| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 42 starter questions for an empty bank and expand databases with the original starter set |
 
 ## Play a quiz
 
-Choose a player name, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Finish the round to see your score, all-time rank, and answer review. The review shows your choices, the correct answers, and any explanations. If your bank has fewer questions than requested, the round uses the available questions.
+Choose a player name, select **Mixed** or a category, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Finish the round to see your score, all-time rank, and answer review. The review shows your choices, the correct answers, and any explanations. If the selected category has fewer questions than requested, the round uses the available questions.
 
 The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
+
+## Manage the question bank
+
+Select **Manage questions** at the bottom of the leaderboard and enter the configured admin key. Use the category and status filters to find a question, then create, edit, or archive it. Editing publishes a new revision. Active and completed rounds retain the question and choices they were originally assigned. [Question admin](http://localhost:8080/admin/index.html)
+
+**Import JSON** accepts a batch of 1 to 100 questions in a `{"questions":[...]}` object. Use the same question format as the admin POST example below. Each question needs 2 to 10 choices and exactly one marked correct. The app saves the whole batch only if every question is valid.
 
 ## Try the API directly
 
@@ -41,6 +47,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
    ```json
    {
      "text": "Which planet has the shortest year?",
+     "category": "SCIENCE_NATURE",
      "explanation": "Mercury completes one orbit of the Sun in about 88 Earth days.",
      "choices": [
        {"text": "Mercury", "correct": true},
@@ -49,7 +56,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
    }
    ```
 
-3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, or omit the body to request up to 10. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. An empty question bank returns HTTP 409.
+3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, or omit the body to request up to 10. An optional `category` filters the round. Fetch the supported IDs and active counts from `GET /api/quiz/categories`. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. A selection with no available questions returns HTTP 409.
 
 4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one answer per question. The result contains `score`, `total`, and `review`. Resubmitting a scored quiz returns HTTP 409. To retrieve the saved result, make an authenticated request to `GET /api/quiz/{token}/result`.
 
