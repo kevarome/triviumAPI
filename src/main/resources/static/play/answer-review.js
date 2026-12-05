@@ -7,7 +7,7 @@ const title = document.getElementById("review-title");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const unfoldEase = "cubic-bezier(.35, 0, .25, 1)";
 const unfoldDuration = 400;
-const reviewScrollLead = 200;
+const reviewScrollLead = 40;
 
 let expanded = false;
 let panelAnimation;
