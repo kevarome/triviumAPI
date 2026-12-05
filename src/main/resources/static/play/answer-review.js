@@ -5,7 +5,9 @@ const toggleLabel = toggle.querySelector("[data-review-label]");
 const panel = document.getElementById("answer-review-panel");
 const title = document.getElementById("review-title");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-const unfoldEase = "cubic-bezier(.2, .72, .24, 1)";
+const unfoldEase = "cubic-bezier(.35, 0, .25, 1)";
+const unfoldDuration = 580;
+const reviewScrollLead = 200;
 
 let expanded = false;
 let panelAnimation;
@@ -31,12 +33,12 @@ function canAnimateReview() {
   return !motionPreference.matches && typeof panel.animate === "function";
 }
 
-function revealCards() {
-  // A short lead-in introduces the stack without delaying the remaining answers.
+function revealCards(delay) {
+  // Give the heading time to scroll into view before the first card arrives.
   cardAnimations = Array.from(list.children).slice(0, 6).map((card, index) => card.animate([
-    { opacity: 0, transform: "translateY(-9px) scale(.99)" },
+    { opacity: 0, transform: "translateY(16px) scale(.985)" },
     { opacity: 1, transform: "translateY(0) scale(1)" },
-  ], { duration: 250, delay: 70 + index * 28, fill: "backwards", easing: unfoldEase }));
+  ], { duration: 460, delay: delay + index * 85, fill: "backwards", easing: unfoldEase }));
 }
 
 function animatePanel(from, scrollOnOpen, reveal) {
@@ -52,7 +54,7 @@ function animatePanel(from, scrollOnOpen, reveal) {
   const animation = panel.animate([
     { height: `${from}px` },
     { height: `${to}px` },
-  ], { duration: expanded ? 380 : 210, easing: unfoldEase });
+  ], { duration: expanded ? unfoldDuration : 260, easing: unfoldEase });
   panelAnimation = animation;
   animation.onfinish = () => {
     if (panelAnimation !== animation) return;
@@ -60,7 +62,7 @@ function animatePanel(from, scrollOnOpen, reveal) {
     settlePanel();
     if (scrollOnOpen && document.activeElement === title) scrollToTitle("smooth");
   };
-  if (reveal) revealCards();
+  if (reveal) revealCards(scrollOnOpen ? unfoldDuration + reviewScrollLead : 120);
 }
 
 function setExpanded(open, moveFocus) {
