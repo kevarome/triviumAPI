@@ -93,12 +93,13 @@ class QuestionBankIntegrationTest {
         request("DELETE", BANK + "/" + replacementId, ADMIN, null, 204);
         assertThat(categoryCount("SCIENCE_NATURE")).isZero();
         request("POST", START, player, Map.of("category", "SCIENCE_NATURE"), 409);
+        request("POST", START, player, Map.of("category", "SCIENCE_NATURE", "all", true), 409);
         JsonNode archived = request("GET", BANK + "?archived=true", ADMIN, null, 200);
         assertThat(archived.get("totalElements").longValue()).isEqualTo(1);
         assertThat(archived.at("/questions/0/id").longValue()).isEqualTo(replacementId);
         assertThat(archived.at("/questions/0/archived").booleanValue()).isTrue();
 
-        JsonNode mixedQuiz = request("POST", START, player, Map.of("count", 10), 200);
+        JsonNode mixedQuiz = request("POST", START, player, Map.of("all", true), 200);
         List<Long> mixedIds = new ArrayList<>();
         for (JsonNode item : mixedQuiz.get("questions")) {
             mixedIds.add(item.get("id").longValue());

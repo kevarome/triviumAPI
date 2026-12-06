@@ -64,7 +64,7 @@ class DailyChallengeIntegrationTest {
             boolean devOps = id.equals("DEVOPS");
             int count = devOps ? 89 : 50;
             assertThat(category.get("questionCount").intValue()).isEqualTo(count);
-            var settings = Map.of("count", count, "category", id);
+            var settings = Map.of("all", true, "category", id);
             JsonNode round = questions(request("POST", "/api/quiz/start", alice, settings, 200));
             assertThat(round.size()).isEqualTo(count);
             var prompts = new ArrayList<String>();
@@ -105,6 +105,8 @@ class DailyChallengeIntegrationTest {
                 .get("totalElements").intValue()).isEqualTo(339);
         assertThat(questions(request("POST", "/api/quiz/start", alice, Map.of("count", 100), 200)).size())
                 .isEqualTo(100);
+        request("POST", "/api/quiz/start", alice, Map.of("count", 101), 400);
+        request("POST", "/api/quiz/start", alice, Map.of("count", 5, "all", true), 400);
 
         JsonNode aliceScore = request("POST", "/api/quiz/submit", alice, submission(aliceQuiz), 200);
         JsonNode baoScore = request("POST", "/api/quiz/submit", bao, submission(baoQuiz), 200);
@@ -145,6 +147,13 @@ class DailyChallengeIntegrationTest {
         for (JsonNode question : questions(nextQuiz)) {
             assertThat(previousPrompts).doesNotContain(question.get("text").stringValue());
         }
+
+        JsonNode fullBank = request("POST", "/api/quiz/start", alice, Map.of("all", true), 200);
+        assertThat(questions(fullBank).size()).isEqualTo(339);
+        JsonNode fullResult = request("POST", "/api/quiz/submit", alice, submission(fullBank), 200);
+        assertThat(fullResult.get("total").intValue()).isEqualTo(339);
+        assertThat(fullResult.get("review").size()).isEqualTo(339);
+        assertThat(request("GET", resultPath(fullBank), alice, null, 200)).isEqualTo(fullResult);
     }
 
     private Map<String, String> player(String username) throws Exception {

@@ -59,7 +59,7 @@ export function restoreRound(mode = "practice") {
   if (daily && (!/^\d{4}-\d{2}-\d{2}$/.test(round.dailyDate) || !Number.isFinite(Date.parse(round.closesAt)))) return null;
 
   const { questions, answers, index, result } = round;
-  if (!Array.isArray(questions) || !questions.length || questions.length > 100) return null;
+  if (!Array.isArray(questions) || !questions.length) return null;
   if (!questions.every(validQuestion)) return null;
   if (!Number.isInteger(index) || index < 0 || index >= questions.length) return null;
   if (!Array.isArray(answers) || answers.length !== questions.length) return null;

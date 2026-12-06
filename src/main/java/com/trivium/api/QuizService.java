@@ -15,6 +15,7 @@ import com.trivium.api.domain.QuizSession;
 import com.trivium.api.domain.QuizSessionRepository;
 import com.trivium.api.domain.User;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,8 +60,9 @@ class QuizService {
     }
 
     @Transactional
-    StartedQuiz start(User player, int count, QuestionCategory category) {
-        List<Question> selected = questions.findRandomActive(category, PageRequest.of(0, count));
+    StartedQuiz start(User player, int count, QuestionCategory category, boolean all) {
+        Pageable limit = all ? Pageable.unpaged() : PageRequest.of(0, count);
+        List<Question> selected = questions.findRandomActive(category, limit);
         if (selected.isEmpty()) {
             String message = category == null
                     ? "The question bank is empty."

@@ -26,6 +26,8 @@ Choose a player name, select **Mixed** or a category, pick a round of 3, 5, or 1
 
 Each selected answer fills one segment on the question screen. On the scorecard, **Review answers** opens the round's explanation cards. When both practice ranks are available, the scorecard shows where you started and where you placed after the round.
 
+Choose **All questions** under **Round length** to play every active question in the selected category. With **Mixed**, this plays the full practice bank.
+
 The browser remembers your player key. Refreshing the same tab restores your selections. To use your player on another device, choose **Copy key** on the welcome screen, then **Use an existing player key** on the other device.
 
 ## Daily Challenge
@@ -66,7 +68,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
    }
    ```
 
-3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, or omit the body to request up to 10. An optional `category` filters the round. Fetch the supported IDs and active counts from `GET /api/quiz/categories`. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. A selection with no available questions returns HTTP 409.
+3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, request every active question with `"all": true`, or omit the body to request up to 10. An optional `category` filters the round. Fetch the supported IDs and active counts from `GET /api/quiz/categories`. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. A selection with no available questions returns HTTP 409.
 
 4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one entry per question. For a question with `multiple: true`, use `choiceIds` with an array of selected IDs in place of `choiceId`. A question scores one point when the selection exactly matches its correct choices. The result contains `score`, `total`, and `review`. Resubmitting a scored quiz returns HTTP 409. To retrieve the saved result, make an authenticated request to `GET /api/quiz/{token}/result`.
 

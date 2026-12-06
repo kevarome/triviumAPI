@@ -110,7 +110,7 @@ export function bindPlayerSetup(onStarted) {
       usernameInput.focus();
       return;
     }
-    const count = Number(byId("count").value);
+    const length = byId("count").value;
     const category = categorySelect.value || null;
     const mode = byId("play-mode").querySelector("input:checked").value;
     const label = byId("start-button").querySelector("[data-label]");
@@ -125,7 +125,8 @@ export function bindPlayerSetup(onStarted) {
       }
       const player = currentPlayer();
       const endpoint = mode === "daily" ? "/api/daily/start" : "/api/quiz/start";
-      const body = mode === "daily" ? {} : { count, category };
+      const settings = length === "all" ? { all: true } : { count: Number(length) };
+      const body = mode === "daily" ? {} : { ...settings, category };
       const quiz = await requestJson(endpoint, { apiKey: player.apiKey, body });
       onStarted(player, quiz);
     } catch (error) {
