@@ -78,7 +78,11 @@ class AdminQuestionService {
 
     private static Question toQuestion(CreateQuestion request, QuestionCategory defaultCategory) {
         long correctCount = request.choices().stream().filter(NewChoice::correct).count();
-        if (correctCount != 1) {
+        if (Boolean.TRUE.equals(request.multiple())) {
+            if (correctCount < 2) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mark at least two choices as correct.");
+            }
+        } else if (correctCount != 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mark exactly one choice as correct.");
         }
 
@@ -96,6 +100,6 @@ class AdminQuestionService {
                 .map(choice -> new NewChoice(choice.getText(), choice.isCorrect()))
                 .toList();
         return new AdminQuestion(question.getId(), question.getText(), question.getExplanation(),
-                question.getCategory(), question.isArchived(), choices);
+                question.getCategory(), question.isArchived(), choices, question.isMultiple());
     }
 }

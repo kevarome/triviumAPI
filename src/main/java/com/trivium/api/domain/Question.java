@@ -130,4 +130,8 @@ public class Question {
     public List<Choice> getChoices() {
         return List.copyOf(choices);
     }
+
+    public boolean isMultiple() {
+        return choices.stream().filter(Choice::isCorrect).limit(2).count() == 2;
+    }
 }

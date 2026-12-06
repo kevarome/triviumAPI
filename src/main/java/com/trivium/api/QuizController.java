@@ -57,7 +57,9 @@ class QuizController {
     }
 
     @PostMapping("/submit")
-    @Operation(summary = "Submit one answer per question and receive a score with answer review")
+    @Operation(summary = "Submit selections and receive a score with answer review",
+            description = "Send one answer entry per question. Use choiceId for a single answer "
+                    + "or choiceIds for questions marked multiple. Each question is worth one point.")
     @SecurityRequirement(name = "playerKey")
     QuizResult submit(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
@@ -85,13 +87,14 @@ class QuizController {
                          @NotNull @Size(min = 1, max = MAX_QUESTION_COUNT) List<@NotNull @Valid Answer> answers) {
     }
 
-    record Answer(@NotNull @Positive Long questionId, @NotNull @Positive Long choiceId) {
+    record Answer(@NotNull @Positive Long questionId, @Positive Long choiceId,
+                  @Size(min = 1, max = 10) List<@NotNull @Positive Long> choiceIds) {
     }
 
     record StartedQuiz(String sessionToken, List<QuizQuestion> questions) {
     }
 
-    record QuizQuestion(long id, String text, List<QuizChoice> choices) {
+    record QuizQuestion(long id, String text, List<QuizChoice> choices, boolean multiple) {
     }
 
     record QuizChoice(long id, String text) {
@@ -102,8 +105,12 @@ class QuizController {
     }
 
     record AnswerReview(long questionId, String questionText,
-                        long selectedChoiceId, String selectedChoiceText,
-                        long correctChoiceId, String correctChoiceText,
-                        boolean correct, String explanation) {
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Long selectedChoiceId,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) String selectedChoiceText,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Long correctChoiceId,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) String correctChoiceText,
+                        boolean correct, String explanation,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) List<QuizChoice> selectedChoices,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) List<QuizChoice> correctChoices) {
     }
 }

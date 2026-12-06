@@ -55,7 +55,7 @@ class AdminQuestionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a question with one correct choice")
+    @Operation(summary = "Add a single-answer or multi-select question")
     CreatedQuestion addQuestion(
             @Parameter(hidden = true) @RequestHeader(name = "X-ADMIN-KEY", required = false) String adminKey,
             @Valid @RequestBody CreateQuestion request) {
@@ -97,7 +97,7 @@ class AdminQuestionController {
     record CreateQuestion(@NotBlank @Size(max = 500) String text,
                           @NotNull @Size(min = 2, max = 10) List<@NotNull @Valid NewChoice> choices,
                           @Size(max = Question.MAX_EXPLANATION_LENGTH) String explanation,
-                          QuestionCategory category) {
+                          QuestionCategory category, Boolean multiple) {
     }
 
     record NewChoice(@NotBlank @Size(max = 250) String text, @NotNull Boolean correct) {
@@ -114,7 +114,7 @@ class AdminQuestionController {
     }
 
     record AdminQuestion(long id, String text, String explanation, QuestionCategory category, boolean archived,
-                         List<NewChoice> choices) {
+                         List<NewChoice> choices, boolean multiple) {
     }
 
     record QuestionPage(List<AdminQuestion> questions, int page, int size, int totalPages, long totalElements) {

@@ -3,6 +3,7 @@ package com.trivium.api.domain;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -53,6 +54,15 @@ public class QuizSession {
     @Column(name = "choice_id", nullable = false)
     private Map<Long, Long> submittedChoices = new HashMap<>();
 
+    @ElementCollection
+    @CollectionTable(name = "quiz_session_multiple_choices", joinColumns = @JoinColumn(name = "session_id"))
+    private List<SelectedChoice> multipleChoices = new ArrayList<>();
+
+    @Embeddable
+    public record SelectedChoice(@Column(name = "question_id", nullable = false) long questionId,
+                                 @Column(name = "choice_id", nullable = false) long choiceId) {
+    }
+
     private Integer score;
 
     protected QuizSession() {
@@ -85,13 +95,27 @@ public class QuizSession {
         return score;
     }
 
-    public Map<Long, Long> getSubmittedChoices() {
-        return Map.copyOf(submittedChoices);
+    public Map<Long, List<Long>> getSubmittedChoices() {
+        Map<Long, List<Long>> selections = new HashMap<>();
+        submittedChoices.forEach((question, choice) -> selections.put(question, List.of(choice)));
+        for (SelectedChoice selection : multipleChoices) {
+            selections.computeIfAbsent(selection.questionId(), question -> new ArrayList<>())
+                    .add(selection.choiceId());
+        }
+        return selections;
     }
 
-    public void recordSubmission(int score, Map<Long, Long> choicesByQuestion) {
+    public void recordSubmission(int score, Map<Long, List<Long>> choicesByQuestion) {
         recordScore(score);
-        submittedChoices.putAll(choicesByQuestion);
+        choicesByQuestion.forEach((question, choices) -> {
+            if (choices.size() == 1) {
+                submittedChoices.put(question, choices.getFirst());
+            } else {
+                for (long choice : choices) {
+                    multipleChoices.add(new SelectedChoice(question, choice));
+                }
+            }
+        });
     }
 
     public void recordScore(int score) {

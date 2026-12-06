@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -88,9 +89,13 @@ class QuizService {
             throw oneAnswerPerQuestion();
         }
 
-        Map<Long, Long> choiceByQuestion = new HashMap<>();
+        Map<Long, List<Long>> choiceByQuestion = new HashMap<>();
         for (Answer answer : answers) {
-            if (choiceByQuestion.putIfAbsent(answer.questionId(), answer.choiceId()) != null) {
+            if ((answer.choiceId() == null) == (answer.choiceIds() == null)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send either choiceId or choiceIds.");
+            }
+            List<Long> selections = answer.choiceIds() == null ? List.of(answer.choiceId()) : answer.choiceIds();
+            if (choiceByQuestion.putIfAbsent(answer.questionId(), selections) != null) {
                 throw oneAnswerPerQuestion();
             }
         }
@@ -98,12 +103,12 @@ class QuizService {
         int score = 0;
         List<AnswerReview> review = new ArrayList<>(assigned.size());
         for (Question question : assigned) {
-            Long choiceId = choiceByQuestion.get(question.getId());
-            if (choiceId == null) {
+            List<Long> selections = choiceByQuestion.get(question.getId());
+            if (selections == null) {
                 throw oneAnswerPerQuestion();
             }
 
-            AnswerReview answerReview = reviewAnswer(question, choiceId);
+            AnswerReview answerReview = reviewAnswer(question, selections);
             review.add(answerReview);
             if (answerReview.correct()) {
                 score++;
@@ -122,7 +127,7 @@ class QuizService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Finish the quiz to see its score.");
         }
         List<Question> assigned = session.getQuestions();
-        Map<Long, Long> submittedChoices = session.getSubmittedChoices();
+        Map<Long, List<Long>> submittedChoices = session.getSubmittedChoices();
         // Rounds scored before answer review was introduced have no saved choices.
         List<AnswerReview> review = submittedChoices.isEmpty() ? List.of() : assigned.stream()
                 .map(question -> reviewAnswer(question, submittedChoices.get(question.getId())))
@@ -147,33 +152,49 @@ class QuizService {
         return new QuizResult(session.getScore(), total, visibleReview, date, revealAt);
     }
 
-    private static AnswerReview reviewAnswer(Question question, Long choiceId) {
+    private static AnswerReview reviewAnswer(Question question, List<Long> selections) {
         List<Choice> choices = question.getChoices();
-        Choice selected = choices.stream()
-                .filter(choice -> choice.getId().equals(choiceId))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "A selected choice does not belong to its question."));
-        Choice correct = choices.stream()
-                .filter(Choice::isCorrect)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("A quiz question has no correct choice."));
-        return new AnswerReview(question.getId(), question.getText(), selected.getId(), selected.getText(),
-                correct.getId(), correct.getText(), selected.isCorrect(), question.getExplanation());
+        var selectedIds = new HashSet<>(selections);
+        List<Choice> selected = choices.stream().filter(choice -> selectedIds.contains(choice.getId())).toList();
+        if (selected.isEmpty() || selected.size() != selections.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select distinct choices from the question.");
+        }
+        List<Choice> correct = choices.stream().filter(Choice::isCorrect).toList();
+        if (correct.isEmpty()) {
+            throw new IllegalStateException("A quiz question has no correct choice.");
+        }
+        if (correct.size() > 1) {
+            return new AnswerReview(question.getId(), question.getText(), null, null, null, null,
+                    selected.equals(correct), question.getExplanation(),
+                    selected.stream().map(QuizService::toQuizChoice).toList(),
+                    correct.stream().map(QuizService::toQuizChoice).toList());
+        }
+        if (selected.size() != 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This question accepts only one choice.");
+        }
+        Choice selectedChoice = selected.getFirst();
+        Choice correctChoice = correct.getFirst();
+        return new AnswerReview(question.getId(), question.getText(), selectedChoice.getId(), selectedChoice.getText(),
+                correctChoice.getId(), correctChoice.getText(), selectedChoice.isCorrect(), question.getExplanation(),
+                null, null);
+    }
+
+    private static QuizChoice toQuizChoice(Choice choice) {
+        return new QuizChoice(choice.getId(), choice.getText());
     }
 
     private static QuizQuestion toQuizQuestion(Question question, boolean shuffleChoices) {
         List<QuizChoice> choices = new ArrayList<>();
         for (Choice choice : question.getChoices()) {
-            choices.add(new QuizChoice(choice.getId(), choice.getText()));
+            choices.add(toQuizChoice(choice));
         }
         if (shuffleChoices) {
             Collections.shuffle(choices);
         }
-        return new QuizQuestion(question.getId(), question.getText(), choices);
+        return new QuizQuestion(question.getId(), question.getText(), choices, question.isMultiple());
     }
 
     private static ResponseStatusException oneAnswerPerQuestion() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide one answer for each quiz question.");
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide one answer entry for each quiz question.");
     }
 }
