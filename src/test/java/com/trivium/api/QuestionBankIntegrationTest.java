@@ -113,6 +113,39 @@ class QuestionBankIntegrationTest {
         assertThat(result.at("/review/0/questionText").stringValue()).isEqualTo(science.get("text"));
         assertThat(result.at("/review/0/correctChoiceText").stringValue()).isEqualTo("Pressure");
         assertThat(request("GET", "/api/quiz/" + token + "/result", player, null, 200)).isEqualTo(result);
+
+        var multi = Map.of("text", "Which colours appear on a standard traffic light?", "category", "DEVOPS",
+                "multiple", true, "choices", List.of(Map.of("text", "Red", "correct", true),
+                        Map.of("text", "Green", "correct", true), Map.of("text", "Blue", "correct", false)));
+        request("POST", BANK, ADMIN, multi, 201);
+        var settings = Map.of("category", "DEVOPS");
+        JsonNode multiQuiz = request("POST", START, player, settings, 200);
+        JsonNode multiQuestion = multiQuiz.at("/questions/0");
+        assertThat(multiQuestion.get("multiple").booleanValue()).isTrue();
+        long questionId = multiQuestion.get("id").longValue();
+        long red = choiceId(multiQuestion.get("choices"), "Red");
+        long green = choiceId(multiQuestion.get("choices"), "Green");
+        long blue = choiceId(multiQuestion.get("choices"), "Blue");
+        String multiToken = multiQuiz.get("sessionToken").stringValue();
+        request("POST", "/api/quiz/submit", player, selections(multiToken, questionId, List.of(red, red)), 400);
+        request("POST", "/api/quiz/submit", player, selections(multiToken, questionId, List.of(red, pressureId)), 400);
+        JsonNode multiResult = request("POST", "/api/quiz/submit", player,
+                selections(multiToken, questionId, List.of(green, red)), 200);
+        assertThat(multiResult.get("score").intValue()).isEqualTo(1);
+        assertThat(multiResult.at("/review/0/selectedChoices").size()).isEqualTo(2);
+        assertThat(request("GET", "/api/quiz/" + multiToken + "/result", player, null, 200)).isEqualTo(multiResult);
+
+        for (List<Long> wrong : List.of(List.of(red), List.of(red, green, blue))) {
+            String retry = request("POST", START, player, settings, 200).get("sessionToken").stringValue();
+            var wrongResult = request("POST", "/api/quiz/submit", player, selections(retry, questionId, wrong), 200);
+            assertThat(wrongResult.get("score").intValue()).isZero();
+            assertThat(wrongResult.at("/review/0/correctChoices").size()).isEqualTo(2);
+            assertThat(request("GET", "/api/quiz/" + retry + "/result", player, null, 200)).isEqualTo(wrongResult);
+        }
+    }
+
+    private static Map<String, Object> selections(String token, long question, List<Long> choiceIds) {
+        return Map.of("sessionToken", token, "answers", List.of(Map.of("questionId", question, "choiceIds", choiceIds)));
     }
 
     private long categoryCount(String category) throws Exception {

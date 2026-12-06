@@ -58,18 +58,26 @@ class DailyChallengeIntegrationTest {
         request("GET", DAILY + "/leaderboard/me", cam, null, 404);
 
         JsonNode categories = request("GET", "/api/quiz/categories", PUBLIC, null, 200);
-        assertThat(categories.size()).isEqualTo(5);
+        assertThat(categories.size()).isEqualTo(6);
         for (JsonNode category : categories) {
-            assertThat(category.get("questionCount").intValue()).isEqualTo(50);
-            var settings = Map.of("count", 50, "category", category.get("id").stringValue());
+            String id = category.get("id").stringValue();
+            boolean devOps = id.equals("DEVOPS");
+            int count = devOps ? 89 : 50;
+            assertThat(category.get("questionCount").intValue()).isEqualTo(count);
+            var settings = Map.of("count", count, "category", id);
             JsonNode round = questions(request("POST", "/api/quiz/start", alice, settings, 200));
-            assertThat(round.size()).isEqualTo(50);
+            assertThat(round.size()).isEqualTo(count);
             var prompts = new ArrayList<String>();
+            int multiple = 0;
             for (JsonNode question : round) {
                 prompts.add(question.get("text").stringValue());
-                assertThat(question.get("choices").size()).isEqualTo(4);
+                assertThat(question.get("choices").size()).isBetween(devOps ? 2 : 4, devOps ? 5 : 4);
+                if (question.get("multiple").booleanValue()) {
+                    multiple++;
+                }
             }
             assertThat(prompts).doesNotHaveDuplicates();
+            assertThat(multiple).isEqualTo(devOps ? 6 : 0);
         }
         var startRequest = httpRequest("POST", DAILY + "/start", alice, null);
         var first = client.sendAsync(startRequest, HttpResponse.BodyHandlers.ofString());
@@ -94,7 +102,7 @@ class DailyChallengeIntegrationTest {
         long dailyQuestionId = aliceQuiz.at("/questions/0/id").longValue();
         request("DELETE", "/api/admin/questions/" + dailyQuestionId, admin, null, 404);
         assertThat(request("GET", "/api/admin/questions?size=100", admin, null, 200)
-                .get("totalElements").intValue()).isEqualTo(250);
+                .get("totalElements").intValue()).isEqualTo(339);
         assertThat(questions(request("POST", "/api/quiz/start", alice, Map.of("count", 100), 200)).size())
                 .isEqualTo(100);
 

@@ -5,7 +5,8 @@ public enum QuestionCategory {
     SCIENCE_NATURE("Science & nature"),
     GEOGRAPHY("Geography"),
     ARTS_CULTURE("Arts & culture"),
-    HISTORY("History");
+    HISTORY("History"),
+    DEVOPS("DevOps");
 
     private final String label;
 

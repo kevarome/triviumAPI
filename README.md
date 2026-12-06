@@ -18,7 +18,7 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 | --- | --- | --- |
 | `TRIVIUM_ADMIN_KEY` | `super-secret-admin-key` | Key for `X-ADMIN-KEY` |
 | `TRIVIUM_BIND_ADDRESS` | `127.0.0.1` | Interface address for the HTTP server |
-| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 250 starter questions (50 per category) for an empty bank and expand databases with the original starter set |
+| `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 339 starter questions (50 per original category and 89 in DevOps) for an empty bank and expand databases with the original starter set |
 
 ## Play a quiz
 
@@ -40,7 +40,7 @@ For API clients, `GET /api/daily` provides the deadline, `POST /api/daily/start`
 
 Select **Manage questions** at the bottom of the leaderboard and enter the configured admin key. Use the category and status filters to find a question, then create, edit, or archive it. Editing publishes a new revision. Active and completed rounds retain the question and choices they were originally assigned. [Question admin](http://localhost:8080/admin/index.html)
 
-**Import JSON** accepts a batch of 1 to 100 questions in a `{"questions":[...]}` object. Use the same question format as the admin POST example below. Each question needs 2 to 10 choices and exactly one marked correct. The app saves the whole batch only if every question is valid.
+**Import JSON** accepts a batch of 1 to 100 questions in a `{"questions":[...]}` object. Use the same question format as the admin POST example below. Each question needs 2 to 10 choices. Mark one choice correct, or set `"multiple": true` and mark at least two correct. The app saves the whole batch only if every question is valid.
 
 ## Try the API directly
 
@@ -52,7 +52,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
    {"username": "alex"}
    ```
 
-2. Add a question with `POST /api/admin/questions` and the `X-ADMIN-KEY` header. Mark exactly one choice as correct. The response contains the new question's `id`.
+2. Add a question with `POST /api/admin/questions` and the `X-ADMIN-KEY` header. Mark one choice as correct for a single-answer question. The response contains the new question's `id`.
 
    ```json
    {
@@ -68,7 +68,7 @@ Use **Try it out** in Swagger UI for each request and **Authorize** to configure
 
 3. Start a quiz with `POST /api/quiz/start` and the `X-API-KEY` header. Request 1 to 100 questions with `count`, or omit the body to request up to 10. An optional `category` filters the round. Fetch the supported IDs and active counts from `GET /api/quiz/categories`. The response includes a `sessionToken` and each question's choices. If fewer questions are available, the quiz uses the available questions. A selection with no available questions returns HTTP 409.
 
-4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one answer per question. The result contains `score`, `total`, and `review`. Resubmitting a scored quiz returns HTTP 409. To retrieve the saved result, make an authenticated request to `GET /api/quiz/{token}/result`.
+4. Submit with `POST /api/quiz/submit` and the `X-API-KEY` header. Replace the sample token and IDs below with values from the start response. Include one entry per question. For a question with `multiple: true`, use `choiceIds` with an array of selected IDs in place of `choiceId`. A question scores one point when the selection exactly matches its correct choices. The result contains `score`, `total`, and `review`. Resubmitting a scored quiz returns HTTP 409. To retrieve the saved result, make an authenticated request to `GET /api/quiz/{token}/result`.
 
    ```json
    {

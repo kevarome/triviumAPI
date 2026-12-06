@@ -10,10 +10,12 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static com.trivium.api.domain.QuestionCategory.ARTS_CULTURE;
+import static com.trivium.api.domain.QuestionCategory.DEVOPS;
 import static com.trivium.api.domain.QuestionCategory.GENERAL_KNOWLEDGE;
 import static com.trivium.api.domain.QuestionCategory.GEOGRAPHY;
 import static com.trivium.api.domain.QuestionCategory.HISTORY;
@@ -163,16 +165,47 @@ final class StarterQuestionBank {
                     continue;
                 }
                 String[] fields = line.split("\\t", -1);
-                if (fields.length != 6 || Arrays.stream(fields).anyMatch(String::isBlank)) {
-                    throw new IllegalStateException("Incomplete question at " + path + ":" + lineNumber);
+                try {
+                    questions.add(parseQuestion(category, fields));
+                } catch (IllegalArgumentException exception) {
+                    throw new IllegalStateException("Invalid starter question at " + path + ":" + lineNumber,
+                            exception);
                 }
-                questions.add(new StarterQuestion(category, fields[0], fields[1], fields[5],
-                        fields[2], fields[3], fields[4]));
             }
         } catch (IOException exception) {
             throw new UncheckedIOException("Could not read starter questions from " + path, exception);
         }
         return questions;
+    }
+
+    private static StarterQuestion parseQuestion(QuestionCategory category, String[] fields) {
+        if (Arrays.stream(fields).anyMatch(String::isBlank)) {
+            throw new IllegalArgumentException("Question fields cannot be blank");
+        }
+        if (category != DEVOPS && fields.length == 6) {
+            return new StarterQuestion(category, fields[0], fields[1], fields[5], fields[2], fields[3], fields[4]);
+        }
+        if (category == DEVOPS && fields.length >= 6 && fields.length <= 14) {
+            return parseDevOpsQuestion(fields);
+        }
+        throw new IllegalArgumentException("Unexpected number of fields");
+    }
+
+    private static StarterQuestion parseDevOpsQuestion(String[] fields) {
+        // The first column identifies the source PDF and question. Correct positions are 1-based.
+        var correctPositions = new HashSet<Integer>();
+        for (String number : fields[1].split(",", -1)) {
+            int position = Integer.parseInt(number);
+            if (position < 1 || position > fields.length - 4 || !correctPositions.add(position)) {
+                throw new IllegalArgumentException("Invalid correct-choice position in " + fields[0]);
+            }
+        }
+        var correct = new ArrayList<String>();
+        var distractors = new ArrayList<String>();
+        for (int index = 4; index < fields.length; index++) {
+            (correctPositions.contains(index - 3) ? correct : distractors).add(fields[index]);
+        }
+        return new StarterQuestion(DEVOPS, fields[2], List.copyOf(correct), fields[3], List.copyOf(distractors));
     }
 
     private StarterQuestionBank() {
