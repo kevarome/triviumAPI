@@ -38,7 +38,11 @@ function readImport() {
           && typeof choice.correct === "boolean")) {
       throw new Error(`${questionLabel} needs 2–10 choices with text and a true or false correct flag.`);
     }
-    if (choices.filter(choice => choice.correct).length !== 1) {
+    const correctCount = choices.filter(choice => choice.correct).length;
+    if (item.multiple === true && correctCount < 2) {
+      throw new Error(`${questionLabel} must have at least two correct choices.`);
+    }
+    if (item.multiple !== true && correctCount !== 1) {
       throw new Error(`${questionLabel} must have exactly one correct choice.`);
     }
   }

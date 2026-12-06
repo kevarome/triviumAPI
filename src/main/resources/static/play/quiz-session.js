@@ -42,6 +42,7 @@ export function saveRound(round, mode = round?.dailyDate ? "daily" : "practice")
 
 function validQuestion(question) {
   return Number.isSafeInteger(question?.id) && typeof question.text === "string"
+    && (question.multiple === undefined || typeof question.multiple === "boolean")
     && Array.isArray(question.choices) && question.choices.length > 0
     && question.choices.every(choice => Number.isSafeInteger(choice?.id) && typeof choice.text === "string");
 }
@@ -62,9 +63,13 @@ export function restoreRound(mode = "practice") {
   if (!questions.every(validQuestion)) return null;
   if (!Number.isInteger(index) || index < 0 || index >= questions.length) return null;
   if (!Array.isArray(answers) || answers.length !== questions.length) return null;
-  const validAnswers = answers.every((id, n) => {
-    if (id === null) return n >= index;
-    return questions[n].choices.some(choice => choice.id === id);
+  const validAnswers = answers.every((answer, n) => {
+    if (answer === null) return n >= index;
+    const question = questions[n];
+    const belongsToQuestion = id => question.choices.some(choice => choice.id === id);
+    if (!question.multiple) return belongsToQuestion(answer);
+    return Array.isArray(answer) && answer.length > 0
+      && new Set(answer).size === answer.length && answer.every(belongsToQuestion);
   });
   if (!validAnswers) return null;
   if (round.sent && (index !== questions.length - 1 || answers.includes(null))) return null;

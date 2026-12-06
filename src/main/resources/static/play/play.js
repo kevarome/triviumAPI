@@ -47,19 +47,19 @@ function textSpan(className, text) {
   return span;
 }
 
-function answerOption(choice, position) {
+function answerOption(choice, position, multiple, selection) {
   const label = document.createElement("label");
   label.className = "answer";
-  const radio = document.createElement("input");
-  radio.type = "radio";
-  radio.name = "answer";
-  radio.value = choice.id;
-  radio.checked = round.answers[round.index] === choice.id;
+  const input = document.createElement("input");
+  input.type = multiple ? "checkbox" : "radio";
+  input.name = "answer";
+  input.value = choice.id;
+  input.checked = multiple ? Boolean(selection?.includes(choice.id)) : selection === choice.id;
   const letter = textSpan("answer-key", String.fromCharCode(65 + position));
   const check = textSpan("answer-check", "");
   letter.setAttribute("aria-hidden", "true");
   check.setAttribute("aria-hidden", "true");
-  label.append(radio, letter, textSpan("answer-text", choice.text), check);
+  label.append(input, letter, textSpan("answer-text", choice.text), check);
   return label;
 }
 
@@ -70,7 +70,12 @@ function showQuestion(moveFocus = true) {
   byId("question-text").textContent = question.text;
   const progress = `Question ${position} of ${total}`;
   byId("question-position").textContent = round.dailyDate ? `Daily · ${progress}` : progress;
-  choices.replaceChildren(...question.choices.map(answerOption));
+  byId("selection-hint").hidden = !question.multiple;
+  if (question.multiple) choices.setAttribute("aria-describedby", "selection-hint");
+  else choices.removeAttribute("aria-describedby");
+  const selection = round.answers[round.index];
+  choices.replaceChildren(...question.choices.map((choice, index) =>
+    answerOption(choice, index, question.multiple, selection)));
   choices.disabled = Boolean(round.sent);
   nextButton.disabled = round.answers[round.index] === null;
   nextLabel.textContent = position === total ? "Finish quiz" : "Next question";
@@ -194,7 +199,7 @@ async function submitAnswers() {
   try {
     const answers = round.questions.map((question, index) => ({
       questionId: question.id,
-      choiceId: round.answers[index],
+      ...(question.multiple ? { choiceIds: round.answers[index] } : { choiceId: round.answers[index] }),
     }));
     let result;
     try {
@@ -238,11 +243,13 @@ async function submitAnswers() {
 
 choices.addEventListener("change", event => {
   if (!round || round.sent || event.target.name !== "answer") return;
-  round.answers[round.index] = Number(event.target.value);
+  const selected = Array.from(choices.querySelectorAll("input:checked"), input => Number(input.value));
+  const multiple = round.questions[round.index].multiple;
+  round.answers[round.index] = selected.length ? (multiple ? selected : selected[0]) : null;
   saveRound(round);
   renderQuizProgress(round);
-  nextButton.disabled = false;
-  playSelection(event.target.closest("label"));
+  nextButton.disabled = selected.length === 0;
+  if (event.target.checked) playSelection(event.target.closest("label"));
 });
 
 nextButton.addEventListener("click", () => {

@@ -102,11 +102,21 @@ motionPreference.addEventListener("change", () => {
   settlePanel();
 });
 
-function addAnswer(details, label, text) {
+function addAnswer(details, label, texts) {
   const term = document.createElement("dt");
   term.textContent = label;
   const answer = document.createElement("dd");
-  answer.textContent = text;
+  if (texts.length === 1) {
+    answer.textContent = texts[0];
+  } else {
+    const options = document.createElement("ul");
+    for (const text of texts) {
+      const option = document.createElement("li");
+      option.textContent = text;
+      options.append(option);
+    }
+    answer.append(options);
+  }
   details.append(term, answer);
 }
 
@@ -130,9 +140,11 @@ function createReviewItem(answer, index) {
   question.textContent = answer.questionText;
 
   const details = document.createElement("dl");
-  addAnswer(details, "Your answer", answer.selectedChoiceText);
+  const selected = answer.selectedChoices?.map(choice => choice.text) ?? [answer.selectedChoiceText];
+  const correct = answer.correctChoices?.map(choice => choice.text) ?? [answer.correctChoiceText];
+  addAnswer(details, answer.selectedChoices ? "Your selections" : "Your answer", selected);
   if (!answer.correct) {
-    addAnswer(details, "Correct answer", answer.correctChoiceText);
+    addAnswer(details, answer.correctChoices ? "Correct choices" : "Correct answer", correct);
   }
 
   item.append(heading, question, details);
@@ -146,9 +158,11 @@ function createReviewItem(answer, index) {
 }
 
 function isReviewItem(answer) {
+  const validChoices = choices => Array.isArray(choices) && choices.length > 0
+    && choices.every(choice => typeof choice?.text === "string");
   return typeof answer?.questionText === "string"
-    && typeof answer.selectedChoiceText === "string"
-    && typeof answer.correctChoiceText === "string"
+    && ((typeof answer.selectedChoiceText === "string" && typeof answer.correctChoiceText === "string")
+      || (validChoices(answer.selectedChoices) && validChoices(answer.correctChoices)))
     && typeof answer.correct === "boolean"
     && (answer.explanation == null || typeof answer.explanation === "string");
 }

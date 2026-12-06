@@ -124,7 +124,7 @@
   align-items: center;
   gap: 8px;
 }
-.choice-row input[type="radio"] { accent-color: var(--lime); }
+.choice-correct, #multiple-answers { accent-color: var(--lime); }
 .archive-prompt { margin: 14px 0; font-weight: 650; overflow-wrap: anywhere; }
 .import-example { margin-block: 12px; }
 .import-example summary { color: var(--lime); cursor: pointer; }

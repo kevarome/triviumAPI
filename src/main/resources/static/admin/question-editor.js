@@ -7,6 +7,7 @@ const choices = byId("choice-list");
 const addButton = byId("add-choice");
 const cancelButton = byId("cancel-editor");
 const saveButton = byId("save-question");
+const multiple = byId("multiple-answers");
 let editingId = null;
 
 function refreshChoiceControls() {
@@ -15,7 +16,10 @@ function refreshChoiceControls() {
   rows.forEach((row, index) => {
     const number = index + 1;
     row.querySelector(".choice-text").setAttribute("aria-label", `Choice ${number}`);
-    row.querySelector('input[type="radio"]').setAttribute("aria-label", `Mark choice ${number} correct`);
+    const correct = row.querySelector(".choice-correct");
+    correct.type = multiple.checked ? "checkbox" : "radio";
+    correct.required = !multiple.checked;
+    correct.setAttribute("aria-label", `Mark choice ${number} correct`);
     const remove = row.querySelector("button");
     remove.disabled = rows.length <= 2;
     remove.setAttribute("aria-label", `Remove choice ${number}`);
@@ -26,9 +30,9 @@ function addChoice(choice = { text: "", correct: false }) {
   const row = document.createElement("div");
   row.className = "choice-row";
   const correct = document.createElement("input");
-  correct.type = "radio";
+  correct.className = "choice-correct";
+  correct.type = multiple.checked ? "checkbox" : "radio";
   correct.name = "correct-choice";
-  correct.required = true;
   correct.checked = choice.correct;
   const text = document.createElement("input");
   text.className = "choice-text";
@@ -56,16 +60,20 @@ function questionPayload() {
   const text = byId("question-text").value.trim();
   const answerChoices = [...choices.children].map(row => ({
     text: row.querySelector(".choice-text").value.trim(),
-    correct: row.querySelector('input[type="radio"]').checked,
+    correct: row.querySelector(".choice-correct").checked,
   }));
   if (!text || answerChoices.some(choice => !choice.text)) {
     throw new Error("Enter a question and text for each answer choice.");
+  }
+  if (multiple.checked && answerChoices.filter(choice => choice.correct).length < 2) {
+    throw new Error("Mark at least two choices as correct.");
   }
   return {
     text,
     category: byId("question-category").value,
     explanation: byId("question-explanation").value.trim() || null,
     choices: answerChoices,
+    multiple: multiple.checked,
   };
 }
 
@@ -77,6 +85,7 @@ export function openQuestionEditor(question = null) {
   byId("question-text").value = question?.text || "";
   byId("question-category").value = question?.category || "GENERAL_KNOWLEDGE";
   byId("question-explanation").value = question?.explanation || "";
+  multiple.checked = Boolean(question?.multiple);
   choices.replaceChildren();
   for (const choice of question?.choices ?? [undefined, undefined]) {
     addChoice(choice);
@@ -86,6 +95,7 @@ export function openQuestionEditor(question = null) {
 }
 
 export function bindQuestionEditor(onSaved) {
+  multiple.addEventListener("change", refreshChoiceControls);
   addButton.addEventListener("click", () => addChoice().focus());
   cancelButton.addEventListener("click", () => dialog.close());
   dialog.addEventListener("cancel", event => {

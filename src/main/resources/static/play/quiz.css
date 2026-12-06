@@ -141,6 +141,8 @@
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
+.prompt:has(+ #selection-hint:not([hidden])) { margin-bottom: 12px; }
+#selection-hint { margin: 0 0 16px; }
 #choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -180,6 +182,14 @@
 .answer:has(input:checked) .answer-key { color: #1a230f; background: var(--lime); border-color: var(--lime); }
 .answer-text { font-weight: 600; overflow-wrap: anywhere; }
 .answer-check { font-size: 0; }
+.answer:has(input[type="checkbox"]) .answer-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #56617b;
+  border-radius: 4px;
+}
 .answer:has(input:checked) .answer-check::after { content: "✓"; color: var(--lime); font-size: 1.15rem; }
 @media (hover: hover) {
   .answer:hover:not(:has(input:disabled)) { border-color: #9aa98a; }

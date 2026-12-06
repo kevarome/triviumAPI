@@ -103,6 +103,11 @@
   margin: 0;
 }
 
+.review-item dd ul {
+  margin: 0;
+  padding-inline-start: 1.15em;
+}
+
 .review-explanation {
   max-width: 72ch;
   margin: 14px 0 0;
