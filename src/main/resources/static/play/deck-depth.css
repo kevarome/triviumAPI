@@ -9,12 +9,14 @@
   inset: 0;
   border: 1px solid #b9c2e0;
   border-radius: 8% / 6%;
-  background: linear-gradient(155deg, #657393, #364064 62%, #616e96);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, #a8b2ec32 7px 8px),
+    linear-gradient(155deg, #657393, #364064 62%, #616e96);
   box-shadow: 1px 1px 0 #131b38;
   opacity: 0;
   transform: translate(-4%, -3%) rotate(-4deg) scale(.96);
 }
-.deck-sheets i[data-spread] {
+.deck-sheets i:is([data-spread], [data-flying]) {
   opacity: 1;
   transform: translate(calc(var(--layer) * 1.42%), calc(var(--layer) * .72%))
     rotate(calc(var(--layer) * .45deg));
@@ -40,7 +42,7 @@
 @media (max-width: 720px) {
   /* Spread sideways on short screens to keep even the last edge in view. */
   .deck-art { height: clamp(157px, 40vw, 224px); }
-  .deck-sheets i[data-spread] {
+  .deck-sheets i:is([data-spread], [data-flying]) {
     transform: translate(calc(var(--layer) * 1.55%), calc(var(--layer) * -.28%))
       rotate(calc(var(--layer) * .25deg));
   }
@@ -55,3 +57,8 @@
       opacity 90ms var(--lag) ease-out;
   }
 }
+.deck-sheets i[data-flying] {
+  transition: none;
+  box-shadow: 2px 4px 6px #10173173, inset 0 0 0 3px #cad1e522;
+}
+.deck-sheets i[data-flying]:not([data-spread]) { opacity: 0; }

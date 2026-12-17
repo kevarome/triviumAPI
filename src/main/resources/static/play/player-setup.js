@@ -100,7 +100,7 @@ function selectedSources(field) {
   return Array.from(field.querySelectorAll("input:checked"), input => Number(input.value));
 }
 
-function updateRoundCount() {
+function updateRoundCount(event) {
   const practice = selectedMode() === "practice";
   const category = categorySelect.value;
   const source = sourceFilters.find(filter => filter.category === category && !filter.field.hidden);
@@ -127,7 +127,7 @@ function updateRoundCount() {
     available = categories.reduce((total, id) => total + catalog.get(id).questionCount, 0);
   }
   const count = roundLength() === "all" ? available : Math.min(available, Number(roundLength()));
-  setDeckDepth(count, available);
+  setDeckDepth(count, available, event?.currentTarget === countField);
   rollNumber(questionCount, count, count === 1 ? " question" : " questions");
 }
 
@@ -138,7 +138,7 @@ function updateCategorySky() {
   showCategoryConstellations(category ? [category] : categories);
 }
 
-function updateCategorySelectors() {
+function updateCategorySelectors(event) {
   const practice = selectedMode() === "practice";
   if (practice) syncDeckCategory(categorySelect.value);
   byId("welcome-screen").dataset.category = practice ? categorySelect.value : "";
@@ -151,7 +151,7 @@ function updateCategorySelectors() {
   mixedCategories.hidden = !practice || categorySelect.value !== "" || !mixedOptions.childElementCount;
   mixedCategories.disabled = busy || mixedCategories.hidden;
   updateCategorySky();
-  updateRoundCount();
+  updateRoundCount(event);
 }
 
 function updateCategorySelection() {
