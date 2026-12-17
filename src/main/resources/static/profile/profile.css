@@ -284,7 +284,7 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   #stats-panel, #atlas-panel { animation: rise 290ms ease-out; }
   .play-cta, #map button, .symbol, .views a { transition: translate 190ms ease, color 190ms ease, background-color 190ms ease; }
-  .play-cta:hover, #map button:hover .symbol { translate: 0 -3px; }
+  #map button:hover .symbol { translate: 0 -3px; }
   #plot polyline { animation: trace 700ms ease-out; }
   @keyframes rise { from { opacity: 0; translate: 0 7px; } }
   @keyframes trace { from { clip-path: inset(-5px 100% -5px -5px); } to { clip-path: inset(-5px); } }

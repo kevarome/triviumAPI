@@ -153,6 +153,13 @@ h1 { font: 800 clamp(4.5rem, 8.5vw, 7.8rem)/.98 var(--display); letter-spacing: 
   text-decoration: none;
 }
 .play-cta:hover { background: #efffa6; }
+:root[data-motion="full"] :is(.action.primary, .play-cta):not(:disabled) {
+  translate: var(--attract, 0 0);
+  transition: translate 340ms cubic-bezier(.17, 1.35, .38, 1), background-color 150ms, color 150ms;
+}
+:root[data-motion="full"] :is(.action.primary, .play-cta)[data-attracted] {
+  transition: translate 135ms ease-out, background-color 150ms, color 150ms;
+}
 .daily-cta {
   display: inline-flex;
   gap: .65rem;
