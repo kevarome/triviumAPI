@@ -1,3 +1,38 @@
+.ranking-filters {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid #404963;
+  border-radius: 11px;
+  background: var(--panel);
+}
+.ranking-filters a, #board-category {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #c2cae1;
+  background: transparent;
+  padding: 6px 20px;
+  font: 650 .9rem/1.3 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ranking-filters a:hover, #board-category:enabled:hover { border-color: #7682aa; color: white; }
+#board-category { cursor: pointer; padding-inline: 14px; text-overflow: ellipsis; }
+#board-category:not([data-active]) { width: 8.25rem; }
+#board-category option { color: var(--ink); background: var(--panel); }
+.ranking-filters [aria-current="page"], #board-category[data-active] {
+  border-color: #93a557;
+  background: #303a2c;
+  color: var(--lime);
+}
 .hero { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; }
 .hero-copy { width: 100%; padding: clamp(22px, 3vw, 38px) 0 clamp(22px, 3vw, 38px) clamp(22px, 3vw, 38px); }
 #page-title { font-size: min(6.65vw, 5.35rem); }
@@ -113,6 +148,43 @@
 .podium-name { width: 94%; font-weight: 750; font-size: clamp(.74rem, 3.3cqi, 1.23rem); }
 .podium-score { color: var(--metal); font: 800 clamp(1rem, 4.7cqi, 1.75rem)/1.05 var(--display); }
 
+/* The complete table keeps long names, accuracy and quiz counts accessible. */
+tr[data-you] { background: #2b352f; }
+tr[data-you] .rank { box-shadow: inset 3px 0 var(--lime); }
+.you {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font: 700 .67rem/1.2 var(--mono);
+  text-transform: uppercase;
+  background: var(--lime);
+  color: var(--page);
+}
+main:has(#personal-rank:not([hidden])) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+#personal-rank {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 18px);
+  width: min(660px, calc(100% - 36px));
+  margin-inline: auto;
+  padding: 14px 20px;
+  border: 1px solid #bdd864;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #343f38, #262f42 75%);
+  box-shadow: 0 5px 20px #0c11249c;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#personal-rank[data-in-view] { opacity: 0; visibility: hidden; }
+.personal-place, .personal-score { color: var(--lime); font: 800 1.5rem/1 var(--display); white-space: nowrap; }
+.personal-name { font-weight: 700; }
+.personal-accuracy { color: #d0dacb; font-size: .9rem; white-space: nowrap; }
+#personal-rank .you { margin-right: auto; margin-left: 0; }
+
 @media (max-width: 860px) {
   .hero { grid-template-columns: 100%; }
   .hero-copy { padding: 24px 24px 0; }
@@ -131,10 +203,30 @@
   .hero-actions .totals > div + div { margin-left: 9px; padding-left: 9px; }
   .hero-actions dt { letter-spacing: .03em; }
   .hero-actions dd { font-size: 1.55rem; }
+  .ranking-filters { width: 100%; gap: 2px; }
+  .ranking-filters a, #board-category { padding: 4px 6px; font-size: .78rem; }
+  .ranking-filters a { flex: 1 0 auto; }
+  #board-category, #board-category:not([data-active]) { flex: 1 1 36%; width: 36%; padding-right: 0; }
   .podium { padding: 26px 3% 34px; }
   .podium-card { border-radius: 8px; }
   .podium-card::before { inset: 3px; border-radius: 5px; }
   .medallion { outline-offset: 1px; }
+  #personal-rank { padding: 12px; }
+  .personal-place, .personal-score { font-size: 1.3rem; }
+  .personal-accuracy { display: none; }
+  .board-status { font-size: .65rem; }
+}
+@media (max-width: 370px) {
+  .site-header nav { gap: 10px; }
+  .nav-links a { font-size: .72rem; white-space: nowrap; }
+  .board-heading { gap: 8px; }
+  .board-heading h2 { font-size: 1.16rem; }
+  .board-heading p { font-size: .72rem; }
+  .board-heading #refresh { padding: 7px 9px; font-size: .78rem; }
+  .ranking-filters a, #board-category { font-size: .72rem; padding-inline: 4px; }
+  .hero-actions { gap: 9px; }
+  .hero-actions .totals > div + div { margin-left: 5px; padding-left: 5px; }
+  .hero-actions .play-cta { gap: 6px; padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .podium-card {
@@ -149,6 +241,7 @@
     animation: polish-cup 780ms 400ms ease-in-out both;
     pointer-events: none;
   }
+  #personal-rank { transition: opacity 160ms ease, visibility 160ms ease; }
 }
 @keyframes raise-medal {
   from { opacity: 0; transform: translateY(22px) scale(.9); }
