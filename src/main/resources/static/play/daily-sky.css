@@ -1,0 +1,99 @@
+.deck-art[data-daily] { min-height: 460px; }
+.deck-art[data-daily] .deck-stack { top: calc(50% + 33px); }
+.deck-art[data-daily] .category-constellation[data-category="SCIENCE_NATURE"] { left: 27%; }
+
+.daily-sky {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 34cqi - 27px);
+  translate: -50%;
+  width: clamp(48px, 13cqi, 76px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  color: #e6edff;
+}
+.daily-sky .constellation-line, .daily-star-progress .constellation-line { display: none; }
+.daily-star-progress {
+  position: relative;
+  flex: 0 0 44px;
+  aspect-ratio: 1;
+  color: #697899;
+}
+.daily-star-progress .constellation-star {
+  width: 4px;
+  animation: none;
+  box-shadow: none;
+}
+.daily-star-progress .constellation-star[data-lit] {
+  color: #edf7bd;
+  box-shadow: 0 0 7px #e0fc87b3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daily-star-progress .constellation-star { transition: color 180ms ease, box-shadow 180ms ease; }
+}
+.daily-sky .constellation-star {
+  width: clamp(3px, .9cqi, 5px);
+  box-shadow: 0 0 6px #d7dbff, 0 0 13px #a3acffca;
+}
+.daily-sky .constellation-star:last-child {
+  width: clamp(4px, 1.2cqi, 7px);
+  color: #eef4b6;
+}
+
+.result-emblem[data-daily]::before {
+  border-color: #fff2c6;
+  outline-color: #b88d53;
+  background:
+    repeating-conic-gradient(from 15deg, #fff8d518 0 3deg, transparent 4deg 8deg),
+    linear-gradient(130deg, #fff7cf 7%, #d3a253 35%, #fce9a5 54%, #b17d37 78%, #edd18f);
+}
+.result-emblem[data-daily]::after { border-radius: 50%; }
+.daily-emblem-pattern {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 1;
+  color: #60411d;
+}
+.daily-emblem-pattern .constellation-line {
+  opacity: .85;
+  box-shadow: 0 1px 0 #fff3bc94;
+  animation-delay: calc(var(--draw-delay) + 180ms);
+}
+.daily-emblem-pattern .constellation-star {
+  width: 8%;
+  background: radial-gradient(circle at 35% 24%, #fff9e4 10%, #e1b35b 38%, #6e4924 85%);
+  box-shadow: 0 0 0 1px #6c4f28;
+}
+.daily-emblem-pattern .constellation-star:last-child { width: 11%; }
+
+:where(:root[data-motion="full"]) {
+  .daily-emblem-pattern .constellation-line::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #ffffed;
+    box-shadow: 0 0 3px 1px #fff7be, 0 0 8px 2px #ffd54e;
+    animation: trace-foil var(--glint-duration) linear calc(590ms + var(--glint-start)) both;
+  }
+}
+@keyframes trace-foil {
+  0% { left: 0; opacity: 0; }
+  8%, 92% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+@media (max-width: 720px) {
+  .deck-art[data-daily] {
+    height: clamp(196px, calc(36vw + 44px), 258px);
+    min-height: 0;
+  }
+  .deck-art[data-daily] .deck-stack { top: calc(50% + 16px); }
+  .daily-sky {
+    bottom: calc(50% + min(18cqi, 87px) - 9px);
+    width: clamp(36px, 10cqi, 46px);
+  }
+}
