@@ -5,12 +5,15 @@ const byId = id => document.getElementById(id);
 const deck = byId("bookmarks-dialog");
 const list = byId("bookmark-list");
 const study = byId("study-bookmarks");
+const report = byId("report-dialog");
+const form = byId("question-report");
 const pending = new Set();
 let owner;
 let cards = new Map();
 let version = 0;
 let loading;
 let noticeTimer;
+let reportTarget;
 
 function announce(message) {
   const output = byId("play-notice");
@@ -43,7 +46,6 @@ function refreshButtons() {
 export function attachQuestionTools(group, id) {
   if (!group.querySelector(".bookmark-question")) group.prepend(byId("question-actions").content.cloneNode(true));
   group.classList.add("question-tools");
-  group.querySelector(".report-question")?.remove();
   group.dataset.questionId = id;
   paintButton(group);
 }
@@ -155,16 +157,49 @@ async function changeBookmark(id, token) {
   }
 }
 
+function openReport(round, id) {
+  const question = round.questions.find(item => item.id === id);
+  if (!question) return;
+  reportTarget = { token: sourceToken(round), id };
+  byId("report-prompt").textContent = excerpt(question.text);
+  byId("report-error").textContent = "";
+  form.reset();
+  report.showModal();
+}
+
+async function submitReport(event) {
+  event.preventDefault();
+  const target = reportTarget;
+  const button = form.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  byId("report-error").textContent = "";
+  try {
+    const body = { questionId: target.id, reason: form.elements.reason.value, note: byId("report-note").value.trim() };
+    await requestJson("/api/quiz/" + encodeURIComponent(target.token) + "/report", {
+      apiKey: currentPlayer().apiKey, body,
+    });
+    if (reportTarget === target) {
+      report.close();
+      announce("Report sent to the administrator");
+    }
+  } catch (error) {
+    if (reportTarget === target) byId("report-error").textContent = error.message;
+  } finally { button.disabled = false; }
+}
+
 export function bindQuestionTools({ getRound, ensurePlayer, start }) {
   document.addEventListener("player-ready", refreshBookmarks);
   document.addEventListener("click", event => {
-    const button = event.target.closest(".bookmark-question");
+    const button = event.target.closest(".bookmark-question, .report-question");
     if (!button) return;
     const round = getRound();
     const id = Number(button.closest(".question-tools").dataset.questionId);
     if (!round || !sourceToken(round)) return announce("Open the original scorecard to use this action.");
-    changeBookmark(id, sourceToken(round)).catch(error => announce(error.message));
+    if (button.classList.contains("report-question")) openReport(round, id);
+    else changeBookmark(id, sourceToken(round)).catch(error => announce(error.message));
   });
+  form.onsubmit = submitReport;
   byId("open-bookmarks").onclick = async () => {
     if (!await ensurePlayer()) return;
     deck.showModal();
