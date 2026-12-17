@@ -1,0 +1,11 @@
+TriviumAPI ships html2canvas 1.4.1 for copying question images.
+
+The html2canvas.js file is the unmodified package/dist/html2canvas.min.js
+browser bundle from npm. It exposes the html2canvas global.
+The package license is in html2canvas-LICENSE.txt.
+
+Package archive
+https://registry.npmjs.org/html2canvas/-/html2canvas-1.4.1.tgz
+
+Archive integrity (npm SHA-512)
+sha512-fPU6BHNpsyIhr8yyMpTLLxAbkaK8ArIBcmZIRiBLiDhjeqvXolaEmDGmELFuX9I4xDcaKKcJl+TKZLqruBbmWA==
