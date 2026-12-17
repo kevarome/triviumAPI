@@ -1,0 +1,8 @@
+/* Shared by the unlock preview, the hand of cards and the moving deck. */
+.art-card.front[data-category], .category-hand-face, .foil-preview {
+  --atlas-foil:
+    radial-gradient(ellipse at 15% 11%, #ffffffeb, transparent 26%),
+    repeating-linear-gradient(135deg, transparent 0 9px, #ffffff4a 10px, transparent 11px),
+    linear-gradient(126deg, var(--category-accent), #fff5ad 22%, var(--category-accent) 39%,
+      #deffff 47%, #e4c3ff 53%, var(--category-accent) 65%, #ffefa7 88%, #ffe2bd);
+}
