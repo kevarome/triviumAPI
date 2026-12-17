@@ -1,0 +1,8 @@
+.deck-shuffle {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.deck-shuffle:enabled { cursor: grab; }
+.deck-shuffle:enabled:active { cursor: grabbing; }
+.deck-riffle-peer { pointer-events: none; }
+.deck-riffle-peer .art-core::after { animation: none; }
