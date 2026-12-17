@@ -268,6 +268,29 @@ body[data-focus-mode] .progress-segments > span::before { background: var(--lime
 #bookmark-list strong, #bookmark-list small { display: block; color: var(--muted); font-size: .78rem; margin-block: 3px; }
 #bookmark-list li:has(input:disabled) label { color: var(--muted); cursor: default; }
 #bookmark-list button { color: #ffbaad; font-size: .8rem; padding: 10px 5px; }
+
+.rolling-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rolling-count > span {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+  line-height: inherit;
+}
+.rolling-count > span > span { position: relative; display: block; }
+.rolling-count i {
+  position: absolute;
+  font: inherit;
+  inset-inline-start: 0;
+  bottom: calc(var(--direction) * 100%);
+}
+.rolling-count i::before { content: attr(data-prior); }
+:root[data-motion="full"] .rolling-count > span > span {
+  animation: roll-digit 335ms cubic-bezier(.18,.75,.28,1) backwards;
+}
+@keyframes roll-digit {
+  from { transform: translateY(calc(var(--direction) * 100%)); }
+  to { transform: translateY(0); }
+}
 :root[data-motion="full"] .play-toggle input::before { transition: translate .2s ease; }
 :root[data-motion="full"] #play-notice:not(:empty) { animation: show-notice 220ms ease-out; }
 @keyframes show-notice { from { opacity: 0; transform: translateY(-7px); } }
