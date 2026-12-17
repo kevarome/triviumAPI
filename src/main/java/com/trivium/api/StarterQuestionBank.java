@@ -16,6 +16,10 @@ import java.util.stream.Stream;
 
 import static com.trivium.api.domain.QuestionCategory.ARTS_CULTURE;
 import static com.trivium.api.domain.QuestionCategory.DEVOPS;
+import static com.trivium.api.domain.QuestionCategory.ISA;
+import static com.trivium.api.domain.QuestionCategory.ISA_SECURITY;
+import static com.trivium.api.domain.QuestionCategory.OS;
+import static com.trivium.api.domain.QuestionCategory.OS_LECTURES;
 import static com.trivium.api.domain.QuestionCategory.GENERAL_KNOWLEDGE;
 import static com.trivium.api.domain.QuestionCategory.GEOGRAPHY;
 import static com.trivium.api.domain.QuestionCategory.HISTORY;
@@ -147,10 +151,16 @@ final class StarterQuestionBank {
                     "Rebel barons forced King John to seal the agreement at Runnymede.",
                     "Henry II", "Richard I", "Edward I"));
 
+    private static final List<QuestionCategory> COURSE_CATEGORIES = List.of(ISA, ISA_SECURITY, OS, OS_LECTURES);
+    static final List<StarterQuestion> COURSE_QUESTIONS = COURSE_CATEGORIES.stream()
+            .flatMap(category -> readCategory(category).stream()).toList();
+
     static final List<StarterQuestion> EXPANSION = Stream.concat(
             FIRST_EXPANSION.stream(),
-            Arrays.stream(QuestionCategory.values()).flatMap(category -> readCategory(category).stream())).toList();
-    static final List<StarterQuestion> ALL = Stream.concat(ORIGINAL.stream(), EXPANSION.stream()).toList();
+            Arrays.stream(QuestionCategory.values()).filter(category -> !COURSE_CATEGORIES.contains(category))
+                    .flatMap(category -> readCategory(category).stream())).toList();
+    static final List<StarterQuestion> ALL = Stream.of(ORIGINAL, EXPANSION, COURSE_QUESTIONS)
+            .flatMap(List::stream).toList();
 
     private static List<StarterQuestion> readCategory(QuestionCategory category) {
         String path = "starter-questions/" + category.name() + ".tsv";
@@ -182,30 +192,36 @@ final class StarterQuestionBank {
         if (Arrays.stream(fields).anyMatch(String::isBlank)) {
             throw new IllegalArgumentException("Question fields cannot be blank");
         }
-        if (category != DEVOPS && fields.length == 6) {
+        boolean hasSourceQuiz = category == ISA || category == OS || category == OS_LECTURES;
+        boolean indexed = category == DEVOPS || hasSourceQuiz;
+        if (!indexed && fields.length == 6) {
             return new StarterQuestion(category, fields[0], fields[1], fields[5], fields[2], fields[3], fields[4]);
         }
-        if (category == DEVOPS && fields.length >= 6 && fields.length <= 14) {
-            return parseDevOpsQuestion(fields);
+        int firstChoice = category == OS ? 5 : 4;
+        if (indexed && fields.length >= firstChoice + 2 && fields.length <= firstChoice + 10) {
+            return parseIndexedQuestion(category, fields, firstChoice);
         }
         throw new IllegalArgumentException("Unexpected number of fields");
     }
 
-    private static StarterQuestion parseDevOpsQuestion(String[] fields) {
+    private static StarterQuestion parseIndexedQuestion(QuestionCategory category, String[] fields, int firstChoice) {
         // The first column identifies the source PDF and question. Correct positions are 1-based.
         var correctPositions = new HashSet<Integer>();
         for (String number : fields[1].split(",", -1)) {
             int position = Integer.parseInt(number);
-            if (position < 1 || position > fields.length - 4 || !correctPositions.add(position)) {
+            if (position < 1 || position > fields.length - firstChoice || !correctPositions.add(position)) {
                 throw new IllegalArgumentException("Invalid correct-choice position in " + fields[0]);
             }
         }
         var correct = new ArrayList<String>();
         var distractors = new ArrayList<String>();
-        for (int index = 4; index < fields.length; index++) {
-            (correctPositions.contains(index - 3) ? correct : distractors).add(fields[index]);
+        for (int index = firstChoice; index < fields.length; index++) {
+            (correctPositions.contains(index - firstChoice + 1) ? correct : distractors).add(fields[index]);
         }
-        return new StarterQuestion(DEVOPS, fields[2], List.copyOf(correct), fields[3], List.copyOf(distractors));
+        Integer sourceQuizNumber = category != DEVOPS
+                ? Integer.valueOf(fields[0].split("\\.", 2)[0]) : null;
+        return new StarterQuestion(category, fields[2], List.copyOf(correct), fields[3], List.copyOf(distractors),
+                sourceQuizNumber, category == OS ? fields[4] : null);
     }
 
     private StarterQuestionBank() {

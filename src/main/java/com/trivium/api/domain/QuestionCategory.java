@@ -6,7 +6,11 @@ public enum QuestionCategory {
     GEOGRAPHY("Geography"),
     ARTS_CULTURE("Arts & culture"),
     HISTORY("History"),
-    DEVOPS("DevOps");
+    DEVOPS("DevOps"),
+    ISA("ISA"),
+    ISA_SECURITY("ISA - Security"),
+    OS("OS"),
+    OS_LECTURES("OS Lectures");
 
     private final String label;
 

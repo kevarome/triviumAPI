@@ -7,14 +7,15 @@ import com.trivium.api.domain.QuestionCategory;
 import java.util.List;
 
 record StarterQuestion(QuestionCategory category, String prompt, List<String> correct, String explanation,
-                       List<String> distractors) {
+                       List<String> distractors, Integer sourceQuizNumber, String previousExplanation) {
     StarterQuestion(QuestionCategory category, String prompt, String correct, String explanation,
                     String... distractors) {
-        this(category, prompt, List.of(correct), explanation, List.of(distractors));
+        this(category, prompt, List.of(correct), explanation, List.of(distractors), null, null);
     }
 
     Question create() {
         Question question = new Question(prompt, explanation, category);
+        assignSource(question);
         for (String answer : correct) {
             question.addChoice(answer, true);
         }
@@ -22,6 +23,18 @@ record StarterQuestion(QuestionCategory category, String prompt, List<String> co
             question.addChoice(distractor, false);
         }
         return question;
+    }
+
+    void assignSource(Question question) {
+        if (sourceQuizNumber != null) {
+            question.assignSourceQuiz(category, sourceQuizNumber);
+        }
+    }
+
+    void refreshExplanation(Question question) {
+        if (previousExplanation != null && question.getCategory() == category) {
+            question.replaceExplanationIfMatching(previousExplanation, explanation);
+        }
     }
 
     boolean matchesChoices(List<Choice> choices) {

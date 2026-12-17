@@ -4,7 +4,7 @@ import com.trivium.api.domain.Question;
 import com.trivium.api.domain.QuestionRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,19 +14,22 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
-@ConditionalOnProperty(name = "trivium.starter-questions", havingValue = "true", matchIfMissing = true)
 class StarterQuestions implements ApplicationRunner {
     private final QuestionRepository questions;
+    private final boolean seedEnabled;
 
-    StarterQuestions(QuestionRepository questions) {
+    StarterQuestions(QuestionRepository questions, @Value("${trivium.starter-questions:true}") boolean seedEnabled) {
         this.questions = questions;
+        this.seedEnabled = seedEnabled;
     }
 
     @Override
     @Transactional
     public void run(ApplicationArguments arguments) {
         if (questions.countByDailyOnlyFalse() == 0) {
-            questions.saveAll(StarterQuestionBank.ALL.stream().map(StarterQuestion::create).toList());
+            if (seedEnabled) {
+                questions.saveAll(StarterQuestionBank.ALL.stream().map(StarterQuestion::create).toList());
+            }
             return;
         }
 
@@ -40,13 +43,22 @@ class StarterQuestions implements ApplicationRunner {
             var starter = byPrompt.get(question.getText());
             if (starter.matchesChoices(question.getChoices())) {
                 matchingPrompts.add(starter.prompt());
-                if (question.addCategoryIfMissing(starter.category())) {
+                if (seedEnabled && question.addCategoryIfMissing(starter.category())) {
                     question.addExplanationIfMissing(starter.explanation());
                 }
+                starter.assignSource(question);
+                starter.refreshExplanation(question);
             }
         }
 
+        if (!seedEnabled) {
+            return;
+        }
+
         // Historical revisions count as present so archived or replaced starters stay out of play.
+        questions.saveAll(StarterQuestionBank.COURSE_QUESTIONS.stream()
+                .filter(starter -> !presentPrompts.contains(starter.prompt()))
+                .map(StarterQuestion::create).toList());
         if (StarterQuestionBank.ORIGINAL.stream().map(StarterQuestion::prompt).allMatch(matchingPrompts::contains)) {
             questions.saveAll(StarterQuestionBank.EXPANSION.stream()
                     .filter(starter -> !presentPrompts.contains(starter.prompt()))

@@ -128,6 +128,20 @@ class QuestionBankIntegrationTest {
         long green = choiceId(multiQuestion.get("choices"), "Green");
         long blue = choiceId(multiQuestion.get("choices"), "Blue");
         String multiToken = multiQuiz.get("sessionToken").stringValue();
+        String feedbackToken = request("POST", START, player, settings, 200).get("sessionToken").stringValue();
+        String check = "/api/quiz/" + feedbackToken + "/check";
+        var checkedAnswer = Map.of("questionId", questionId, "choiceIds", List.of(red, blue));
+        JsonNode feedback = request("POST", check, player, checkedAnswer, 200);
+        assertThat(feedback.get("correct").booleanValue()).isFalse();
+        assertThat(feedback.get("correctChoices").size()).isEqualTo(2);
+        assertThat(request("POST", check, player, Map.of("questionId", questionId, "choiceIds", List.of(red, green)),
+                200)).isEqualTo(feedback);
+        request("POST", "/api/quiz/submit", player, selections(feedbackToken, questionId, List.of(red, green)), 400);
+        var lockedResult = request("POST", "/api/quiz/submit", player,
+                selections(feedbackToken, questionId, List.of(blue, red)), 200);
+        assertThat(lockedResult.get("score").intValue()).isZero();
+        assertThat(lockedResult.at("/review/0")).isEqualTo(feedback);
+        assertThat(request("GET", "/api/quiz/" + feedbackToken + "/result", player, null, 200)).isEqualTo(lockedResult);
         request("POST", "/api/quiz/submit", player, selections(multiToken, questionId, List.of(red, red)), 400);
         request("POST", "/api/quiz/submit", player, selections(multiToken, questionId, List.of(red, pressureId)), 400);
         JsonNode multiResult = request("POST", "/api/quiz/submit", player,

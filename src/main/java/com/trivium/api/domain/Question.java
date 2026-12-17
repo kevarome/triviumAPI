@@ -38,6 +38,9 @@ public class Question {
     @Column(length = 20)
     private QuestionCategory category;
 
+    @Column(name = "isa_quiz_number")
+    private Integer sourceQuizNumber;
+
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean archived;
 
@@ -119,11 +122,29 @@ public class Question {
 
     public void supersedeWith(Question replacement) {
         supersededBy = replacement;
+        if (sourceQuizNumber != null && category == replacement.category) {
+            replacement.assignSourceQuiz(category, sourceQuizNumber);
+        }
+    }
+
+    public void assignSourceQuiz(QuestionCategory sourceCategory, int quizNumber) {
+        if (category == sourceCategory && sourceQuizNumber == null) {
+            sourceQuizNumber = quizNumber;
+            if (supersededBy != null) {
+                supersededBy.assignSourceQuiz(sourceCategory, quizNumber);
+            }
+        }
     }
 
     public void addExplanationIfMissing(String explanation) {
         if (this.explanation == null) {
             this.explanation = explanation;
+        }
+    }
+
+    public void replaceExplanationIfMatching(String expected, String replacement) {
+        if (expected.equals(explanation)) {
+            explanation = replacement;
         }
     }
 
