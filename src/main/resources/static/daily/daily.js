@@ -1,3 +1,6 @@
+import { configureCategories, playerCell, renderPodium } from "/podium.js";
+import { replaceStandingsRows } from "/standings-motion.js";
+
 const byId = id => document.getElementById(id);
 const rows = byId("daily-rows");
 const refresh = byId("refresh");
@@ -6,6 +9,7 @@ const requestedDate = new URLSearchParams(window.location.search).get("date");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
 
 byId("back-to-today").hidden = !requestedDate;
+configureCategories();
 
 function cell(tag, className, content) {
   const element = document.createElement(tag);
@@ -14,16 +18,23 @@ function cell(tag, className, content) {
   return element;
 }
 
-function renderBoard({ date, total, entries, rankedPlayers }) {
+function renderBoard(board) {
+  const { date, total, entries, rankedPlayers } = board;
   byId("daily-date").textContent = dateFormat.format(new Date(date + "T00:00:00Z"));
-  rows.replaceChildren(...entries.map(entry => {
+  replaceStandingsRows(rows, entries.map(entry => {
     const row = document.createElement("tr");
+    row.dataset.player = entry.username;
     row.dataset.rank = entry.rank;
-    const name = cell("th", "", entry.username);
+    row.dataset.score = entry.score;
+    const name = document.createElement("th");
+    name.append(playerCell(entry.username));
     name.scope = "row";
-    row.append(cell("td", "rank", entry.rank), name, cell("td", "points", entry.score + "/" + total));
+    const rank = cell("td", "rank", "");
+    rank.append(cell("span", "rank-label", String(entry.rank).padStart(2, "0")));
+    row.append(rank, name, cell("td", "points", entry.score + "/" + total));
     return row;
   }));
+  renderPodium(board, rows.rows, "/api/daily/leaderboard/me?" + new URLSearchParams({ date }));
   byId("daily-empty").hidden = entries.length > 0;
   status.textContent = rankedPlayers === 1 ? "1 ranked player" : rankedPlayers + " ranked players";
   byId("daily-board-status").dataset.state = "ready";

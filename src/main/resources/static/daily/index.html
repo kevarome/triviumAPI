@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10131f">
   <title>Daily Challenge · TriviumAPI</title>
+  <style media="(prefers-reduced-motion: no-preference)">@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/daily/daily.css">
-  <script type="module" src="/daily/daily.js"></script>
+  <link rel="stylesheet" href="/trophy.css">
+  <link rel="stylesheet" href="/podium.css">
+  <link rel="stylesheet" href="/daily/daily.css?v=podium">
+  <link rel="stylesheet" href="/play/motion-preference.css">
+  <script type="module" src="/daily/daily.js?v=podium"></script>
 </head>
 <body>
   <a class="skip-link" href="#standings">Skip to standings</a>
@@ -18,19 +22,41 @@
       </a>
       <div class="nav-links">
         <a href="/play/">Play</a>
-        <a href="/">Leaderboard</a>
-        <a href="/daily/" aria-current="page">Daily</a>
+        <a href="/" aria-current="page">Leaderboard</a>
+        <a href="/swagger-ui/index.html">API docs <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
   </header>
   <main class="page-width">
+    <nav class="ranking-filters" aria-label="Leaderboard views">
+      <a href="/">All-time</a>
+      <a href="/?period=weekly">Weekly</a>
+      <a href="/daily/" aria-current="page">Daily</a>
+      <select id="board-category" aria-label="Standings by category" disabled>
+        <option value="" disabled selected>Category</option>
+      </select>
+    </nav>
     <section class="hero daily-hero" aria-labelledby="page-title">
-      <p class="eyebrow" id="daily-date">Daily rankings</p>
-      <h1 id="page-title">Daily Challenge</h1>
-      <p class="intro">Five shared questions and one attempt per player. A new round opens every day at midnight UTC.</p>
-      <a class="play-cta" href="/play/?mode=daily">Play today's challenge <span aria-hidden="true">→</span></a>
-      <a class="daily-cta" href="/daily/" id="back-to-today" hidden>View today's standings</a>
+      <div class="hero-copy">
+        <p class="eyebrow" id="daily-date">Daily rankings</p>
+        <h1 id="page-title">Daily Challenge</h1>
+        <p class="intro">Five shared questions. One attempt per player. A new challenge opens at midnight UTC.</p>
+        <div class="hero-actions">
+          <a class="play-cta" href="/play/?mode=daily">Play today's challenge <span aria-hidden="true">→</span></a>
+          <a class="daily-cta" href="/daily/" id="back-to-today" hidden>View today's standings</a>
+        </div>
+      </div>
+      <ol class="podium" id="podium" aria-label="Top three players" hidden></ol>
+      <div class="arena" aria-hidden="true">
+        <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+        <div class="trophy">
+          <i class="handle left"></i><i class="handle right"></i><i class="cup"></i>
+          <i class="rim"></i><i class="star"></i><i class="stem"></i><i class="foot"></i>
+        </div>
+        <i class="spark spark-one"></i><i class="spark spark-two"></i>
+      </div>
     </section>
+    <aside id="personal-rank" aria-label="Your standing" hidden></aside>
     <section class="board" id="standings" aria-labelledby="standings-title" tabindex="-1">
       <header class="board-heading">
         <div>
