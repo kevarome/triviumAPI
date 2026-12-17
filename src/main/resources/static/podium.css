@@ -1,0 +1,155 @@
+.hero { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: center; }
+.hero-copy { width: 100%; padding: clamp(22px, 3vw, 38px) 0 clamp(22px, 3vw, 38px) clamp(22px, 3vw, 38px); }
+#page-title { font-size: min(6.65vw, 5.35rem); }
+.intro { max-width: 42ch; }
+.hero-actions { display: flex; align-items: center; gap: clamp(12px, 2vw, 26px); flex-wrap: wrap; margin-top: 22px; }
+.hero-actions :is(.totals, .play-cta) { margin: 0; }
+.hero-actions .totals > div + div { margin-left: 16px; padding-left: 16px; }
+.arena { width: 54%; }
+.hero:has(.podium:not([hidden])) .trophy { display: none; }
+.spark-one { left: 13%; top: 15%; }
+.spark-two { right: 10%; top: 21%; }
+
+/* Gold in the center, with equal elevation and foil for tied players. */
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3%;
+  margin: 0;
+  padding: 50px 5% 52px;
+  z-index: 1;
+  container-type: inline-size;
+  list-style: none;
+}
+.podium-card {
+  --metal: #ffe79b;
+  --dark: #ac7426;
+  --glare: #fffae4;
+  --tint: #66513a;
+  --height: -7%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  flex: 0 0 min(30%, 174px);
+  min-width: 0;
+  padding: 3.4% 1.5% 4%;
+  gap: clamp(4px, 1cqi, 7px);
+  border: 1px solid var(--metal);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(133deg, transparent 0 5px, #fff1d412 5px 6px),
+    radial-gradient(ellipse at 10% 0%, var(--tint), #1d2439 87%);
+  box-shadow: inset 0 0 0 3px #15192f70, 1px 3px 0 var(--dark), 2px 6px 0 #161a2d, 0 16px 22px #12162d70;
+  color: var(--glare);
+  translate: 0 var(--height);
+  text-align: center;
+}
+.podium-card:nth-child(2) { order: -1; rotate: -4deg; }
+.podium-card:nth-child(3) { rotate: 4deg; }
+.podium-card[data-medal="2"] {
+  --metal: #cfdaff;
+  --dark: #747fa3;
+  --glare: #fff;
+  --tint: #505f83;
+  --height: 6%;
+}
+.podium-card[data-medal="3"] {
+  --metal: #ffc29f;
+  --dark: #a66347;
+  --glare: #fff1e8;
+  --tint: #794d44;
+  --height: 13%;
+}
+.podium-card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--metal);
+  border-radius: 7px;
+  opacity: .36;
+  pointer-events: none;
+}
+.medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50%;
+  aspect-ratio: 1;
+  margin: 5% 0 8%;
+  border: 3px double var(--dark);
+  border-radius: 50%;
+  outline: 1px solid var(--metal);
+  outline-offset: 3px;
+  background:
+    repeating-conic-gradient(from 40deg, #ffffff26 0 2deg, transparent 3deg 6deg),
+    linear-gradient(120deg, var(--dark), var(--glare) 30%, var(--metal) 46%, var(--glare) 61%, var(--dark));
+  box-shadow: 0 4px 0 var(--dark), 0 8px 14px #10152491;
+  font: 800 clamp(1.25rem, 6.8cqi, 2.5rem)/1 var(--display);
+  color: #252639;
+  text-shadow: 0 1px 0 var(--glare);
+}
+.medallion::before, .medallion::after {
+  content: "";
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  background: var(--metal);
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 60%, 50% 100%, 39% 60%, 0 50%, 39% 39%);
+}
+.medallion::before { right: 123%; }
+.medallion::after { left: 123%; }
+.podium-name, .podium-score, .personal-name {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.podium-name { width: 94%; font-weight: 750; font-size: clamp(.74rem, 3.3cqi, 1.23rem); }
+.podium-score { color: var(--metal); font: 800 clamp(1rem, 4.7cqi, 1.75rem)/1.05 var(--display); }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 100%; }
+  .hero-copy { padding: 24px 24px 0; }
+  #page-title { font-size: clamp(2.6rem, 12vw, 4.6rem); }
+  .intro { max-width: 54ch; }
+  .hero-actions { margin-top: 14px; }
+  .podium { width: min(100%, 540px); margin-inline: auto; padding: 36px 4% 46px; }
+  .arena { inset: auto 0 0; width: 100%; height: 55%; transform: none; }
+  .hero:has(#podium[hidden]) .hero-copy { padding-bottom: 24px; }
+  .hero:has(#podium[hidden]) .arena { display: none; }
+}
+@media (max-width: 530px) {
+  .hero-copy { padding: 18px 16px 0; }
+  .hero-actions { gap: 12px; }
+  .hero-actions .play-cta { padding: 10px 12px; gap: 10px; font-size: .86rem; }
+  .hero-actions .totals > div + div { margin-left: 9px; padding-left: 9px; }
+  .hero-actions dt { letter-spacing: .03em; }
+  .hero-actions dd { font-size: 1.55rem; }
+  .podium { padding: 26px 3% 34px; }
+  .podium-card { border-radius: 8px; }
+  .podium-card::before { inset: 3px; border-radius: 5px; }
+  .medallion { outline-offset: 1px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .podium-card {
+    animation: raise-medal 480ms cubic-bezier(.17,.78,.23,1.1) backwards;
+  }
+  .podium-card:first-child { animation-delay: 125ms; }
+  .podium-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(114deg, transparent 33%, #fff9ea45 48%, transparent 62%);
+    animation: polish-cup 780ms 400ms ease-in-out both;
+    pointer-events: none;
+  }
+}
+@keyframes raise-medal {
+  from { opacity: 0; transform: translateY(22px) scale(.9); }
+}
