@@ -90,39 +90,125 @@ function answerOption(choice, position, multiple, selection) {
   const input = document.createElement("input");
   input.type = multiple ? "checkbox" : "radio";
   input.name = "answer";
+  setAnswerShortcut(input, position);
   input.value = choice.id;
   input.checked = multiple ? Boolean(selection?.includes(choice.id)) : selection === choice.id;
   const letter = textSpan("answer-key", String.fromCharCode(65 + position));
   const check = textSpan("answer-check", "");
   letter.setAttribute("aria-hidden", "true");
   check.setAttribute("aria-hidden", "true");
-  label.append(input, letter, textSpan("answer-text", choice.text), check);
+  const text = textSpan("answer-text", "");
+  renderQuestionContent(text, choice.text);
+  label.append(input, letter, text, check);
   return label;
 }
 
-function showQuestion(moveFocus = true) {
+function showFlag() {
+  guess.hidden = !["practice", "exam", "review"].includes(mode);
+  guess.setAttribute("aria-pressed", String(!!round.guesses?.includes(round.questions[round.index].id)));
+  guess.disabled = Boolean(round.sent);
+  const marked = !!round.marked?.includes(round.index);
+  flag.setAttribute("aria-pressed", String(marked));
+  flag.firstElementChild.textContent = marked ? "Marked" : "Mark";
+}
+
+guess.addEventListener("click", () => {
+  if (!round || round.result || round.sent || exiting) return;
+  const guesses = new Set(round.guesses);
+  const id = round.questions[round.index].id;
+  if (!guesses.delete(id)) guesses.add(id);
+  round.guesses = [...guesses];
+  showFlag();
+  saveRound(round);
+  checkpointExam(round);
+});
+
+flag.addEventListener("click", () => {
+  if (!round || round.result || round.sent || exiting) return;
+  const marked = new Set(round.marked);
+  if (!marked.delete(round.index)) marked.add(round.index);
+  round.marked = [...marked];
+  cue("flag");
+  showFlag();
+  saveRound(round);
+  renderExam(round);
+});
+
+function showQuestion(moveFocus = true, { card, dealtIndex } = {}) {
+  clearQuestionCopyStatus();
   const question = round.questions[round.index];
   const position = round.index + 1;
   const total = round.questions.length;
-  byId("question-text").textContent = question.text;
-  const progress = `Question ${position} of ${total}`;
-  byId("question-position").textContent = round.dailyDate ? `Daily · ${progress}` : progress;
+  showFlag();
+  showCategory(byId("question-screen"), byId("question-category"), question.category,
+    question.categoryLabel || (round.dailyDate ? "Daily Challenge" : "Mixed"));
+  renderQuestionContent(byId("question-text"), question.text);
+  const modeLabel = round.dailyDate ? "Daily · " : round.retry ? "Retry · "
+    : specialModes[mode] ? specialModes[mode] + " · " : "";
+  byId("question-position").replaceChildren(modeLabel,
+    textSpan("position-word", "Question "), `${position} of ${total}`);
   byId("selection-hint").hidden = !question.multiple;
   if (question.multiple) choices.setAttribute("aria-describedby", "selection-hint");
   else choices.removeAttribute("aria-describedby");
   const selection = round.answers[round.index];
   choices.replaceChildren(...question.choices.map((choice, index) =>
     answerOption(choice, index, question.multiple, selection)));
-  choices.disabled = Boolean(round.sent);
-  nextButton.disabled = round.answers[round.index] === null;
-  nextLabel.textContent = position === total ? "Finish quiz" : "Next question";
+  prepareQuestionLayout(question);
+  attachQuestionTools(byId("question-tools"), question.id);
   byId("quiz-error").textContent = "";
+  renderAnswerState();
+  renderSelectionCount();
+  renderDailyProgress(round);
+  showScreen("question-screen", moveFocus);
+  renderQuizProgress(round);
+  renderExam(round);
+  if (card || dealtIndex !== undefined) cue("deal");
+  if (card) animateCardDeal(card, questionFrame);
+  else if (dealtIndex !== undefined) {
+    byId("question-screen").scrollIntoView({ block: "start", behavior: "instant" });
+    const segment = byId("progress-segments").children[dealtIndex];
+    animateNextQuestion(questionFrame, segment ?? byId("progress"));
+  }
+}
+
+function renderSelectionCount() {
+  const indicator = byId("selection-count");
+  const selection = round.answers[round.index];
+  indicator.hidden = !round.questions[round.index].multiple;
+  indicator.textContent = indicator.hidden ? "" : `${selection?.length ?? 0} selected`;
+}
+
+function renderAnswerState(reveal = false) {
+  const last = round.index + 1 === round.questions.length;
+  const feedback = round.feedback;
+  const feedbackStatus = byId("answer-feedback");
+  const explanation = byId("retry-explanation");
+  explanation.hidden = !feedback?.explanation;
+  explanation.textContent = feedback?.explanation ?? "";
+  feedbackStatus.textContent = feedback ? (feedback.correct ? "Correct!" : "Incorrect. Correct answers are highlighted.") : "";
+  if (feedback) {
+    for (const label of choices.querySelectorAll(".answer")) {
+      const input = label.querySelector("input");
+      const correct = feedback.correctIds.includes(Number(input.value));
+      if (correct || input.checked) {
+        label.dataset.feedback = correct ? "correct" : "incorrect";
+        if (correct && reveal) label.setAttribute("data-reveal-correct", "");
+        label.querySelector(".answer-text").append(
+          textSpan("answer-feedback-tag", correct ? "Correct answer" : "Incorrect selection"));
+      }
+    }
+  }
+  choices.disabled = Boolean(round.sent || feedback);
+  renderClearAnswer(round);
+  nextButton.disabled = round.answers[round.index] === null;
+  nextLabel.textContent = (round.retry || mode === "bookmarks" || mode === "review") && !feedback ? "Check answer"
+    : last ? (feedback ? "See results" : "Finish quiz")
+    : feedback ? "Continue" : "Next question";
   if (round.sent) {
+    nextButton.disabled = false;
     nextLabel.textContent = "Check result";
     byId("quiz-error").textContent = "Your answers are saved in this tab. Check the result to finish.";
   }
-  showScreen("question-screen", moveFocus);
-  renderQuizProgress(round);
 }
 
 function showReview(result) {
@@ -317,14 +403,20 @@ async function submitAnswers() {
 }
 
 choices.addEventListener("change", event => {
-  if (!round || round.sent || event.target.name !== "answer") return;
+  if (!round || round.sent || round.feedback || checking || exiting || event.target.name !== "answer") return;
   const selected = Array.from(choices.querySelectorAll("input:checked"), input => Number(input.value));
   const multiple = round.questions[round.index].multiple;
+  const previous = round.answers[round.index];
   round.answers[round.index] = selected.length ? (multiple ? selected : selected[0]) : null;
   saveRound(round);
   renderQuizProgress(round);
+  renderSelectionCount();
   nextButton.disabled = selected.length === 0;
-  if (event.target.checked) playSelection(event.target.closest("label"));
+  renderClearAnswer(round);
+  cue("select");
+  renderExam(round);
+  checkpointExam(round);
+  if (event.target.checked) playSelection(event.target.closest("label"), previous);
 });
 
 nextButton.addEventListener("click", () => {
