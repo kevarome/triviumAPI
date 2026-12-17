@@ -1,11 +1,11 @@
 import "./card-tilt.js";
 import { renderAnswerReview, resetAnswerReview } from "./answer-review.js";
 import { applyMode, copyDailyResult, formatReset, getDailyChallenge, modeFromLocation, placementUrl,
-  refreshDailyInfo, renderResultMode, resultUrl } from "./daily-round.js";
+  refreshDailyInfo, renderResultMode, resultUrl } from "./daily-round.js?v=glint";
 import { playEntrance, playSelection } from "./motion.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js";
 import { renderQuizProgress } from "./quiz-progress.js";
-import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js";
+import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
 import { resetRankReveal, showRankReveal } from "./rank-reveal.js";
 
 const byId = id => document.getElementById(id);
