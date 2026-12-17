@@ -64,6 +64,30 @@
 .deck-stack[data-shuffled] .art-card.front { animation: none; }
 .deck-card-outgoing { pointer-events: none; }
 
+/* Subtract the interior to leave a narrow silver highlight above the foil. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  :root[data-motion="full"] .deck-stack > .front::before,
+  :root[data-motion="full"] .category-hand-face::after {
+    content: none;
+    @supports (mask-composite: exclude) { content: ""; }
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 2px;
+    pointer-events: none;
+    background: conic-gradient(from var(--edge-light, 0rad), #fff 0deg, #fff9 10deg, transparent 40deg,
+      transparent 320deg, #fff9 350deg, #fff);
+    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  :root[data-motion="full"] .deck-art[data-tracking] .front:not(.deck-riffle-peer, .deck-card-outgoing)::before,
+  :root[data-motion="full"] .category-hand:not([data-folding]) .category-hand-card:hover .category-hand-face::after {
+    opacity: 1;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .deck-stack {
     transform: translate(-50%, -48%) perspective(700px) rotateX(var(--turn-x, 0deg)) rotateY(var(--turn-y, 0deg));
