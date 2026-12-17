@@ -1,0 +1,81 @@
+:where(:root[data-motion="full"]) {
+  /* Retain only the outgoing artwork while the real mode changes immediately. */
+  [data-shifting-sky] [data-sky-origin][hidden] { display: block !important; }
+  [data-shifting-sky] [data-sky-origin] {
+    transform: translate(var(--start-x, 0), var(--start-y, 0));
+  }
+  [data-shifting-sky="pending"] .category-constellation > * { animation: none; }
+  [data-shifting-sky="daily"] [data-sky-origin] {
+    animation: reset-symbol-position 150ms 320ms forwards;
+  }
+  [data-shifting-sky] .daily-sky .constellation-star {
+    animation-delay: -230ms;
+  }
+  [data-shifting-sky] .daily-sky .constellation-line {
+    display: block;
+    background: #fff3af;
+    box-shadow: 0 0 5px #ffe398;
+  }
+
+  /* The category preview can stay selected even in Daily mode. In that case
+     it reappears once the moving stars have settled into the new pattern. */
+  [data-shifting-sky="daily"] .category-constellation[hidden] { --preview-opacity: 0; }
+  [data-shifting-sky="daily"] .category-constellation .constellation-line {
+    animation: draw-constellation-line 180ms -180ms both, retract-sky-lines 1020ms ease both;
+  }
+  [data-shifting-sky="daily"] .category-constellation .constellation-star {
+    animation: reveal-constellation-star 230ms -230ms both, release-sky-stars 1020ms ease both;
+  }
+  [data-shifting-sky="daily"] [data-departed] { --initial-opacity: 0; }
+  [data-shifting-sky="daily"] .daily-sky .constellation-line {
+    animation: connect-daily-stars 290ms calc(680ms + var(--draw-delay) * .7) ease-out both;
+  }
+  [data-shifting-sky="practice"] .daily-sky .constellation-line {
+    animation: connect-daily-stars 170ms ease-in reverse both;
+  }
+  [data-shifting-sky="practice"] [data-departed] { visibility: hidden; }
+  [data-shifting-sky="practice"] .category-constellation .constellation-star {
+    animation-delay: calc(635ms + var(--draw-delay) * .35);
+  }
+  [data-shifting-sky="practice"] .category-constellation .constellation-line {
+    animation-delay: calc(710ms + var(--draw-delay) * .35);
+  }
+
+  :where([data-shifting-sky="daily"], [data-shifting-sky="practice"]) .deck-stack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: var(--deck-front-position);
+    border-radius: 8% / 6%;
+    background: linear-gradient(115deg, transparent 30%, #ffd77866 43%, #fff9ebc9 49%, #ffcb5361 54%, transparent 68%)
+      100% 0 / 340% 100%;
+    pointer-events: none;
+    animation: sky-gold-wash 410ms 600ms ease-in-out both;
+  }
+  [data-shifting-sky="practice"] .deck-stack::after {
+    animation-delay: 0ms;
+    animation-direction: reverse;
+  }
+}
+
+@keyframes reset-symbol-position {
+  to { transform: none; }
+}
+@keyframes retract-sky-lines {
+  0% { scale: 1 1; opacity: .56; }
+  15%, 80% { scale: 0 1; opacity: 0; }
+  100% { scale: 1 1; opacity: var(--preview-opacity, .56); }
+}
+@keyframes release-sky-stars {
+  0% { opacity: var(--initial-opacity, 1); }
+  24%, 78% { opacity: 0; }
+  100% { opacity: var(--preview-opacity, 1); }
+}
+@keyframes connect-daily-stars {
+  0% { scale: 0 1; opacity: 0; }
+  50%, 68% { scale: 1 1; opacity: .85; }
+  100% { scale: 1 1; opacity: 0; }
+}
+@keyframes sky-gold-wash {
+  to { background-position: 0 0; }
+}
