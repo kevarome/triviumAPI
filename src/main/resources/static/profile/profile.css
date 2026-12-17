@@ -182,6 +182,105 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
 .round > :nth-child(n+4) { text-align: right; }
 .round strong:last-child { color: var(--lime); }
 
+/* The map shares the category deck's stars and strokes. Each earned portion
+   remains bright when the player selects a different constellation. */
+.sky {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 98% 12%, #5764ad77, transparent 51%),
+    radial-gradient(ellipse at 8% 92%, #35457f98, transparent 54%),
+    #1b233d;
+  border-color: #46506b;
+}
+.sky::before, .sky::after {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  pointer-events: none;
+}
+.sky::before {
+  inset: 0;
+  background:
+    radial-gradient(circle, #f0f2ff75 .8px, transparent 1.2px) 0 0/89px 71px,
+    radial-gradient(circle, #c9d7ff5c .9px, transparent 1.6px) 30px 10px/151px 103px,
+    radial-gradient(circle, #d9e7ff18 .9px, transparent 1.3px) 0 0/17px 17px;
+}
+.sky::after {
+  inset: 24% -28%;
+  border: 1px solid #b0c9ff2a;
+  box-shadow: 0 0 0 14px #9ab4ff09, 0 0 0 88px #9ab4ff06;
+  border-radius: 50%;
+  rotate: -27deg;
+}
+#map {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+#map button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  grid-column: span 2;
+  padding: 12px 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  color: #eff3ff;
+  text-wrap: balance;
+  font-size: .85rem;
+}
+#map button:nth-child(5n + 4) { grid-column: 2 / span 2; }
+#map button:hover { background: #edf4ff0e; }
+#map button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--category-accent) 9%, #161d32b0);
+  border-color: color-mix(in srgb, var(--category-accent) 65%, transparent);
+}
+.symbol, .foil-preview span { display: block; position: relative; width: clamp(40px, 5vw, 58px); aspect-ratio: 1; }
+.symbol { margin-bottom: 5px; color: #b8c8e98c; }
+.symbol .constellation-star { width: 3px; box-shadow: none; }
+.symbol .lit { color: var(--category-accent); }
+.symbol .constellation-star.lit { width: 4px; box-shadow: 0 0 7px currentColor; }
+.symbol .constellation-line.lit { opacity: .85; }
+#map small, #map [aria-pressed="true"] strong { color: var(--category-accent); }
+#map small { font: .74rem/1.7 var(--mono); }
+.sky .note { margin-top: 18px; color: #c8d0e6; }
+.details { align-self: start; }
+.details h2 { font: 800 clamp(2rem, 3vw, 2.8rem)/1 var(--display); letter-spacing: -.01em; margin-block: 7px; }
+.details .eyebrow, .details[data-unlocked] #reward { color: var(--category-accent); }
+.foil-preview {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 7vw, 91px);
+  flex: none;
+  aspect-ratio: .72;
+  background: var(--atlas-foil);
+  color: #142039;
+  border: 1px solid #fff6bd;
+  border-radius: 9px;
+  rotate: 8deg;
+  box-shadow: inset 0 0 0 4px #fffffff0, inset 0 0 0 5px #172036ad, 3px 5px 0 #0c1021;
+}
+.foil-preview span { width: 68%; }
+.foil-preview .constellation-star { box-shadow: none; width: 3px; }
+.details:not([data-unlocked]) .foil-preview { filter: grayscale(.95); opacity: .67; }
+#milestones { padding: 0; margin: 26px 0 14px; list-style: none; }
+#milestones li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-block: 13px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+#milestones li[data-earned] { color: var(--ink); }
+#milestones span { font-size: 1.35rem; line-height: 1; }
+#milestones [data-earned] span { color: var(--category-accent); text-shadow: 0 0 12px var(--category-accent); }
+.details .play-cta { width: 100%; }
+
 @media (prefers-reduced-motion: no-preference) {
   #stats-panel, #atlas-panel { animation: rise 290ms ease-out; }
   .play-cta, #map button, .symbol, .views a { transition: translate 190ms ease, color 190ms ease, background-color 190ms ease; }
@@ -192,8 +291,10 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
 }
 @media (max-width: 820px) {
   .stats-grid, .atlas-layout { grid-template-columns: minmax(0, 1fr); }
+  .details { scroll-margin-bottom: 12px; }
   .masthead { margin-bottom: 16px; }
   .metrics { row-gap: 17px; }
+  #map { row-gap: 0; }
   .round { font-size: .8rem; }
 }
 @media (max-width: 680px) {
@@ -213,6 +314,8 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
   .views { width: 100%; }
   .views a { flex: 1; padding-inline: 2px; }
   .category-row, #map button { font-size: .78rem; }
+  #map strong { line-height: 1.15; }
+  #map button { padding: 10px 0 6px; }
   #plot button { width: 14px; }
   .metrics > div + div { padding-left: 9px; }
   .metrics > div:nth-child(4) { padding-left: 0; }
