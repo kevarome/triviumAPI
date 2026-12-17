@@ -107,3 +107,63 @@
   from { background-position-x: 100%; }
   to { background-position-x: 0%; }
 }
+
+.award-flourish {
+  position: absolute;
+  width: 224%;
+  height: 100%;
+  top: 0;
+  left: -62%;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #ffe498;
+}
+.award-flourish.recovery { color: #92f8ce; stroke-width: 8; }
+.rank-ticket:is([data-movement="debut"], [data-movement="up"]) .rank-delta::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: currentColor;
+  clip-path: polygon(0 38%, 50% 0, 100% 38%, 100% 65%, 50% 27%, 0 65%,
+    0 74%, 50% 38%, 100% 74%, 100% 100%, 50% 65%, 0 100%);
+}
+
+/* Print the award after the foil beam clears the emblem. A rank lift
+   follows the rolling digits, even if the placement arrives a little late. */
+@media (forced-colors: none) {
+  [data-award-motion] .award-flourish path {
+    stroke-dasharray: 1;
+    animation: ink-medal 460ms var(--ink-delay) ease-out backwards;
+  }
+  [data-award-motion] .recovery path {
+    animation-duration: 280ms;
+    animation-timing-function: ease-in-out;
+  }
+  [data-award-motion] .rank-ticket:is([data-movement="debut"], [data-movement="up"]) .rank-delta::before {
+    animation: climb-rank 660ms 1040ms cubic-bezier(.15,.77,.28,1) backwards;
+  }
+  [data-award-motion] .rank-ticket:is([data-movement="debut"], [data-movement="up"]):has(#rank-display:not([hidden])) {
+    animation: illuminate-rank 920ms 990ms ease-out;
+  }
+}
+@keyframes ink-medal {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  45% { filter: drop-shadow(0 0 4px currentColor); opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes climb-rank {
+  from { translate: 0 9px; opacity: 0; }
+  50% { translate: 0 -4px; }
+  78% { translate: 0 1px; }
+  to { translate: none; }
+}
+@keyframes illuminate-rank {
+  25% { box-shadow: inset 0 0 24px #d7f85a21; border-color: var(--rank-accent); }
+}

@@ -15,7 +15,11 @@ export function recordPerformance(round) {
     const last = JSON.parse(localStorage.getItem(key));
     if (round.dailyDate && last?.date >= round.dailyDate) return;
     if (Number.isInteger(last?.score)) round.previousScore = last.score;
-    localStorage.setItem(key, JSON.stringify({ score, date: round.dailyDate }));
+    // Older records contain only the last score. A first result sets the
+    // benchmark and a tie preserves it without awarding another record.
+    const best = Number.isInteger(last?.best) ? last.best : round.previousScore;
+    round.personalBest = best !== null && score > best;
+    localStorage.setItem(key, JSON.stringify({ score, best: Math.max(score, best ?? 0), date: round.dailyDate }));
   } catch {
     // Optional. Playing and scoring still work with local storage disabled.
   }

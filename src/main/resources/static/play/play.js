@@ -256,7 +256,8 @@ async function showResult(moveFocus = true) {
   if (fromQuestion) cue(score === total ? "perfect" : "finish");
   byId("result-score").textContent = score;
   byId("result-total").textContent = total;
-  byId("results-message").textContent = finished.retry ? `You cleared ${score} of ${total} missed questions.`
+  byId("results-message").textContent = finished.retry
+    ? `You cleared ${score} of ${total} missed ${total === 1 ? "question" : "questions"}.`
     : `${finished.username}, you earned ${score} ${score === 1 ? "point" : "points"} this round.`;
   resetRankReveal();
   renderResultMode(finished);
@@ -276,7 +277,7 @@ async function showResult(moveFocus = true) {
     }
   }
   renderChallenge(finished);
-  prepareScorecard(score === total && total >= 5, fromQuestion);
+  prepareScorecard(finished, fromQuestion);
   resetAnswerReview();
   showReview(finished.result);
   nextDailyAvailable = false;
@@ -288,7 +289,7 @@ async function showResult(moveFocus = true) {
   showCollectionSlot(finished, fromQuestion);
   if (fromQuestion) revealResultStrip(byId("result-strip-items"));
   if (finished.dailyDate) checkDailyDate(finished);
-  if (mode === "daily" || mode === "practice") showRoundRank(finished, moveFocus);
+  if (mode === "daily" || mode === "practice") showRoundRank(finished, fromQuestion);
 }
 
 async function showRoundRank(finished, animate) {
