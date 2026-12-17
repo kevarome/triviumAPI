@@ -34,9 +34,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 class QuizService {
+    private static final Pattern OS_SOURCE_TAG = Pattern.compile(
+            " \\[\\d{6} (?:Quiz [123]|Midterm|Final) [QA]\\d+\\]$");
     private final QuestionRepository questions;
     private final QuizSessionRepository sessions;
     private final Clock clock;
@@ -50,28 +53,46 @@ class QuizService {
     @Transactional(readOnly = true)
     List<QuizCategory> categories() {
         var counts = new EnumMap<QuestionCategory, Long>(QuestionCategory.class);
-        for (var count : questions.countActiveByCategory()) {
+        var sources = new EnumMap<QuestionCategory, Map<Integer, Long>>(QuestionCategory.class);
+        for (var count : questions.countActiveByCategoryAndSource()) {
             var category = count.getCategory() == null ? QuestionCategory.GENERAL_KNOWLEDGE : count.getCategory();
             counts.merge(category, count.getQuestionCount(), Long::sum);
+            if (count.getSourceNumber() != null) {
+                sources.computeIfAbsent(category, ignored -> new HashMap<>())
+                        .merge(count.getSourceNumber(), count.getQuestionCount(), Long::sum);
+            }
         }
         return Arrays.stream(QuestionCategory.values())
-                .map(category -> new QuizCategory(category, category.getLabel(), counts.getOrDefault(category, 0L)))
+                .map(category -> new QuizCategory(category, category.getLabel(), counts.getOrDefault(category, 0L),
+                        sources.getOrDefault(category, Map.of())))
                 .toList();
     }
 
     @Transactional
-    StartedQuiz start(User player, int count, QuestionCategory category, boolean all) {
+    StartedQuiz start(User player, int count, QuestionCategory category, boolean all, List<Integer> sourceQuizzes,
+                      List<QuestionCategory> categories) {
         Pageable limit = all ? Pageable.unpaged() : PageRequest.of(0, count);
-        List<Question> selected = questions.findRandomActive(category, limit);
+        List<Question> selected;
+        if (categories != null) {
+            selected = questions.findRandomActiveInCategories(categories, limit);
+        } else if (!sourceQuizzes.isEmpty()) {
+            selected = questions.findRandomActiveSourceQuizzes(category, sourceQuizzes);
+        } else {
+            selected = questions.findRandomActive(category, limit);
+        }
         if (selected.isEmpty()) {
-            String message = category == null
+            String message = categories != null ? "No questions are available in the selected categories."
+                    : !sourceQuizzes.isEmpty() ? "No questions are available in the selected " + category.getLabel() + " sources."
+                    : category == null
                     ? "The question bank is empty."
                     : "No questions are available in " + category.getLabel() + ". Choose another category or Mixed.";
             throw new ResponseStatusException(HttpStatus.CONFLICT, message);
         }
 
         String token = UUID.randomUUID().toString();
-        sessions.save(new QuizSession(player, token, selected));
+        var session = new QuizSession(player, token, selected);
+        session.setStartedAt(clock.instant());
+        sessions.save(session);
         return new StartedQuiz(token, selected.stream().map(question -> toQuizQuestion(question, true)).toList());
     }
 
@@ -154,7 +175,7 @@ class QuizService {
         return new QuizResult(session.getScore(), total, visibleReview, date, revealAt);
     }
 
-    private static AnswerReview reviewAnswer(Question question, List<Long> selections) {
+    static AnswerReview reviewAnswer(Question question, List<Long> selections) {
         List<Choice> choices = question.getChoices();
         var selectedIds = new HashSet<>(selections);
         List<Choice> selected = choices.stream().filter(choice -> selectedIds.contains(choice.getId())).toList();
@@ -166,7 +187,7 @@ class QuizService {
             throw new IllegalStateException("A quiz question has no correct choice.");
         }
         if (correct.size() > 1) {
-            return new AnswerReview(question.getId(), question.getText(), null, null, null, null,
+            return new AnswerReview(question.getId(), quizText(question), null, null, null, null,
                     selected.equals(correct), question.getExplanation(),
                     selected.stream().map(QuizService::toQuizChoice).toList(),
                     correct.stream().map(QuizService::toQuizChoice).toList());
@@ -176,7 +197,7 @@ class QuizService {
         }
         Choice selectedChoice = selected.getFirst();
         Choice correctChoice = correct.getFirst();
-        return new AnswerReview(question.getId(), question.getText(), selectedChoice.getId(), selectedChoice.getText(),
+        return new AnswerReview(question.getId(), quizText(question), selectedChoice.getId(), selectedChoice.getText(),
                 correctChoice.getId(), correctChoice.getText(), selectedChoice.isCorrect(), question.getExplanation(),
                 null, null);
     }
@@ -185,7 +206,7 @@ class QuizService {
         return new QuizChoice(choice.getId(), choice.getText());
     }
 
-    private static QuizQuestion toQuizQuestion(Question question, boolean shuffleChoices) {
+    static QuizQuestion toQuizQuestion(Question question, boolean shuffleChoices) {
         List<QuizChoice> choices = new ArrayList<>();
         for (Choice choice : question.getChoices()) {
             choices.add(toQuizChoice(choice));
@@ -193,7 +214,13 @@ class QuizService {
         if (shuffleChoices) {
             Collections.shuffle(choices);
         }
-        return new QuizQuestion(question.getId(), question.getText(), choices, question.isMultiple());
+        return new QuizQuestion(question.getId(), quizText(question), choices, question.isMultiple(),
+                question.getCategory(), question.getCategory().getLabel());
+    }
+
+    static String quizText(Question question) {
+        String text = question.getText();
+        return question.getCategory() == QuestionCategory.OS ? OS_SOURCE_TAG.matcher(text).replaceFirst("") : text;
     }
 
     private static ResponseStatusException oneAnswerPerQuestion() {

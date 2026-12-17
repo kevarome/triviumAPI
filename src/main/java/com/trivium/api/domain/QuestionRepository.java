@@ -32,12 +32,31 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findRandomActive(@Param("category") QuestionCategory category, Pageable pageable);
 
     @Query("""
-            select question.category as category, count(question) as questionCount
+            select question
+            from Question question
+            where question.supersededBy is null and question.archived = false and question.dailyOnly = false
+                and coalesce(question.category, com.trivium.api.domain.QuestionCategory.GENERAL_KNOWLEDGE) in :categories
+            order by function('random')
+            """)
+    List<Question> findRandomActiveInCategories(@Param("categories") List<QuestionCategory> categories, Pageable pageable);
+
+    @Query("""
+            select question
+            from Question question
+            where question.supersededBy is null and question.archived = false and question.dailyOnly = false
+                and question.category = :category and question.sourceQuizNumber in :quizNumbers
+            order by function('random')
+            """)
+    List<Question> findRandomActiveSourceQuizzes(@Param("category") QuestionCategory category,
+                                                @Param("quizNumbers") List<Integer> quizNumbers);
+
+    @Query("""
+            select question.category as category, question.sourceQuizNumber as sourceNumber, count(question) as questionCount
             from Question question
             where question.archived = false and question.supersededBy is null and question.dailyOnly = false
-            group by question.category
+            group by question.category, question.sourceQuizNumber
             """)
-    List<CategoryCount> countActiveByCategory();
+    List<CategorySourceCount> countActiveByCategoryAndSource();
 
     @Query("""
             select question
@@ -52,8 +71,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("select question from Question question where question.id = :id and question.dailyOnly = false")
     Optional<Question> findForRevision(@Param("id") long id);
 
-    interface CategoryCount {
+    interface CategorySourceCount {
         QuestionCategory getCategory();
+
+        Integer getSourceNumber();
 
         long getQuestionCount();
     }

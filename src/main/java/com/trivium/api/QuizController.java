@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -26,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/quiz")
@@ -42,7 +44,7 @@ class QuizController {
     }
 
     @GetMapping("/categories")
-    @Operation(summary = "List quiz categories and their active question counts")
+    @Operation(summary = "List quiz categories and their active question counts, including counts by source")
     List<QuizCategory> categories() {
         return quizzes.categories();
     }
@@ -50,7 +52,11 @@ class QuizController {
     @PostMapping("/start")
     @Operation(summary = "Start a quiz in random order",
             description = "Send count for a limited round or all: true for every active question. "
-                    + "An optional category limits either round to that category.")
+                    + "An optional category limits either round to that category. "
+                    + "For Mixed, categories can limit the pool to several categories. "
+                    + "With all: true, isaQuizzes selects ISA quizzes 1 to 13 and osExams selects "
+                    + "OS Quiz 1–3 (1–3), Midterm (4), and Final (5). "
+                    + "osLectures selects lectures 1 to 11 in OS_LECTURES.")
     @SecurityRequirement(name = "playerKey")
     StartedQuiz start(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
@@ -61,7 +67,25 @@ class QuizController {
         }
         int count = request == null || request.count() == null ? DEFAULT_QUESTION_COUNT : request.count();
         QuestionCategory category = request == null ? null : request.category();
-        return quizzes.start(auth.requirePlayer(apiKey), count, category, all);
+        var isaQuizzes = request == null || request.isaQuizzes() == null ? List.<Integer>of() : request.isaQuizzes();
+        if (!isaQuizzes.isEmpty() && (!all || category != QuestionCategory.ISA)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select source quizzes with ISA and All questions.");
+        }
+        var osExams = request == null || request.osExams() == null ? List.<Integer>of() : request.osExams();
+        if (!osExams.isEmpty() && (!all || category != QuestionCategory.OS)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select source exams with OS and All questions.");
+        }
+        var osLectures = request == null || request.osLectures() == null ? List.<Integer>of() : request.osLectures();
+        if (!osLectures.isEmpty() && (!all || category != QuestionCategory.OS_LECTURES)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Select lectures with OS Lectures and All questions.");
+        }
+        var categories = request == null ? null : request.categories();
+        if (categories != null && category != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose either a category or Mixed categories.");
+        }
+        var sourceQuizzes = !isaQuizzes.isEmpty() ? isaQuizzes : !osExams.isEmpty() ? osExams : osLectures;
+        return quizzes.start(auth.requirePlayer(apiKey), count, category, all, sourceQuizzes, categories);
     }
 
     @PostMapping("/submit")
@@ -85,10 +109,15 @@ class QuizController {
                 .body(quizzes.result(auth.requirePlayer(apiKey), token));
     }
 
-    record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count, QuestionCategory category, Boolean all) {
+    record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count, QuestionCategory category, Boolean all,
+                        @Size(max = 13) List<@NotNull @Min(1) @Max(13) Integer> isaQuizzes,
+                        @Size(max = 5) List<@NotNull @Min(1) @Max(5) Integer> osExams,
+                        @Size(max = 11) List<@NotNull @Min(1) @Max(11) Integer> osLectures,
+                        @Size(min = 1) List<@NotNull QuestionCategory> categories) {
     }
 
-    record QuizCategory(QuestionCategory id, String label, long questionCount) {
+    record QuizCategory(QuestionCategory id, String label, long questionCount,
+                        @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<Integer, Long> sourceCounts) {
     }
 
     record SubmitRequest(@NotBlank @Size(max = 36) String sessionToken,
@@ -102,7 +131,8 @@ class QuizController {
     record StartedQuiz(String sessionToken, List<QuizQuestion> questions) {
     }
 
-    record QuizQuestion(long id, String text, List<QuizChoice> choices, boolean multiple) {
+    record QuizQuestion(long id, String text, List<QuizChoice> choices, boolean multiple,
+                        QuestionCategory category, String categoryLabel) {
     }
 
     record QuizChoice(long id, String text) {
