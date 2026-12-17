@@ -7,14 +7,32 @@
   <title>Play trivia · TriviumAPI</title>
   <link rel="preload" href="/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="./quiz.css">
-  <link rel="stylesheet" href="./quiz-stage.css">
-  <link rel="stylesheet" href="./answer-review.css">
+  <link rel="stylesheet" href="./quiz.css?v=copy-proof">
+  <link rel="stylesheet" href="./quiz-stage.css?v=daily-sky">
+  <link rel="stylesheet" href="./deck-depth.css">
+  <link rel="stylesheet" href="./deck-riffle.css">
+  <link rel="stylesheet" href="./category-sky.css">
+  <link rel="stylesheet" href="./category-hand.css?v=deck-size">
+  <link rel="stylesheet" href="./answer-review.css?v=trace">
   <link rel="stylesheet" href="./daily-round.css">
-  <link rel="stylesheet" href="./rank-reveal.css">
+  <link rel="stylesheet" href="./daily-sky.css?v=glint">
+  <link rel="stylesheet" href="./sky-transition.css">
+  <link rel="stylesheet" href="./rank-reveal.css?v=digits">
   <link rel="stylesheet" href="./quiz-progress.css">
-  <link rel="stylesheet" href="./motion.css">
-  <script type="module" src="./play.js"></script>
+  <link rel="stylesheet" href="./motion.css?v=redeal">
+  <link rel="stylesheet" href="./answer-motion.css">
+  <link rel="stylesheet" href="./perfect-round.css">
+  <link rel="stylesheet" href="./control-panel.css">
+  <link rel="stylesheet" href="./performance.css">
+  <link rel="stylesheet" href="./category-theme.css">
+  <link rel="stylesheet" href="./focused-question.css">
+  <link rel="stylesheet" href="./study.css">
+  <link rel="stylesheet" href="./exam.css">
+  <link rel="stylesheet" href="./challenge.css">
+  <link rel="stylesheet" href="/profile/atlas-cards.css">
+  <link rel="stylesheet" href="./play-controls.css">
+  <link rel="stylesheet" href="./motion-preference.css">
+  <script type="module" src="./play.js?v=controls"></script>
 </head>
 <body>
   <a class="skip-link" href="#game">Skip to quiz</a>
@@ -27,6 +45,30 @@
         <a href="/play/index.html" aria-current="page">Play</a>
         <a href="/">Leaderboard</a>
         <a href="/swagger-ui/index.html">API docs <span aria-hidden="true">↗</span></a>
+        <button id="play-preferences" type="button" aria-label="Play settings and shortcuts" title="Play settings and shortcuts (?)"
+                aria-haspopup="dialog" aria-controls="preferences-dialog">
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+        <div id="returning-player" hidden>
+          <details id="key-settings">
+            <summary><span id="player-initial" aria-hidden="true"></span><bdi id="returning-name"></bdi></summary>
+            <div class="profile-menu">
+              <span class="field-caption">Playing as</span>
+              <bdi id="profile-name"></bdi>
+              <a href="/profile/">My statistics ↗</a>
+              <a href="/profile/#atlas">Star Atlas ↗</a>
+              <p>Copy your key before switching players.</p>
+              <div class="profile-actions">
+                <button id="copy-key" class="text-button" type="button">Copy key</button>
+                <button id="switch-player" class="text-button" type="button">Switch player</button>
+              </div>
+              <input id="saved-key-output" aria-label="Your player key" readonly hidden>
+            </div>
+          </details>
+        </div>
       </div>
     </nav>
   </header>
@@ -36,9 +78,29 @@
     <section id="welcome-screen" class="game-panel welcome-layout" aria-labelledby="welcome-title">
       <div class="welcome-copy">
         <p class="eyebrow">Single-player quiz</p>
-        <h1 id="welcome-title" class="screen-heading display-title" tabindex="-1">Play trivia<span>.</span></h1>
-        <p class="game-intro">Pick your answers and see how you rank. Every correct answer earns a point.</p>
+        <div class="welcome-heading" data-draw-title>
+          <h1 id="welcome-title" class="screen-heading display-title" tabindex="-1">Play trivia<span>.</span></h1>
+          <div class="display-title welcome-title-trace" aria-hidden="true">
+            <span class="welcome-trace-word">PLAY<svg viewBox="0 -835 1771 870" preserveAspectRatio="none" focusable="false">
+                <path pathLength="1" style="--letter: 0" d="M458 -481Q458 -418 434.5 -370.5Q411 -323 368.0 -297.0Q325 -271 269 -271H204Q199 -271 199 -266V-12Q199 -7 195.5 -3.5Q192 0 187 0H45Q40 0 36.5 -3.5Q33 -7 33 -12V-688Q33 -693 36.5 -696.5Q40 -700 45 -700H261Q319 -700 363.5 -672.5Q408 -645 433.0 -595.0Q458 -545 458 -481ZM292 -477Q292 -516 275.5 -537.0Q259 -558 232 -558H204Q199 -558 199 -553V-404Q199 -399 204 -399H232Q259 -399 275.5 -419.5Q292 -440 292 -477Z"/>
+                <path pathLength="1" style="--letter: 1" d="M474 -12V-688Q474 -693 477.5 -696.5Q481 -700 486 -700H628Q633 -700 636.5 -696.5Q640 -693 640 -688V-147Q640 -142 645 -142H849Q854 -142 857.5 -138.5Q861 -135 861 -130V-12Q861 -7 857.5 -3.5Q854 0 849 0H486Q481 0 477.5 -3.5Q474 -7 474 -12Z"/>
+                <path pathLength="1" style="--letter: 2" d="M1166 -11 1153 -98Q1153 -103 1147 -103H1039Q1033 -103 1033 -98L1021 -11Q1020 0 1008 0H866Q853 0 856 -13L1001 -689Q1003 -700 1014 -700H1177Q1188 -700 1190 -689L1334 -13L1335 -9Q1335 0 1324 0H1179Q1167 0 1166 -11ZM1059 -231H1126Q1130 -231 1130 -236L1094 -464Q1093 -468 1091.0 -468.0Q1089 -468 1088 -464L1055 -236Q1055 -231 1059 -231Z"/>
+                <path pathLength="1" style="--letter: 3" d="M1476 -14V-260L1475 -266L1335 -686Q1334 -688 1334 -691Q1334 -700 1344 -700H1494Q1504 -700 1507 -689L1557 -469Q1558 -465 1560.0 -465.0Q1562 -465 1563 -469L1613 -689Q1616 -700 1626 -700H1776Q1782 -700 1784.5 -696.5Q1787 -693 1785 -686L1643 -266L1642 -260V-14Q1642 -9 1638.5 -5.5Q1635 -2 1630 -2H1488Q1483 -2 1479.5 -5.5Q1476 -9 1476 -14Z"/>
+              </svg></span>
+            <span class="welcome-trace-word">TRIVIA.<svg viewBox="0 -835 2440 870" preserveAspectRatio="none" focusable="false">
+                <path pathLength="1" style="--letter: 4" d="M464 -688V-570Q464 -565 460.5 -561.5Q457 -558 452 -558H328Q323 -558 323 -553V-12Q323 -7 319.5 -3.5Q316 0 311 0H169Q164 0 160.5 -3.5Q157 -7 157 -12V-553Q157 -558 152 -558H33Q28 -558 24.5 -561.5Q21 -565 21 -570V-688Q21 -693 24.5 -696.5Q28 -700 33 -700H452Q457 -700 460.5 -696.5Q464 -693 464 -688Z"/>
+                <path pathLength="1" style="--letter: 5" d="M744 -10 676 -275Q675 -279 671 -279H656Q651 -279 651 -274V-12Q651 -7 647.5 -3.5Q644 0 639 0H497Q492 0 488.5 -3.5Q485 -7 485 -12V-688Q485 -693 488.5 -696.5Q492 -700 497 -700H712Q770 -700 815.0 -672.5Q860 -645 884.5 -595.5Q909 -546 909 -483Q909 -427 888.5 -382.5Q868 -338 831 -311Q829 -310 828.0 -308.5Q827 -307 828 -305L914 -14L915 -10Q915 0 904 0H758Q747 0 744 -10ZM651 -553V-411Q651 -406 656 -406H684Q711 -406 727.0 -426.0Q743 -446 743 -481Q743 -518 727.0 -538.0Q711 -558 684 -558H656Q651 -558 651 -553Z"/>
+                <path pathLength="1" style="--letter: 6" d="M931 -12V-688Q931 -693 934.5 -696.5Q938 -700 943 -700H1085Q1090 -700 1093.5 -696.5Q1097 -693 1097 -688V-12Q1097 -7 1093.5 -3.5Q1090 0 1085 0H943Q938 0 934.5 -3.5Q931 -7 931 -12Z"/>
+                <path pathLength="1" style="--letter: 7" d="M1257 -11 1115 -687 1114 -691Q1114 -700 1125 -700H1280Q1292 -700 1293 -689L1350 -290Q1351 -286 1353.5 -286.5Q1356 -287 1356 -290L1409 -689Q1410 -700 1422 -700H1573Q1586 -700 1583 -687L1440 -11Q1438 0 1427 0H1270Q1259 0 1257 -11Z"/>
+                <path pathLength="1" style="--letter: 8" d="M1602 -12V-688Q1602 -693 1605.5 -696.5Q1609 -700 1614 -700H1756Q1761 -700 1764.5 -696.5Q1768 -693 1768 -688V-12Q1768 -7 1764.5 -3.5Q1761 0 1756 0H1614Q1609 0 1605.5 -3.5Q1602 -7 1602 -12Z"/>
+                <path pathLength="1" style="--letter: 9" d="M2092 -11 2079 -98Q2079 -103 2073 -103H1965Q1959 -103 1959 -98L1947 -11Q1946 0 1934 0H1792Q1779 0 1782 -13L1927 -689Q1929 -700 1940 -700H2103Q2114 -700 2116 -689L2260 -13L2261 -9Q2261 0 2250 0H2105Q2093 0 2092 -11ZM1985 -231H2052Q2056 -231 2056 -236L2020 -464Q2019 -468 2017.0 -468.0Q2015 -468 2014 -464L1981 -236Q1981 -231 1985 -231Z"/>
+                <path pathLength="1" style="--letter: 10" d="M2271 -81Q2271 -120 2295.5 -144.0Q2320 -168 2358 -168Q2396 -168 2420.0 -144.0Q2444 -120 2444 -81Q2444 -43 2419.5 -18.5Q2395 6 2358 6Q2320 6 2295.5 -18.5Q2271 -43 2271 -81Z"/>
+              </svg></span>
+          </div>
+        </div>
+        <p class="game-intro">One point per correct answer. See how you rank.</p>
 
+        <div id="resume-rounds" hidden></div>
         <form id="start-form">
           <fieldset id="play-mode" class="game-modes">
             <legend class="field-caption">Game mode</legend>
@@ -51,21 +113,24 @@
             <p>Five shared questions. One ranked attempt per player each UTC day.</p>
             <p><span id="daily-close"></span><a href="/daily/">Daily standings</a></p>
           </div>
-          <div id="returning-player" class="player-profile" hidden>
-            <span class="field-caption">Playing as</span>
-            <bdi id="returning-name"></bdi>
-            <p>This browser remembers your player key. Copy it before switching players.</p>
-            <div class="profile-actions">
-              <button id="copy-key" class="text-button" type="button">Copy key</button>
-              <button id="switch-player" class="text-button" type="button" hidden>Switch player</button>
-            </div>
-            <input id="saved-key-output" aria-label="Your player key" readonly hidden>
-          </div>
           <div class="setup-fields">
-            <label id="username-field" class="field" for="username">
-              <span class="field-caption">Player name</span>
-              <input id="username" name="username" placeholder="Choose a name" autocomplete="nickname" maxlength="80" required>
-            </label>
+            <div class="player-setup">
+              <label id="username-field" class="field" for="username">
+                <span class="field-caption">Player name</span>
+                <input id="username" name="username" placeholder="Choose a name" autocomplete="nickname" maxlength="80" required>
+              </label>
+              <details id="key-login" class="key-details">
+                <summary>Use an existing player key</summary>
+                <div class="key-entry">
+                  <label class="field" for="player-key">
+                    <span class="field-caption">Player key</span>
+                    <input id="player-key" type="password" autocomplete="off" form="key-form" required>
+                  </label>
+                  <button id="use-key" class="action secondary" type="submit" form="key-form">Use key</button>
+                  <p id="key-error" class="error-message" role="alert"></p>
+                </div>
+              </details>
+            </div>
             <label id="category-field" class="field" for="category">
               <span class="field-caption">Category</span>
               <select id="category" name="category">
@@ -88,18 +153,7 @@
             <span data-label>Start quiz</span><span aria-hidden="true">→</span>
           </button>
         </form>
-
-        <details id="key-login">
-          <summary>Use an existing player key</summary>
-          <form id="key-form">
-            <label class="field" for="player-key">
-              <span class="field-caption">Player key</span>
-              <input id="player-key" type="password" autocomplete="off" required>
-            </label>
-            <button id="use-key" class="action secondary" type="submit"><span data-label>Use key</span></button>
-            <p id="key-error" class="error-message" role="alert"></p>
-          </form>
-        </details>
+        <form id="key-form"></form>
       </div>
 
       <div class="deck-art" aria-hidden="true">
