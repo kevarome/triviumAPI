@@ -1,4 +1,4 @@
-const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+import { motionLevel, subtleFade } from "./play/motion-preference.js";
 const settle = "cubic-bezier(.2, .75, .22, 1)";
 
 // Follow the same player across refreshes, including when two players share a rank.
@@ -14,8 +14,9 @@ function measureRows(rows) {
 }
 
 export function replaceStandingsRows(tableBody, newRows) {
-  if (motionPreference.matches || typeof Element.prototype.animate !== "function") {
+  if (motionLevel() !== "full" || typeof Element.prototype.animate !== "function") {
     tableBody.replaceChildren(...newRows);
+    subtleFade(tableBody);
     return;
   }
 
