@@ -30,6 +30,51 @@
   #choices:disabled .answer-landing { display: none; }
 }
 
+/* Keep the paint layer and check glyph mounted on both sides of the change.
+   Undo runs from the tick back to the letter, including every row in Clear. */
+@media (forced-colors: none) {
+  :root[data-motion="full"] #choices:enabled .answer {
+    --coverage: 0%;
+    background-image: linear-gradient(#2b342a, #2b342a);
+    background-repeat: no-repeat;
+    background-size: var(--coverage) 100%;
+  }
+  :root[data-motion="full"] #choices:enabled .answer:has(input:checked) {
+    --coverage: 100%;
+  }
+  :root[data-motion="full"] #choices:enabled .answer:has(input:not(:checked)) {
+    transition: background-size 235ms 35ms cubic-bezier(.32,0,.2,1), border-color 220ms ease,
+      background-color 150ms ease, color 150ms ease, transform 180ms cubic-bezier(.2,.8,.3,1.2);
+  }
+  :root[data-motion="full"] #choices:enabled .answer:has(input:not(:checked)) .answer-key {
+    transition: transform 170ms ease-out, background-color 125ms 120ms ease,
+      border-color 125ms 120ms ease, color 125ms 120ms ease;
+  }
+  :root[data-motion="full"] #choices:enabled .answer-check::after {
+    content: "✓";
+    color: var(--lime);
+    font-size: 1.15rem;
+    clip-path: inset(0);
+  }
+  :root[data-motion="full"] #choices:enabled .answer:has(input[type="radio"]) .answer-check::after {
+    color: #1a230f;
+    font: 800 .85rem/1 system-ui, sans-serif;
+  }
+  :root[data-motion="full"] #choices:enabled .answer:has(input:not(:checked)) .answer-check::after {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  /* A single-choice swap already flies the real tick to the next row. */
+  :root[data-motion="full"] #choices:enabled:not(:has(input[type="radio"]:checked))
+      .answer:has(input:not(:checked)) .answer-check {
+    transition: background-color 145ms 80ms ease, border-color 145ms 80ms ease;
+  }
+  :root[data-motion="full"] #choices:enabled:not(:has(input[type="radio"]:checked))
+      .answer:has(input:not(:checked)) .answer-check::after {
+    transition: clip-path 155ms ease-in-out, opacity 65ms 90ms ease;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   #choices:enabled .answer {
     transition: transform 180ms cubic-bezier(.2,.8,.3,1.2), background-color 150ms ease, border-color 150ms ease;
