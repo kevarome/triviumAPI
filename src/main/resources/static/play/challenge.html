@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Friend challenge · TriviumAPI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="./quiz.css">
+  <link rel="stylesheet" href="./focused-question.css">
+  <link rel="stylesheet" href="./challenge.css">
+  <link rel="stylesheet" href="./motion-preference.css">
+  <script type="module" src="./motion-preference.js"></script>
+  <script type="module" src="./challenge-page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/play/index.html">Play</a>
+        <a href="/">Leaderboard</a>
+      </div>
+    </nav>
+  </header>
+  <main class="game-shell page-width duel-page">
+    <section class="game-panel duel-stage">
+      <div class="duel-intro">
+        <p class="eyebrow" id="duel-meta">Private challenge</p>
+        <h1><span id="duel-heading">Head to head</span><span>.</span></h1>
+        <p class="game-intro" id="duel-message" role="status">Opening your challenge…</p>
+        <noscript>Enable JavaScript to play.</noscript>
+        <div class="duel-tools" id="duel-invite" hidden>
+          <label class="field">
+            <span class="field-caption">Private link</span>
+            <input id="duel-url" readonly>
+          </label>
+          <button class="action secondary" id="copy-invite" type="button">Copy link</button>
+          <span id="copy-status" role="status"></span>
+        </div>
+        <form id="duel-start" hidden>
+          <label class="field" id="duel-register">
+            <span class="field-caption">New player name</span>
+            <input id="duel-name" autocomplete="nickname" maxlength="80" required>
+          </label>
+          <button type="submit" class="action primary" id="accept-challenge">Accept challenge</button>
+        </form>
+        <div id="duel-identity" hidden>
+          <p id="duel-player"></p>
+          <details class="key-details">
+            <summary>Use a player key</summary>
+            <form class="key-entry" id="duel-sign-in">
+              <label class="field">
+                <span class="field-caption">Player key</span>
+                <input id="duel-key" type="password" autocomplete="off" required>
+              </label>
+              <button class="action secondary" type="submit">Sign in</button>
+            </form>
+          </details>
+        </div>
+        <div id="duel-controls" hidden>
+          <button class="action primary" type="button" id="duel-again">Rematch</button>
+          <a class="action secondary" href="/play/index.html?mode=challenge" id="duel-back">Scorecard</a>
+        </div>
+        <p class="error-message" id="duel-error" role="alert"></p>
+      </div>
+      <div class="duel-sky">
+        <div id="duel-deck" aria-hidden="true"><i></i><i></i></div>
+        <div class="duel-pair" id="duel-scores" hidden></div>
+      </div>
+    </section>
+    <section class="game-panel duel-replay" id="duel-replay" aria-labelledby="duel-replay-title" hidden>
+      <div class="duel-toolbar">
+        <h2 id="duel-replay-title">Round replay</h2>
+        <button class="text-button" id="duel-autoplay" type="button">Play replay</button>
+      </div>
+      <div id="duel-timeline" role="group" aria-label="Jump to question"></div>
+      <div class="duel-toolbar">
+        <button type="button" class="action secondary" id="duel-prev" aria-label="Previous question">←</button>
+        <p id="duel-position" class="field-caption" role="status"></p>
+        <button type="button" class="action secondary" id="duel-next" aria-label="Next question">→</button>
+      </div>
+      <div id="duel-round"></div>
+    </section>
+  </main>
+</body>
+</html>
