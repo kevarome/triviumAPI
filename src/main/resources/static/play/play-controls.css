@@ -294,10 +294,6 @@ body[data-focus-mode] .progress-segments > span::before { background: var(--lime
 :root[data-motion="full"] .play-toggle input::before { transition: translate .2s ease; }
 :root[data-motion="full"] #play-notice:not(:empty) { animation: show-notice 220ms ease-out; }
 @keyframes show-notice { from { opacity: 0; transform: translateY(-7px); } }
-:root[data-motion="full"] .question-tools .bookmark-question[aria-pressed=true]:focus svg {
-  animation: mark-save .33s cubic-bezier(.27,1.45,.45,1);
-}
-@keyframes mark-save { from { transform: translateY(-4px) scale(.7); } }
 @media (min-width: 721px) {
   .study-tools { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .study-tools :is(button, a) { gap: 9px; }

@@ -1,5 +1,6 @@
 import { currentPlayer, requestJson, restoreRound } from "./quiz-session.js?v=round-controls";
 import { cue } from "./play-cues.js";
+import { flyBookmark } from "./bookmark-flight.js";
 
 const byId = id => document.getElementById(id);
 const deck = byId("bookmarks-dialog");
@@ -132,11 +133,12 @@ function showLibrary() {
   updateStudyCount();
 }
 
-async function changeBookmark(id, token) {
+async function changeBookmark(id, token, button) {
   const player = currentPlayer();
   if (pending.has(id)) return;
   pending.add(id);
   refreshButtons();
+  let added = false;
   try {
     await loading;
     const remove = !token || cards.has(id);
@@ -149,11 +151,19 @@ async function changeBookmark(id, token) {
     else cards.set(id, item);
     if (!deck.open) {
       announce(remove ? "Bookmark removed" : "Saved to Bookmarks");
-      if (!remove) cue("save");
+      if (!remove) {
+        added = true;
+        cue("save");
+      }
     }
   } finally {
     pending.delete(id);
     refreshButtons();
+  }
+  // Measure the saved icon after the label changes, and ignore a late
+  // response if the same toolbar is already serving the next question.
+  if (added && Number(button.closest(".question-tools")?.dataset.questionId) === id) {
+    flyBookmark(button);
   }
 }
 
@@ -197,7 +207,7 @@ export function bindQuestionTools({ getRound, ensurePlayer, start }) {
     const id = Number(button.closest(".question-tools").dataset.questionId);
     if (!round || !sourceToken(round)) return announce("Open the original scorecard to use this action.");
     if (button.classList.contains("report-question")) openReport(round, id);
-    else changeBookmark(id, sourceToken(round)).catch(error => announce(error.message));
+    else changeBookmark(id, sourceToken(round), button).catch(error => announce(error.message));
   });
   form.onsubmit = submitReport;
   byId("open-bookmarks").onclick = async () => {
