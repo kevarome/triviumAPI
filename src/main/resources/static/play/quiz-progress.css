@@ -71,3 +71,50 @@
   .round-progress { flex-direction: column; align-items: flex-start; gap: 12px; }
   .quiz-meter { inline-size: min(100%, 18rem); margin-inline-start: 0; }
 }
+
+.result-strip {
+  grid-column: 1 / -1;
+  padding: 16px clamp(18px, 4.5vw, 56px) 22px;
+  border-top: 1px solid var(--edge);
+}
+
+.result-strip-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 12px;
+  color: var(--soft-ink);
+  font-size: .88rem;
+}
+
+.result-strip-legend > :first-child > span { color: var(--lime); }
+.result-strip-legend > :last-child > span { color: #ffbaad; }
+
+.result-strip-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 6px;
+}
+
+.result-strip-items button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 2px;
+  border: 1px solid #74854c;
+  border-radius: 5px;
+  background: #293329;
+  color: var(--lime);
+  font: 650 .8rem/1 var(--mono);
+  cursor: pointer;
+}
+
+.result-strip-items button[data-outcome="missed"] {
+  border-color: #a46b71;
+  background: #412b36;
+  color: #ffbaad;
+}
+
+.result-strip-items button:hover { border-color: currentColor; }
