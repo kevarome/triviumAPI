@@ -1,0 +1,64 @@
+/* A round marker for single answers keeps the square multi-select boxes distinct. */
+.answer-check { pointer-events: none; }
+.answer:has(input[type="radio"]) .answer-check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #56617b;
+  border-radius: 50%;
+}
+.answer:has(input[type="radio"]:checked) .answer-check {
+  border-color: var(--lime);
+  background: var(--lime);
+}
+.answer:has(input[type="radio"]:checked) .answer-check::after {
+  color: #1a230f;
+  font: 800 .85rem/1 system-ui, sans-serif;
+}
+
+@media (forced-colors: none) {
+  .answer:has(input[type="radio"]:checked) { z-index: 1; }
+  .answer-landing {
+    position: absolute;
+    inset: -1px;
+    border: 2px solid #f5ffbc;
+    border-radius: inherit;
+    box-shadow: inset 0 0 10px #d7f85a55;
+    pointer-events: none;
+  }
+  #choices:disabled .answer-landing { display: none; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #choices:enabled .answer {
+    transition: transform 180ms cubic-bezier(.2,.8,.3,1.2), background-color 150ms ease, border-color 150ms ease;
+  }
+  #choices:enabled .answer:active { transform: scale(.985); transition-duration: 65ms; }
+  .answer-key { transition: transform 170ms ease-out; }
+  #choices:enabled .answer:hover .answer-key { transform: translateY(-2px); }
+
+  #choices:enabled .answer::before,
+  #choices:enabled .answer::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 145ms ease;
+    background: radial-gradient(160px circle at var(--answer-x, 50%) var(--answer-y, 50%), #d7f85a17, transparent);
+  }
+  #choices:enabled .answer:hover::before { opacity: 1; }
+
+  /* A brighter second gradient just along the nearest part of the border. */
+  @supports (mask-composite: exclude) {
+    #choices:enabled .answer::after {
+      padding: 1px;
+      background: radial-gradient(125px circle at var(--answer-x, 50%) var(--answer-y, 50%), #edff9c, transparent);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
+    #choices:enabled .answer:hover::after { opacity: 1; }
+  }
+}
