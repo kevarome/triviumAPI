@@ -1,0 +1,78 @@
+/* The strike control sits inside the answer without moving its selection marker. */
+#choices .answer-text {
+  position: relative;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+}
+#choices .answer-text > span:first-child {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.eliminate-choice {
+  position: absolute;
+  top: calc(50% - 20px);
+  right: 44px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border-radius: 8px;
+  color: var(--muted);
+  user-select: none;
+}
+.eliminate-choice:focus-visible { outline-offset: 0; }
+.eliminate-choice svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.eliminate-choice[aria-pressed=false] path:last-child,
+.eliminate-choice[aria-pressed=true] path:first-child { display: none; }
+.eliminate-choice[aria-pressed=true] { color: #ffc498; }
+@media (hover: hover) {
+  .eliminate-choice:hover { color: #ffc498; background: #ffc49814; }
+}
+#choices:disabled .eliminate-choice, .answer:has(input:checked) .eliminate-choice { visibility: hidden; }
+.answer-strike {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: #ffc498;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  clip-path: inset(-3px calc(100% + 3px) -3px -3px);
+}
+#choices:enabled .answer:has(.eliminate-choice[aria-pressed=true]) {
+  color: var(--muted);
+  border-color: #353e54;
+  background-color: #1d2334;
+}
+#choices:enabled .answer:has(.eliminate-choice[aria-pressed=true]) .answer-strike {
+  clip-path: inset(-3px);
+}
+@media (hover: none), (pointer: coarse) {
+  :root[data-motion="full"] #choices:enabled .answer {
+    transition: transform 190ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+}
+:root[data-motion="full"] #choices:enabled .answer:has(.eliminate-choice[aria-pressed=true]) {
+  transform: scale(.975);
+}
+:root[data-motion="full"] .answer-strike {
+  transition: clip-path 265ms cubic-bezier(.35, .03, .2, 1);
+}
+@media (max-width: 720px) {
+  .eliminate-choice { right: 36px; }
+}
+@media (forced-colors: active) {
+  .answer-strike { stroke: CanvasText; }
+}

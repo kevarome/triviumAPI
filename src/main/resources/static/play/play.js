@@ -1,4 +1,5 @@
 import "./card-tilt.js";
+import { bindElimination } from "./answer-elimination.js";
 import { bindPlayControls, renderControls, renderClearAnswer, setAnswerShortcut } from "./play-controls.js";
 import { attachQuestionTools, bindQuestionTools, refreshBookmarks } from "./question-tools.js";
 import { cue } from "./play-cues.js";
@@ -153,6 +154,7 @@ function showQuestion(moveFocus = true, { card, dealtIndex } = {}) {
   const selection = round.answers[round.index];
   choices.replaceChildren(...question.choices.map((choice, index) =>
     answerOption(choice, index, question.multiple, selection)));
+  bindElimination(choices, round, saveRound);
   prepareQuestionLayout(question);
   attachQuestionTools(byId("question-tools"), question.id);
   byId("quiz-error").textContent = "";
