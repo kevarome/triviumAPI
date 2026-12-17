@@ -1,6 +1,9 @@
 const playerKey = "trivium.player.v1";
 const roundKey = "trivium.round.v1";
 const dailyRoundKey = "trivium.daily-round.v1";
+const retryRoundKey = "trivium.retry-round.v1";
+const roundKeys = { practice: roundKey, daily: dailyRoundKey, retry: retryRoundKey };
+for (const mode of ["review", "archive", "exam", "challenge", "bookmarks"]) roundKeys[mode] = `trivium.${mode}-round.v1`;
 
 // A player survives browser restarts. Each tab owns its own unfinished round.
 function readSaved(area, key) {
@@ -36,8 +39,9 @@ export function rememberPlayer(identity) {
   save("localStorage", playerKey, identity);
 }
 
-export function saveRound(round, mode = round?.dailyDate ? "daily" : "practice") {
-  save("sessionStorage", mode === "daily" ? dailyRoundKey : roundKey, round);
+export function saveRound(round, mode = round?.retry ? "retry" : round?.dailyDate ? "daily"
+  : round?.challengeCode ? "challenge" : round?.mode || "practice") {
+  save("sessionStorage", roundKeys[mode], round);
 }
 
 function validQuestion(question) {
@@ -54,17 +58,19 @@ function validResult(result, total) {
 
 export function restoreRound(mode = "practice") {
   const daily = mode === "daily";
-  const round = readSaved("sessionStorage", daily ? dailyRoundKey : roundKey);
+  const round = readSaved("sessionStorage", roundKeys[mode]);
   if (!player || round?.username !== player.username || typeof round.sessionToken !== "string") return null;
   if (daily && (!/^\d{4}-\d{2}-\d{2}$/.test(round.dailyDate) || !Number.isFinite(Date.parse(round.closesAt)))) return null;
 
   const { questions, answers, index, result } = round;
   if (!Array.isArray(questions) || !questions.length) return null;
   if (!questions.every(validQuestion)) return null;
+  if (mode === "retry" && (round.retry?.sourceMode === "retry" || !Object.hasOwn(roundKeys, round.retry?.sourceMode)
+      || !Array.isArray(round.retry.key) || round.retry.key.length !== questions.length)) return null;
   if (!Number.isInteger(index) || index < 0 || index >= questions.length) return null;
   if (!Array.isArray(answers) || answers.length !== questions.length) return null;
   const validAnswers = answers.every((answer, n) => {
-    if (answer === null) return n >= index;
+    if (answer === null) return n >= index || mode === "exam";
     const question = questions[n];
     const belongsToQuestion = id => question.choices.some(choice => choice.id === id);
     if (!question.multiple) return belongsToQuestion(answer);
@@ -72,15 +78,18 @@ export function restoreRound(mode = "practice") {
       && new Set(answer).size === answer.length && answer.every(belongsToQuestion);
   });
   if (!validAnswers) return null;
-  if (round.sent && (index !== questions.length - 1 || answers.includes(null))) return null;
+  if (mode !== "exam" && round.sent && (index !== questions.length - 1 || answers.includes(null))) return null;
   // A completed daily round can be recovered from the API on another device without local selections.
-  if (result !== null && (!validResult(result, questions.length) || (!daily && answers.includes(null)))) return null;
+  if (result !== null && (!validResult(result, questions.length)
+      || (!daily && mode !== "exam" && answers.includes(null)))) return null;
+  round.mode = mode;
   return round;
 }
 
 export function newRound(username, quiz) {
   const round = {
     username,
+    mode: quiz.mode ?? (quiz.date ? "daily" : "practice"),
     sessionToken: quiz.sessionToken,
     questions: quiz.questions,
     answers: Array(quiz.questions.length).fill(null),
@@ -94,14 +103,14 @@ export function newRound(username, quiz) {
   return round;
 }
 
-export async function requestJson(path, { apiKey, body } = {}) {
+export async function requestJson(path, { apiKey, body, method = body ? "POST" : "GET" } = {}) {
   const headers = { Accept: "application/json" };
   if (apiKey) headers["X-API-KEY"] = apiKey;
   if (body) headers["Content-Type"] = "application/json";
   let response;
   try {
     response = await fetch(path, {
-      method: body ? "POST" : "GET",
+      method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
@@ -116,5 +125,5 @@ export async function requestJson(path, { apiKey, body } = {}) {
     error.status = response.status;
     throw error;
   }
-  return response.json();
+  return response.status === 204 ? undefined : response.json();
 }
