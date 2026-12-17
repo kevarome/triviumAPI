@@ -252,28 +252,76 @@
 
     <section id="question-screen" class="game-panel round-panel" aria-labelledby="question-text" hidden>
       <div class="round-progress">
+        <span id="question-category"><span class="category-icon" aria-hidden="true"></span><span></span></span>
         <p class="eyebrow" id="question-position">Question</p>
         <div class="quiz-meter">
           <progress id="progress" value="0" max="1" aria-label="Quiz progress"></progress>
           <div id="progress-segments" class="progress-segments" aria-hidden="true" hidden></div>
         </div>
+        <div class="daily-star-progress" aria-hidden="true" hidden></div>
+        <div class="round-tools">
+          <button type="button" id="focus-mode" title="Focus mode" aria-label="Focus mode" aria-pressed="false">
+            <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="2"/>
+            </svg>
+            <span>Focus</span>
+          </button>
+          <button type="button" id="exit-quiz" class="text-button">Exit quiz</button>
+        </div>
       </div>
-      <h1 id="question-text" class="screen-heading prompt" tabindex="-1">Question</h1>
-      <p id="selection-hint" class="game-intro" hidden>Select all that apply.</p>
-      <fieldset id="choices" aria-labelledby="question-text"></fieldset>
+      <div id="question-capture" class="question-capture">
+        <div id="question-tools" class="question-tools" data-html2canvas-ignore>
+          <button type="button" id="copy-question" class="copy-question" aria-label="Copy question and choices as an image"
+                  title="Copy question and choices as an image">
+            <span class="copy-question-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <h1 id="question-text" class="screen-heading prompt" tabindex="-1">Question</h1>
+        <p id="selection-hint" class="game-intro" hidden>Select all that apply.</p>
+        <fieldset id="choices" aria-labelledby="question-text"></fieldset>
+      </div>
+      <p id="question-copy-status" class="question-copy-status" role="status"></p>
+      <p id="answer-feedback" class="answer-feedback" role="status"></p>
+      <p id="retry-explanation" class="retry-explanation" hidden></p>
       <div class="round-actions">
         <p id="quiz-error" class="error-message" role="alert"></p>
+        <button type="button" class="text-button" id="guess-question" aria-pressed="false"
+                title="Schedule this question for Smart Review even if your answer is right.">I guessed</button>
+          <button type="button" class="text-button" id="flag-question" aria-pressed="false">
+            <span>Mark</span><span class="flag-detail">for review</span>
+          </button>
+        <button type="button" id="clear-answer" class="text-button" hidden>Clear answer</button>
+        <span id="selection-count" class="selection-count" hidden></span>
         <button type="button" id="next-button" class="action primary" disabled>
           <span data-label>Next question</span><span aria-hidden="true">→</span>
         </button>
       </div>
+      <p class="shortcut-hint">
+        <span><kbd>1</kbd>–<kbd id="shortcut-count">4</kbd> Select or undo</span>
+        <span><kbd>F</kbd> Flag</span>
+        <span><kbd>Enter</kbd> Continue</span>
+      </p>
+      <dialog id="exit-dialog" aria-labelledby="exit-title" aria-describedby="exit-description">
+        <h2 id="exit-title">Exit quiz?</h2>
+        <p id="exit-description">This attempt and its answers will be deleted.</p>
+        <form method="dialog">
+          <button type="submit" value="keep" class="action secondary" autofocus>Keep playing</button>
+          <button type="submit" value="save" id="save-exit" class="action primary" hidden>Save &amp; exit</button>
+          <button type="submit" value="exit" class="action secondary">Discard &amp; exit</button>
+        </form>
+      </dialog>
     </section>
 
     <section id="results-screen" class="game-panel result-layout" aria-labelledby="result-title" hidden>
       <div class="result-copy">
-        <p class="eyebrow" id="result-kicker">Scorecard</p>
+        <div class="result-meta">
+          <p class="eyebrow" id="result-kicker">Scorecard</p>
+          <span id="result-category"><span class="category-icon" aria-hidden="true"></span><span></span></span>
+        </div>
         <h1 id="result-title" class="screen-heading display-title" tabindex="-1">Round complete<span>.</span></h1>
         <p id="results-message" class="game-intro"></p>
+        <dl id="performance" class="performance"></dl>
+        <button type="button" id="collection-slot" hidden></button>
         <aside id="rank-line" class="rank-ticket" aria-label="Leaderboard placement" hidden>
           <p id="rank-summary" class="sr-only" role="status"></p>
           <p id="rank-error" class="rank-error" aria-hidden="true" hidden>Score saved. Your rank is temporarily unavailable.</p>
@@ -294,13 +342,18 @@
           </div>
         </aside>
         <div class="result-actions">
-          <button id="review-link" class="action secondary" type="button" aria-expanded="false"
+          <button id="play-again" type="button" class="action primary">
+            <span data-label>Play again</span><span class="button-label-roll" aria-hidden="true" hidden></span><span aria-hidden="true">↻</span>
+          </button>
+          <button id="retry-misses" class="action secondary" type="button" hidden>Retry misses</button>
+          <button id="share-daily" class="action secondary" type="button" hidden>Copy result</button>
+        </div>
+        <div class="result-links">
+          <button id="review-link" class="text-button" type="button" aria-expanded="false"
                   aria-controls="answer-review-panel">
             <span data-review-label>Review answers</span><span class="review-chevron" aria-hidden="true">↓</span>
           </button>
-          <button id="play-again" type="button" class="action primary"><span data-label>Play again</span><span aria-hidden="true">↻</span></button>
           <a id="result-leaderboard" class="action secondary" href="/">Leaderboard</a>
-          <button id="share-daily" class="action secondary" type="button" hidden>Copy result</button>
         </div>
         <label id="share-daily-label" class="field" hidden>
           <span class="field-caption">Result to share</span>
@@ -308,15 +361,39 @@
         </label>
       </div>
       <div id="result-metrics" class="score-ticket">
-        <div class="result-emblem" aria-hidden="true"><i></i></div>
+        <div class="result-emblem" aria-hidden="true">
+          <div class="nova"></div>
+          <i></i>
+          <div class="daily-emblem-pattern" hidden></div>
+        </div>
         <span class="field-caption">Correct answers</span>
         <p class="score-number"><strong id="result-score">0</strong><span aria-label="out of">/</span><span id="result-total">0</span></p>
+        <span id="accuracy"></span>
       </div>
+      <nav id="result-strip" class="result-strip" aria-label="Review by question" hidden>
+        <div class="result-strip-legend">
+          <span><span aria-hidden="true">✓</span> Correct</span>
+          <span><span aria-hidden="true">×</span> Missed</span>
+          <span id="flag-legend" hidden><span aria-hidden="true">⚑</span> Marked</span>
+        </div>
+        <div id="result-strip-items" class="result-strip-items"></div>
+      </nav>
+      <div id="friend-challenge" hidden></div>
       <section id="answer-review-panel" class="answer-review" aria-labelledby="review-title" hidden>
         <div class="answer-review-body">
           <h2 id="review-title" tabindex="-1">Answer review</h2>
           <p id="review-unavailable" hidden>Only the score was saved for this round.</p>
           <button id="daily-review-refresh" class="text-button" type="button" hidden>Check answer review</button>
+          <div id="review-filter-bar" class="review-filter-bar" hidden>
+            <div id="review-filters" class="review-filters" role="group" aria-label="Filter answers">
+              <button type="button" data-filter="all" aria-pressed="true" aria-controls="review-list">All</button>
+              <button type="button" data-filter="correct" aria-pressed="false" aria-controls="review-list">Correct</button>
+              <button type="button" data-filter="incorrect" aria-pressed="false" aria-controls="review-list">Incorrect</button>
+              <button type="button" data-filter="marked" aria-pressed="false" aria-controls="review-list" hidden>Marked</button>
+            </div>
+            <p id="review-filter-count" role="status"></p>
+          </div>
+          <p id="review-filter-empty" hidden></p>
           <ol id="review-list" class="review-list" role="list" hidden></ol>
         </div>
       </section>
