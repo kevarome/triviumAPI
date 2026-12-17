@@ -2,6 +2,7 @@ package com.trivium.api;
 
 import com.trivium.api.Leaderboard.LeaderboardEntry;
 import com.trivium.api.domain.Question;
+import com.trivium.api.domain.QuestionCategory;
 import com.trivium.api.domain.QuestionRepository;
 import com.trivium.api.domain.QuizSession;
 import com.trivium.api.domain.QuizSessionRepository;
@@ -12,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,7 +37,7 @@ class LeaderboardRepositoryTest {
         player("No sessions");
         saveQuiz(player("In progress"), pair, null);
         sessions.flush();
-        assertThat(leaderboard.findStandings()).isEqualTo(new Leaderboard(List.of(), 0));
+        assertThat(leaderboard.findStandings(null, null)).isEqualTo(new Leaderboard(List.of(), 0));
 
         saveQuiz(zoe, pair, 2);
         saveQuiz(zoe, pair, null);
@@ -43,7 +46,7 @@ class LeaderboardRepositoryTest {
         saveQuiz(lin, pair, 0);
         sessions.flush();
 
-        Leaderboard result = leaderboard.findStandings();
+        Leaderboard result = leaderboard.findStandings(null, null);
         assertThat(result.rankedPlayers()).isEqualTo(3);
         assertThat(result.entries()).containsExactly(
                 new LeaderboardEntry(1, "Ada", 2, 4, 2),
@@ -59,7 +62,7 @@ class LeaderboardRepositoryTest {
         }
         sessions.flush();
 
-        Leaderboard result = leaderboard.findStandings();
+        Leaderboard result = leaderboard.findStandings(null, null);
         assertThat(result.rankedPlayers()).isEqualTo(51);
         assertThat(result.entries()).hasSize(50);
         assertThat(result.entries().getFirst().username()).isEqualTo("Player 01");
@@ -69,8 +72,37 @@ class LeaderboardRepositoryTest {
         User lastPlayer = player("Late arrival");
         saveQuiz(lastPlayer, single, 0);
         sessions.flush();
-        assertThat(leaderboard.findPlacement(lastPlayer.getId()))
-                .contains(new LeaderboardRepository.Placement(52, 52));
+        assertThat(leaderboard.findPlacement(lastPlayer.getId(), null, null))
+                .contains(new LeaderboardRepository.Placement(52, 52, 0, 1, 1));
+    }
+
+    @Test
+    void weeklyAndCategoryBoardsCountOnlyMatchingAnswersAndSharePersonalRanks() {
+        Instant monday = Instant.parse("2026-12-14T00:00:00Z");
+        User ada = player("Ada");
+        Question multi = new Question("Choose both", null, QuestionCategory.OS);
+        multi.addChoice("A", true);
+        multi.addChoice("B", true);
+        multi.addChoice("C", false);
+        Question single = new Question("Capital?", null, QuestionCategory.GEOGRAPHY);
+        single.addChoice("Paris", true);
+        var pair = questions.saveAll(List.of(multi, single));
+        var keys = multi.getChoices().stream().filter(c -> c.isCorrect()).map(c -> c.getId()).toList();
+        var capital = List.of(single.getChoices().getFirst().getId());
+        var early = new QuizSession(ada, "early", pair);
+        early.recordSubmission(2, Map.of(multi.getId(), keys, single.getId(), capital), monday.minusSeconds(1));
+        var current = new QuizSession(ada, "current", pair);
+        current.recordSubmission(1, Map.of(multi.getId(), List.of(keys.getFirst()),
+                single.getId(), capital), monday);
+        sessions.saveAllAndFlush(List.of(early, current));
+        assertThat(leaderboard.findStandings(monday, null).entries())
+                .containsExactly(new LeaderboardEntry(1, "Ada", 1, 2, 1));
+        assertThat(leaderboard.findStandings(null, QuestionCategory.OS).entries())
+                .containsExactly(new LeaderboardEntry(1, "Ada", 1, 2, 2));
+        assertThat(leaderboard.findPlacement(ada.getId(), monday, QuestionCategory.OS))
+                .contains(new LeaderboardRepository.Placement(1, 1, 0, 1, 1));
+        assertThat(leaderboard.findStandings(monday, QuestionCategory.GEOGRAPHY).entries())
+                .containsExactly(new LeaderboardEntry(1, "Ada", 1, 1, 1));
     }
 
     private User player(String username) {
