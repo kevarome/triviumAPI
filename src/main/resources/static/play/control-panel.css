@@ -1,0 +1,128 @@
+/* Player identity stays available without taking a row in the setup form. */
+.site-header { position: relative; z-index: 6; }
+#returning-player { position: relative; z-index: 6; }
+body:has(#welcome-screen[hidden]) #returning-player { display: none; }
+#key-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 4px 13px 4px 4px;
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  background: #1d2336;
+  font-weight: 650;
+  font-size: .87rem;
+}
+#key-settings summary::-webkit-details-marker, #advanced-settings summary::-webkit-details-marker { display: none; }
+#key-settings summary::after, #advanced-settings summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#key-settings[open] summary::after, #advanced-settings[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+#returning-name { max-width: 12ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#player-initial {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #202735;
+}
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 9px);
+  width: min(286px, 88vw);
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid #54607b;
+  background: #21283d;
+  box-shadow: 0 16px 34px #070e2399;
+  font-size: .87rem;
+}
+#profile-name { display: block; font-weight: bold; overflow-wrap: anywhere; }
+.profile-menu p { color: var(--muted); margin-block: 9px 4px; }
+.profile-menu #saved-key-output { padding: 4px; min-height: 36px; }
+.player-setup:has(#username-field[hidden]), .setup-fields:has(#category-field[hidden]):has(#username-field[hidden]) {
+  display: none;
+}
+.welcome-copy { padding: clamp(26px, 3.2vw, 46px); }
+.welcome-heading { margin-block: 12px; }
+.welcome-heading .display-title { font-size: clamp(3rem, 6.45vw, 5.9rem); }
+.welcome-copy .game-intro { max-width: none; font-size: .95rem; }
+#start-form { margin-top: 25px; gap: 16px; }
+.setup-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#play-mode, #count-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+#count-field legend { margin-bottom: 7px; }
+.length-options, .mode-options {
+  --columns: 2;
+  --slot: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0;
+  padding: 4px;
+  background: #111625;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.length-options { --columns: 4; }
+:is(.mode-options,.length-options):has(label:nth-child(2) :checked) { --slot: 1; }
+.length-options:has(label:nth-child(3) :checked) { --slot: 2; }
+.length-options:has(label:nth-child(4) :checked) { --slot: 3; }
+.length-options::before, .mode-options::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--columns));
+  border-radius: 6px;
+  transform: translateX(calc(var(--slot) * 100%));
+  box-shadow: 0 2px 7px #050c2345, inset 0 0 0 1px #d7f85a80;
+  background: #303c2b;
+}
+.mode-options::before { background: var(--lime); }
+.length-options label, .mode-options label {
+  position: relative;
+  display: grid;
+  place-content: center;
+  background: transparent;
+  padding: 6px 3px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 6px;
+  font-size: .92rem;
+  font-weight: 680;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--soft-ink);
+  cursor: pointer;
+}
+.length-options label:hover, .mode-options label:hover { color: white; }
+.length-options label:has(:checked) { color: var(--lime); }
+.mode-options label:has(:checked) { color: #1b2410; }
+:is(.mode-options,.length-options) input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+:is(.mode-options,.length-options) label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
+.category-picker { position: relative; display: flex; align-items: center; }
+.category-icon {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  pointer-events: none;
+}
+.category-icon:empty::before { content: "✦"; font: 1.35rem/1 system-ui; }
+.category-picker .category-icon { position: absolute; left: 13px; }
+.category-picker #category { padding-inline: 49px 16px; font-weight: 620; }
+.category-picker #category:focus-visible { outline-color: var(--category-accent); }
