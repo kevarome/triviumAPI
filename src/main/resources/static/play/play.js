@@ -615,15 +615,63 @@ function openMode(selected, moveFocus = true, freshAfterResult = false) {
   }
 }
 
-byId("play-mode").addEventListener("change", event => openMode(event.target.value));
-bindPlayerSetup((player, quiz) => {
+function enterRound(started) {
+  cancelSkyTransition();
+  mode = started.mode;
+  applyMode(mode);
+  round = started;
+  saveRound(round);
+  showQuestion(true, { card: captureFrontCard() });
+}
+
+function startStudy(quiz) {
+  const started = newRound(currentPlayer().username, quiz);
+  started.startedAt = Date.now();
+  for (const field of ["deadline", "title", "passMark", "examConfig", "instantFeedback", "archiveDate"]) {
+    if (quiz[field] !== undefined) started[field] = quiz[field];
+  }
+  enterRound(started);
+}
+
+bindStudy({ start: startStudy, resume: enterRound, daily: () => {
+  openMode("daily");
+  if (!round) byId("start-form").requestSubmit();
+} });
+bindExam({ getRound: () => round, ensurePlayer, start: startStudy, submit: submitAnswers, goTo: index => {
+  const dealtIndex = round.index;
+  round.index = index;
+  round.feedback = round.checkedAnswers?.[index];
+  saveRound(round);
+  showQuestion(true, { dealtIndex });
+} });
+byId("play-mode").addEventListener("change", event => transitionSky(() => openMode(event.target.value)));
+bindPlayControls(() => round);
+bindQuestionTools({ getRound: () => round, ensurePlayer, start: startStudy });
+bindPlayerSetup((player, quiz, instantFeedback, settings) => {
+  cancelSkyTransition();
   round = newRound(player.username, quiz);
+  round.settings = settings;
+  if (!round.result) round.startedAt = Date.now();
+  if (instantFeedback) round.instantFeedback = true;
   saveRound(round);
   if (round.result) {
     showResult();
   } else {
-    if (!round.dailyDate) captureStartingRank(round, player.apiKey);
-    showQuestion();
+    if (round.dailyDate) renderDailySky(round.dailyDate);
+    else captureStartingRank(round, player.apiKey);
+    showQuestion(true, { card: captureFrontCard() });
   }
 });
-openMode(mode, false);
+const initialUrl = new URL(location.href);
+const tool = initialUrl.searchParams.has("review") ? "smart-review"
+  : initialUrl.searchParams.has("collection") ? "open-collection" : null;
+if (tool || initialUrl.searchParams.has("category") || byId("exam-builder")?.open) {
+  initialUrl.searchParams.delete("review");
+  initialUrl.searchParams.delete("collection");
+  history.replaceState(null, "", initialUrl);
+  mode = "practice";
+  applyMode(mode);
+  welcome("", false);
+  if (tool) byId(tool).click();
+} else openMode(mode, false);
+if (round) refreshBookmarks();
