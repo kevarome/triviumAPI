@@ -1,4 +1,5 @@
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+import { motionLevel, onMotionChange, subtleFade } from "./motion-preference.js";
+
 const easeOut = [0.16, 0.8, 0.28, 1];
 
 // The locally bundled browser distribution installs Motion on globalThis.
@@ -9,37 +10,34 @@ const library = import("/vendor/motion.js")
 
 let screenVersion = 0;
 let entrance;
-let selection;
 let scoreCounter;
+
+const welcomeTitle = document.getElementById("welcome-title");
+welcomeTitle.addEventListener("animationend", event => {
+  if (event.animationName === "title-fill-in") welcomeTitle.parentElement.removeAttribute("data-draw-title");
+});
 
 function finishAnimations() {
   screenVersion++;
   entrance?.complete();
-  selection?.complete();
   scoreCounter?.complete();
-  entrance = selection = scoreCounter = undefined;
+  entrance = scoreCounter = undefined;
 }
 
-reduceMotion.addEventListener("change", () => {
-  if (reduceMotion.matches) finishAnimations();
-});
+function settleMotion() {
+  finishAnimations();
+  // Switching back to Full should not replay the title or a past celebration.
+  welcomeTitle.parentElement.removeAttribute("data-draw-title");
+  document.getElementById("results-screen").removeAttribute("data-burst");
+}
+if (motionLevel() !== "full") settleMotion();
+onMotionChange(settleMotion);
 
 function welcomeSequence(screen) {
-  const heading = screen.querySelector(".screen-heading");
   const art = screen.querySelector(".deck-art");
   return [
-    [heading, { opacity: [0.6, 1], y: [12, 0] }, { at: 0, duration: 0.42, ease: easeOut }],
     [art, { opacity: [0.3, 1], clipPath: ["inset(0% 0% 14% 0%)", "inset(0% 0% 0% 0%)"] },
       { at: 0, duration: 0.65, ease: easeOut }],
-  ];
-}
-
-function questionSequence(screen, stagger) {
-  return [
-    [screen.querySelector("#question-text"), { opacity: [0.5, 1], x: [12, 0] },
-      { at: 0, duration: 0.3, ease: easeOut }],
-    [screen.querySelectorAll(".answer"), { opacity: [0.5, 1], y: [8, 0] },
-      { at: 0.025, duration: 0.25, delay: stagger(0.022), ease: easeOut }],
   ];
 }
 
@@ -52,7 +50,26 @@ function resultSequence(screen) {
   ];
 }
 
-function countScore(node, animate) {
+export function prepareScorecard(perfect, fresh) {
+  const screen = document.getElementById("results-screen");
+  screen.toggleAttribute("data-perfect", perfect);
+  screen.toggleAttribute("data-celebrate", perfect && fresh && motionLevel() === "full");
+  screen.removeAttribute("data-burst");
+  screen.querySelector("#result-title").firstChild.data = perfect ? "Perfect round" : "Round complete";
+  const nova = screen.querySelector(".nova");
+  if (!perfect || nova.childElementCount) return;
+  for (let index = 0; index < 24; index++) {
+    const star = document.createElement("i");
+    const angle = (index * 15 + 7) * Math.PI / 180;
+    const distance = .6 + (index * 7 % 13) / 30;
+    star.style.setProperty("--x", Math.cos(angle) * distance);
+    star.style.setProperty("--y", Math.sin(angle) * distance);
+    star.style.setProperty("--delay", `${index % 5 * 16}ms`);
+    nova.append(star);
+  }
+}
+
+function countScore(node, animate, onFinish) {
   const text = node.textContent.trim();
   if (!/^\d+$/.test(text) || Number(text) === 0) return;
 
@@ -69,16 +86,22 @@ function countScore(node, animate) {
   scoreCounter = animate(0, Number(text), {
     duration: 0.75,
     ease: [0.15, 0.5, 0.25, 1],
-    onUpdate(value) { visual.dataset.digits = String(Math.round(value)); },
+    onUpdate(value) { visual.dataset.digits = String(Math.floor(value)); },
     onComplete() {
-      if (visual.parentElement === node) node.replaceChildren(text);
+      if (visual.parentElement === node) {
+        node.replaceChildren(text);
+        onFinish();
+      }
     },
   });
 }
 
 export async function playEntrance(screen) {
   finishAnimations();
-  if (reduceMotion.matches) return;
+  if (motionLevel() !== "full") {
+    subtleFade(screen.id === "question-screen" ? screen.querySelector("#question-capture") : screen);
+    return;
+  }
   const version = screenVersion;
   const requested = performance.now();
   const motion = await library;
@@ -89,23 +112,13 @@ export async function playEntrance(screen) {
     case "welcome-screen":
       entrance = motion.animate(welcomeSequence(screen));
       break;
-    case "question-screen":
-      entrance = motion.animate(questionSequence(screen, motion.stagger));
-      break;
     case "results-screen":
       entrance = motion.animate(resultSequence(screen));
-      countScore(screen.querySelector("#result-score"), motion.animate);
+      countScore(screen.querySelector("#result-score"), motion.animate, () => {
+        if (version === screenVersion && screen.hasAttribute("data-celebrate") && motionLevel() === "full") {
+          screen.setAttribute("data-burst", "");
+        }
+      });
       break;
   }
-}
-
-export async function playSelection(label) {
-  const version = screenVersion;
-  const motion = await library;
-  if (!motion || reduceMotion.matches || version !== screenVersion || !label.matches(":has(:checked)")) return;
-
-  selection?.complete();
-  selection = motion.animate(label.querySelector(".answer-check"), { scale: [0.55, 1] }, {
-    type: "spring", stiffness: 460, damping: 21, mass: 0.55,
-  });
 }
