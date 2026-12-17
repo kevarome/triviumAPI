@@ -18,6 +18,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -65,6 +66,21 @@ public class QuizSession {
 
     private Integer score;
 
+    @Column(name = "round_mode", length = 16)
+    private String mode;
+    private Instant startedAt;
+    private Instant deadline;
+    private Integer passMark;
+    private Boolean instantFeedback;
+    private Integer durationSeconds;
+    private Instant savedAt;
+
+    @jakarta.persistence.Lob
+    private String savedState;
+
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     protected QuizSession() {
     }
 
@@ -76,6 +92,8 @@ public class QuizSession {
         this.player = player;
         this.token = token;
         this.dailyDate = dailyDate;
+        this.startedAt = Instant.now();
+        this.mode = dailyDate == null ? "practice" : "daily";
         this.questions.addAll(questions);
     }
 
@@ -95,6 +113,29 @@ public class QuizSession {
         return score;
     }
 
+    public Long getId() { return id; }
+    public User getPlayer() { return player; }
+    public String getMode() { return mode != null ? mode : dailyDate == null ? "practice" : "daily"; }
+    public void setMode(String mode) { this.mode = mode; }
+    public Instant getStartedAt() { return startedAt; }
+    public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
+    public Instant getCompletedAt() { return completedAt; }
+    public Instant getDeadline() { return deadline; }
+    public void setDeadline(Instant deadline) { this.deadline = deadline; }
+    public Integer getPassMark() { return passMark; }
+    public void setPassMark(Integer passMark) { this.passMark = passMark; }
+    public boolean isInstantFeedback() { return Boolean.TRUE.equals(instantFeedback); }
+    public void setInstantFeedback(boolean enabled) { this.instantFeedback = enabled; }
+    public Integer getDurationSeconds() { return durationSeconds; }
+    public void setDurationSeconds(Integer seconds) { durationSeconds = seconds; }
+    public String getSavedState() { return savedState; }
+    public Instant getSavedAt() { return savedAt; }
+
+    public void saveProgress(String state, Instant at) {
+        this.savedState = state;
+        this.savedAt = at;
+    }
+
     public Map<Long, List<Long>> getSubmittedChoices() {
         Map<Long, List<Long>> selections = new HashMap<>();
         submittedChoices.forEach((question, choice) -> selections.put(question, List.of(choice)));
@@ -105,17 +146,24 @@ public class QuizSession {
         return selections;
     }
 
-    public void recordSubmission(int score, Map<Long, List<Long>> choicesByQuestion) {
+    public void recordSubmission(int score, Map<Long, List<Long>> choicesByQuestion, Instant completedAt) {
         recordScore(score);
-        choicesByQuestion.forEach((question, choices) -> {
-            if (choices.size() == 1) {
-                submittedChoices.put(question, choices.getFirst());
-            } else {
-                for (long choice : choices) {
-                    multipleChoices.add(new SelectedChoice(question, choice));
-                }
+        this.completedAt = completedAt;
+        saveProgress(null, null);
+        if (startedAt != null && durationSeconds == null) {
+            durationSeconds = (int) Math.max(1, java.time.Duration.between(startedAt, completedAt).toSeconds());
+        }
+        choicesByQuestion.forEach(this::recordAnswer);
+    }
+
+    public void recordAnswer(long question, List<Long> choices) {
+        if (choices.size() == 1) {
+            submittedChoices.put(question, choices.getFirst());
+        } else {
+            for (long choice : choices) {
+                multipleChoices.add(new SelectedChoice(question, choice));
             }
-        });
+        }
     }
 
     public void recordScore(int score) {

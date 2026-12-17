@@ -8,10 +8,14 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.Optional;
+import java.util.List;
 
 public interface QuizSessionRepository extends JpaRepository<QuizSession, Long> {
     Optional<QuizSession> findByTokenAndPlayerId(String token, Long playerId);
 
+    List<QuizSession> findByPlayerIdAndSavedAtIsNotNullAndScoreIsNullOrderBySavedAtDesc(Long playerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<QuizSession> findByPlayerIdAndDailyDate(Long playerId, LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

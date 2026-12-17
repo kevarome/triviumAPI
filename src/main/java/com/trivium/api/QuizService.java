@@ -117,7 +117,7 @@ class QuizService {
             }
         }
 
-        session.recordSubmission(score, choiceByQuestion);
+        session.recordSubmission(score, choiceByQuestion, clock.instant());
         return completedResult(session, assigned.size(), review);
     }
 
