@@ -419,15 +419,155 @@ choices.addEventListener("change", event => {
   if (event.target.checked) playSelection(event.target.closest("label"), previous);
 });
 
-nextButton.addEventListener("click", () => {
-  if (submitting || !round || round.result || round.answers[round.index] === null) return;
-  if (round.index + 1 < round.questions.length) {
-    round.index++;
-    saveRound(round);
-    showQuestion();
-  } else {
-    submitAnswers();
+async function checkCurrentAnswer() {
+  const current = round;
+  const question = current.questions[current.index];
+  const selection = current.answers[current.index];
+  checking = choices.disabled = nextButton.disabled = true;
+  renderClearAnswer(round);
+  exitButton.disabled = true;
+  nextLabel.textContent = "Checking…";
+  byId("quiz-error").textContent = "";
+  try {
+    const feedback = await requestJson(`/api/quiz/${encodeURIComponent(current.sessionToken)}/check`, {
+      apiKey: currentPlayer().apiKey,
+      body: { questionId: question.id, ...(question.multiple ? { choiceIds: selection } : { choiceId: selection }) },
+    });
+    if (round !== current) return;
+    current.answers[current.index] = question.multiple
+      ? feedback.selectedChoices.map(choice => choice.id) : feedback.selectedChoiceId;
+    if (feedback.correct && mode === "practice") {
+      await advanceRound();
+      return;
+    }
+    current.feedback = {
+      correct: feedback.correct,
+      correctIds: question.multiple ? feedback.correctChoices.map(choice => choice.id) : [feedback.correctChoiceId],
+      explanation: ["review", "bookmarks"].includes(mode) ? feedback.explanation : undefined,
+    };
+    if (mode === "exam") (current.checkedAnswers ??= {})[current.index] = current.feedback;
+    saveRound(current);
+    renderAnswerState(true);
+  } catch (error) {
+    if (round !== current) return;
+    if (error.status === 401) {
+      rememberPlayer(null);
+      clearCurrentRound("Your player key wasn’t recognized. Use an existing key or enter a new player name.");
+    } else if (error.status === 404) {
+      clearCurrentRound("This quiz session is no longer available. Start a new round.");
+    } else {
+      choices.disabled = nextButton.disabled = false;
+      nextLabel.textContent = "Check answer again";
+      byId("quiz-error").textContent = error.message;
+    }
+  } finally {
+    checking = false;
+    exitButton.disabled = false;
+    if (round === current && !round.result) renderClearAnswer(current);
+    if (round === current && !round.result) renderExam(current);
+    if (round === current && current.feedback) nextButton.focus();
   }
+}
+
+function advanceRound() {
+  if (round.index + 1 === round.questions.length) {
+    if (!round.retry) return submitAnswers();
+    round.result = scoreRetry(round);
+    round.finishedAt = Date.now();
+    saveRound(round);
+    return showResult();
+  }
+  const dealtIndex = round.index;
+  round.index++;
+  delete round.feedback;
+  saveRound(round);
+  showQuestion(true, { dealtIndex });
+}
+
+nextButton.addEventListener("click", () => {
+  if (submitting || checking || exiting || !round || round.result) return;
+  if (mode === "exam") {
+    if (round.instantFeedback && !round.sent && !round.feedback && round.answers[round.index] !== null) {
+      return checkCurrentAnswer();
+    }
+    return examNext();
+  }
+  if (round.answers[round.index] === null) return;
+  if (round.retry && !round.feedback) {
+    round.feedback = checkRetryAnswer(round);
+    saveRound(round);
+    renderAnswerState(true);
+    nextButton.focus();
+    return;
+  }
+  if (round.instantFeedback && !round.dailyDate && !round.sent && !round.feedback) {
+    checkCurrentAnswer();
+    return;
+  }
+  advanceRound();
+});
+
+exitButton.addEventListener("click", () => {
+  if (!round || submitting || checking || exiting) return;
+  exitDialog.returnValue = "";
+  const savable = mode === "practice" && !round.sent;
+  byId("save-exit").hidden = !savable;
+  byId("exit-description").textContent = savable
+    ? "Save to continue on any device with your player key. Discard permanently deletes this attempt."
+    : "This attempt and its answers will be deleted.";
+  exitDialog.showModal();
+});
+
+exitDialog.addEventListener("close", async () => {
+  const saving = exitDialog.returnValue === "save" && mode === "practice";
+  if ((!saving && exitDialog.returnValue !== "exit") || !round || submitting || checking || exiting) return;
+  const nextWasDisabled = nextButton.disabled;
+  const choicesWereDisabled = choices.disabled;
+  exiting = exitButton.disabled = nextButton.disabled = choices.disabled = true;
+  try {
+    if (saving) {
+      await saveProgress(round);
+      exiting = exitButton.disabled = false;
+      clearCurrentRound();
+      return;
+    }
+    if (!round.retry) {
+      await requestJson(`/api/quiz/${encodeURIComponent(round.sessionToken)}`, {
+        apiKey: currentPlayer().apiKey, method: "DELETE",
+      }).catch(error => {
+        if (error.status !== 404) throw error;
+      });
+    }
+    saveRound(null, mode);
+    location.replace("/");
+  } catch (error) {
+    exiting = exitButton.disabled = false;
+    nextButton.disabled = nextWasDisabled;
+    choices.disabled = choicesWereDisabled;
+    byId("quiz-error").textContent = error.message;
+    exitButton.focus();
+  }
+});
+
+retryButton.addEventListener("click", async () => {
+  const screen = byId("results-screen");
+  if (screen.inert || screen.hidden || !round || !hasRetryMisses(round)) return;
+  screen.inert = true;
+  let card;
+  try {
+    card = await gatherMisses(byId("result-strip-items"), retryButton);
+  } finally {
+    screen.inert = false;
+  }
+  const retry = createRetryRound(round, mode);
+  retry.retry.sourceToken = round.retry?.sourceToken ?? round.sessionToken;
+  retry.startedAt = Date.now();
+  retry.settings = round.settings;
+  round = retry;
+  mode = "retry";
+  applyMode(mode);
+  saveRound(round);
+  showQuestion(true, { card });
 });
 
 byId("share-daily").addEventListener("click", () => copyDailyResult(round));
