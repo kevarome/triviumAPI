@@ -12,6 +12,9 @@ let cards = [null];
 let current = 0;
 let queuedClicks = 0;
 let settleShuffle;
+let lastTap = -Infinity;
+let pace = 0;
+let accelerate;
 let stopRiffle;
 
 export function deckCategory() {
@@ -63,15 +66,28 @@ export function finishDeckShuffle() {
 
 function finishClick() {
   queuedClicks = 0;
+  lastTap = -Infinity;
+  pace = 0;
   settleShuffle?.();
+}
+
+function shuffle(onReveal) {
+  const now = performance.now();
+  // A deliberate tap gets the full deal. Shorter intervals add momentum to
+  // both the card in flight and the next cards in the queue.
+  const interval = now - lastTap;
+  lastTap = now;
+  pace = interval > 500 ? 0 : Math.min(1, .32 * pace + (500 - interval) / 465);
+  if (settleShuffle) {
+    queuedClicks++;
+    accelerate();
+    return;
+  }
+  advance(onReveal);
 }
 
 function advance(onReveal) {
   if (button.disabled) return;
-  if (settleShuffle) {
-    queuedClicks++;
-    return;
-  }
 
   current = (current + 1) % cards.length;
   cue("shuffle");
@@ -87,11 +103,13 @@ function advance(onReveal) {
   front.after(outgoing);
   revealCard(onReveal);
 
-  const duration = 460;
+  const speed = pace;
+  const duration = 460 - speed * 260;
+  const arc = `translate(${-100 - speed * 25}%, ${-9 - speed * 12}%) rotate(${-28 - speed * 11}deg) scale(.94)`;
   const easeOut = "cubic-bezier(.18, .72, .25, 1)";
   const slideOut = outgoing.animate([
     { transform: "var(--deck-front-position)", zIndex: 4, opacity: 1, easing: easeOut },
-    { transform: "translate(-100%, -9%) rotate(-28deg) scale(.94)", zIndex: 4, opacity: 1, offset: .46 },
+    { transform: arc, zIndex: 4, opacity: 1, offset: .46 },
     { transform: "var(--deck-back-position)", zIndex: -1, opacity: 0 },
   ], { duration, fill: "both" });
   const reveal = front.animate([
@@ -100,9 +118,16 @@ function advance(onReveal) {
     { transform: "var(--deck-front-position)", opacity: 1 },
   ], { duration, fill: "both" });
 
+  accelerate = () => {
+    // Change playback rate in place to preserve the current position.
+    const rate = Math.max(1, duration / (460 - pace * 300));
+    for (const animation of [slideOut, reveal]) animation.updatePlaybackRate?.(rate);
+  };
+
   function settle() {
     if (settleShuffle !== settle) return;
     settleShuffle = undefined;
+    accelerate = undefined;
     outgoing.remove();
     slideOut.cancel();
     reveal.cancel();
@@ -119,7 +144,7 @@ function advance(onReveal) {
 export function bindCategoryDeck(onReveal) {
   const wrap = index => (index % cards.length + cards.length) % cards.length;
   stopRiffle = bindDeckRiffle(button, front, {
-    tap: () => advance(onReveal),
+    tap: () => shuffle(onReveal),
     begin() {
       finishClick();
       stack.dataset.shuffled = "";
