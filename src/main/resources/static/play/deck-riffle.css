@@ -4,5 +4,14 @@
 }
 .deck-shuffle:enabled { cursor: grab; }
 .deck-shuffle:enabled:active { cursor: grabbing; }
+.deck-stack[data-held] .art-card { animation: none; }
+.deck-stack[data-held] .middle {
+  translate: calc(var(--pull) * 4%) calc(var(--lift) * 1.6%);
+  rotate: calc(var(--pull) * 4deg);
+}
+.deck-stack[data-held] :is(.back, .deck-sheets) {
+  translate: calc(var(--pull) * 1.7%) calc(var(--lift) * .8%);
+  rotate: calc(var(--pull) * 1.8deg);
+}
 .deck-riffle-peer { pointer-events: none; }
 .deck-riffle-peer .art-core::after { animation: none; }
