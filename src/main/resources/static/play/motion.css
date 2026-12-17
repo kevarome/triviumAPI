@@ -147,8 +147,8 @@
 }
 
 @supports (background-clip: text) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    #welcome-title {
+  @media (forced-colors: none) {
+    :where(:root[data-motion="full"]) #welcome-title {
       background: linear-gradient(
         108deg,
         var(--ink) 30%,
@@ -162,6 +162,9 @@
       color: transparent;
       animation: title-tide 7s ease-in-out infinite;
     }
+    :where(:root[data-motion="full"]) .welcome-heading[data-draw-title] #welcome-title {
+      animation: title-fill-in 1.4s ease both, title-tide 7s 1.4s ease-in-out infinite;
+    }
   }
 }
 
@@ -171,7 +174,94 @@
   44%, 50% { background-position-x: 0%; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@keyframes title-trace-letter {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  8% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes title-trace-out {
+  0%, 79% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes title-fill-in {
+  0%, 79% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+:where(:root[data-motion="full"]) {
+  .button-label-character > span {
+    transition: transform 235ms var(--character-delay) cubic-bezier(.22, .8, .26, 1);
+  }
+  .action:enabled:focus-visible .button-label-character > span { transform: translateY(-50%); }
+}
+
+@media (hover: hover) {
+  :where(:root[data-motion="full"]) .action:enabled:hover .button-label-character > span { transform: translateY(-50%); }
+}
+
+:where(:root[data-motion="full"]) {
+  .deck-art::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -15%;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, #8188ff80, #626bdb4d 31%, transparent 60%);
+    animation: deck-glow-drift 13s ease-in-out infinite alternate;
+  }
+
+  @supports (offset-path: ellipse(50% 50%)) {
+    .deck-comet {
+      position: absolute;
+      width: 5px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #edffa2;
+      box-shadow: 0 0 8px 2px #dcff75a6;
+      offset-path: ellipse(50% 50%);
+      animation: deck-comet-pass 16s linear infinite;
+    }
+
+    .deck-comet::before {
+      content: "";
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      width: 23px;
+      height: 3px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, transparent, #daff84d9);
+    }
+  }
+
+  .deck-art .art-spark {
+    animation: star-twinkle 7.4s 750ms ease-in-out infinite both;
+  }
+
+  .deck-art .spark-far {
+    animation-duration: 9.1s;
+    animation-delay: 3.6s;
+  }
+
+  .deck-art .spark-upper-right {
+    animation-duration: 10.8s;
+    animation-delay: 5.2s;
+  }
+
+  @supports (offset-path: ellipse(50% 50%)) {
+    .deck-art .spark-upper-right {
+      animation: star-twinkle 10.8s 5.2s ease-in-out infinite both,
+        comet-star-glint 16s ease-in-out infinite;
+    }
+  }
+
+  .deck-art .spark-lower-left {
+    animation-duration: 8.3s;
+    animation-delay: 2.1s;
+  }
+
   .art-card {
     animation: deal-card 680ms cubic-bezier(.16, .8, .21, 1) backwards;
   }
@@ -189,6 +279,29 @@
       230% 0 / 240% 100% no-repeat;
     animation: sweep-foil 900ms 220ms cubic-bezier(.35, .1, .4, 1) both;
   }
+}
+
+@keyframes deck-glow-drift {
+  from { transform: translate(-24%, -16%); }
+  to { transform: translate(24%, 16%); }
+}
+
+/* Follow the upper arc, then wait offscreen before the next pass. */
+@keyframes deck-comet-pass {
+  0%, 10% { offset-distance: 52%; opacity: 0; }
+  14% { opacity: 1; }
+  33% { opacity: 1; }
+  39%, 100% { offset-distance: 97%; opacity: 0; }
+}
+
+@keyframes comet-star-glint {
+  0%, 33%, 42%, 100% { transform: scale(1); filter: none; }
+  36% { transform: scale(1.35); filter: brightness(1.6); }
+}
+
+@keyframes star-twinkle {
+  0%, 38%, 100% { opacity: .64; scale: .94; }
+  18% { opacity: 1; scale: 1.19; }
 }
 
 /* Individual translate preserves the artwork's resting rotation and perspective. */
