@@ -223,6 +223,13 @@ class QuizService {
         return question.getCategory() == QuestionCategory.OS ? OS_SOURCE_TAG.matcher(text).replaceFirst("") : text;
     }
 
+
+    static List<Long> selections(Answer answer) {
+        if ((answer.choiceId() == null) == (answer.choiceIds() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send either choiceId or choiceIds.");
+        }
+        return answer.choiceIds() == null ? List.of(answer.choiceId()) : answer.choiceIds();
+    }
     private static ResponseStatusException oneAnswerPerQuestion() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide one answer entry for each quiz question.");
     }
