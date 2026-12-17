@@ -55,6 +55,20 @@
           <button type="button" id="new-question" class="admin-button primary">New question</button>
         </div>
       </div>
+      <details id="reports-inbox">
+        <summary>Player reports <span id="report-count">Loading…</span></summary>
+        <div class="library-heading">
+          <p id="report-status" class="admin-muted" role="status"></p>
+          <button type="button" class="admin-button" id="refresh-reports">Refresh reports</button>
+        </div>
+        <p id="report-error" class="admin-error" role="alert"></p>
+        <ul id="report-list" class="question-list" role="list" aria-label="Open question reports"></ul>
+        <nav id="report-pages" class="pagination" aria-label="Report pages" hidden>
+          <button type="button" class="admin-button" id="reports-prev">Previous</button>
+          <span id="reports-page" class="admin-muted"></span>
+          <button type="button" class="admin-button" id="reports-next">Next</button>
+        </nav>
+      </details>
       <div class="library-filters">
         <label class="admin-field" for="filter-category">
           <span>Category</span>

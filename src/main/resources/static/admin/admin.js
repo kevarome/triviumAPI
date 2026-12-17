@@ -1,6 +1,7 @@
 import { adminRequest, quizCategories, setAdminKey } from "./admin-api.js";
 import { bindLibraryActions, openArchive } from "./library-actions.js";
 import { bindQuestionEditor, openQuestionEditor } from "./question-editor.js";
+import { clearReports, loadReports } from "./reports.js";
 
 const byId = id => document.getElementById(id);
 const signIn = byId("admin-sign-in");
@@ -96,6 +97,7 @@ function renderLibrary(results) {
 }
 
 async function loadQuestions(pageNumber = 0, notice = "") {
+  if (notice) loadReports();
   const errorLine = byId("library-error");
   errorLine.textContent = "";
   byId("library-notice").textContent = notice || "Loading questions…";
@@ -133,6 +135,7 @@ signIn.addEventListener("submit", async event => {
     signIn.reset();
     byId("admin-access").hidden = true;
     byId("question-library").hidden = false;
+    loadReports(0);
     byId("lock-admin").hidden = false;
     byId("library-heading").focus();
   } catch (error) {
@@ -147,6 +150,7 @@ signIn.addEventListener("submit", async event => {
 
 byId("lock-admin").addEventListener("click", () => {
   setAdminKey("");
+  clearReports();
   list.replaceChildren();
   categoryFilter.value = statusFilter.value = "";
   byId("library-error").textContent = byId("library-notice").textContent = "";
