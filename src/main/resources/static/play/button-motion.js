@@ -56,3 +56,50 @@ document.addEventListener("scroll", release, true);
 window.addEventListener("blur", release);
 window.addEventListener("resize", release);
 onMotionChange(release);
+
+// Use the closest edge at each crossing. A diagonal pass can enter through
+// the leading edge and slide out through the bottom, even on a wide button.
+const actions = ".action:not(:disabled), .play-cta, .deck-view-all:enabled";
+let highlighted;
+
+function edge(button, point) {
+  const { left, top, bottom, right } = button.getBoundingClientRect();
+  const distances = [point.clientX - left, right - point.clientX, point.clientY - top, bottom - point.clientY];
+  return ["0 100% 0 0", "0 0 0 100%", "0 0 100% 0", "100% 0 0 0"][distances.indexOf(Math.min(...distances))];
+}
+
+function clearFill(button) {
+  if (!button) return;
+  if (button === highlighted) highlighted = null;
+  delete button.dataset.fill;
+  button.style.removeProperty("--fill-edge");
+}
+
+document.addEventListener("pointerover", event => {
+  if (event.pointerType !== "mouse" || motionLevel() !== "full") return;
+  const button = event.target.closest(actions);
+  if (!button || button.contains(event.relatedTarget)) return;
+  if (highlighted !== button) clearFill(highlighted);
+  highlighted = button;
+  button.style.setProperty("--fill-edge", edge(button, event));
+  // Establish a fresh starting edge only after the previous wipe has ended.
+  if (!button.dataset.fill) {
+    button.dataset.fill = "start";
+    getComputedStyle(button, "::before").clipPath;
+  }
+  button.dataset.fill = "in";
+});
+
+document.addEventListener("pointerout", event => {
+  if (!highlighted?.contains(event.target) || highlighted.contains(event.relatedTarget)) return;
+  highlighted.style.setProperty("--fill-edge", edge(highlighted, event));
+  highlighted.dataset.fill = "out";
+  highlighted = null;
+});
+
+document.addEventListener("transitionend", event => {
+  if (event.pseudoElement === "::before" && event.propertyName === "clip-path"
+      && event.target.dataset.fill === "out") clearFill(event.target);
+});
+onMotionChange(() => document.querySelectorAll("[data-fill]").forEach(clearFill));
+window.addEventListener("blur", () => clearFill(highlighted));

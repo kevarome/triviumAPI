@@ -169,6 +169,31 @@ h1 { font: 800 clamp(4.5rem, 8.5vw, 7.8rem)/.98 var(--display); letter-spacing: 
   text-underline-offset: 4px;
 }
 .daily-cta:hover { color: var(--lime); }
+@media (forced-colors: none) {
+  :root[data-motion="full"] [data-fill]:not(:disabled) {
+    position: relative;
+    isolation: isolate;
+  }
+  :root[data-motion="full"] :is(.primary, .play-cta)[data-fill]:not(:disabled) {
+    background: var(--lime);
+    --wipe: linear-gradient(110deg, #eeffa1, #ebff89 66%, #d6ff91);
+  }
+  :root[data-motion="full"] [data-fill]:not(:disabled)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--wipe, linear-gradient(118deg, #49566e, #363f5b));
+    clip-path: inset(var(--fill-edge));
+    transition: clip-path 190ms ease-out;
+  }
+  :root[data-motion="full"] [data-fill="in"]:not(:disabled)::before {
+    clip-path: inset(0);
+    transition: clip-path 265ms cubic-bezier(.2, .75, .22, 1);
+  }
+}
 .totals { display: flex; margin-top: 26px; }
 .totals > div { display: flex; flex-direction: column-reverse; }
 .totals > div + div { margin-left: 27px; padding-left: 27px; border-left: 1px solid #4d5670; }
