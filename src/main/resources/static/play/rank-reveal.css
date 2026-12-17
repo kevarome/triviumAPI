@@ -38,5 +38,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.rank-reel-ghost { position: absolute; inset-block-start: 0; inset-inline-start: 0; color: var(--soft-ink); }
+#rank-current { display: flex; white-space: pre; }
+.rank-digit {
+  position: relative;
+  width: 1ch;
+  text-align: center;
+}
+:where(:root[data-motion="full"]) {
+  .rank-digit[data-before] {
+    --roll-from: 100%;
+    animation: roll-rank 440ms var(--roll-delay) cubic-bezier(.2,.75,.25,1) backwards;
+  }
+  [data-movement="down"] .rank-digit[data-before] { --roll-from: -100%; }
+  .rank-digit[data-before]::before {
+    content: attr(data-before);
+    position: absolute;
+    inset-inline: 0;
+    top: calc(-1 * var(--roll-from));
+    color: var(--soft-ink);
+  }
+}
+@keyframes roll-rank {
+  from { transform: translateY(var(--roll-from)); }
+  to { transform: translateY(0); }
+}
 .rank-population, .rank-error { color: var(--soft-ink); font-size: .875rem; }

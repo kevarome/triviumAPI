@@ -1,10 +1,9 @@
+import { motionLevel } from "./motion-preference.js";
+
 const byId = id => document.getElementById(id);
 const panel = byId("rank-line");
 const number = byId("rank-current");
-const reel = byId("rank-reel");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const integer = new Intl.NumberFormat();
-let roll;
 
 function asRank(placement) {
   return Number.isSafeInteger(placement?.rank) && placement.rank > 0
@@ -28,51 +27,38 @@ function movement(previous, current) {
   };
 }
 
-function clearRoll() {
-  for (const animation of roll?.animations ?? []) animation.cancel();
-  roll?.ghost?.remove();
-  roll = undefined;
-}
-
-reducedMotion.addEventListener("change", clearRoll);
-
-function animateRank(before, after) {
-  if (reducedMotion.matches || typeof number.animate !== "function") return;
-  const easing = "cubic-bezier(.18,.8,.24,1)";
-  const direction = before !== null && after > before ? -1 : 1;
-  const noMovement = before === after;
-  const animations = [number.animate([
-    { transform: noMovement ? "none" : `translateY(${direction * 90}%)`, opacity: .22 },
-    { transform: "none", opacity: 1 },
-  ], { duration: noMovement ? 280 : 520, easing })];
-
-  let ghost;
-  if (before !== null && !noMovement) {
-    ghost = document.createElement("span");
-    ghost.className = "rank-reel-ghost";
-    ghost.textContent = rankNumber(before);
-    reel.append(ghost);
-    animations.push(ghost.animate([
-      { transform: "none", opacity: .85 },
-      { transform: `translateY(${direction * -100}%)`, opacity: 0 },
-    ], { duration: 480, easing }));
+function renderRank(before, current, animate) {
+  const previous = before === null ? "" : integer.format(before);
+  const target = integer.format(current);
+  number.replaceChildren("#");
+  let changed = 0;
+  // Count from the units column so crossing a power of ten keeps the wheels aligned.
+  const oldDigits = Array.from(previous).filter(character => /\p{Nd}/u.test(character));
+  const cells = [];
+  for (const character of Array.from(target).reverse()) {
+    if (!/\p{Nd}/u.test(character)) {
+      cells.push(character);
+      continue;
+    }
+    const digit = document.createElement("span");
+    digit.className = "rank-digit";
+    digit.textContent = character;
+    const prior = oldDigits.pop();
+    if (animate && motionLevel() === "full" && prior !== character) {
+      digit.dataset.before = prior ?? "";
+      digit.style.setProperty("--roll-delay", `${changed++ * 36}ms`);
+    }
+    cells.push(digit);
   }
-
-  const activeRoll = { animations, ghost };
-  roll = activeRoll;
-  Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
-    if (roll === activeRoll) clearRoll();
-  });
+  number.append(...cells.reverse());
 }
 
 export function resetRankReveal() {
-  clearRoll();
   byId("rank-summary").textContent = "";
   panel.hidden = true;
 }
 
 export function showRankReveal(kind, previous, placement, animate = true) {
-  clearRoll();
   const current = asRank(placement);
   byId("rank-display").hidden = current === null;
   byId("rank-error").hidden = current !== null;
@@ -92,10 +78,9 @@ export function showRankReveal(kind, previous, placement, animate = true) {
   byId("rank-start-value").textContent = before === null ? "" : rankNumber(before);
   byId("rank-delta").textContent = change.label;
   byId("rank-delta").hidden = !change.label;
-  number.textContent = rankNumber(current);
+  renderRank(before, current, animate);
   byId("rank-population").textContent = `of ${count}`;
   const from = before === null ? "" : ` Started the round at ${rankNumber(before)}.`;
   const delta = change.label ? ` ${change.label}.` : "";
   byId("rank-summary").textContent = `${kind} rank ${rankNumber(current)} of ${count}.${from}${delta}`;
-  if (animate) animateRank(before, current);
 }
