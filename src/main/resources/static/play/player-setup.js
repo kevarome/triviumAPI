@@ -30,6 +30,64 @@ const mixedOptions = byId("mixed-category-options");
 const questionCount = byId("round-question-count");
 let catalog = null;
 let busy = false;
+let setupPlayer;
+let pendingSetup = null;
+const setupKey = username => username ? "trivium.practice.v1." + username : "trivium.guest-setup.v1";
+
+function rememberPractice() {
+  if (selectedMode() !== "practice" || !catalog) return;
+  // Keep each category's source choices, even when a shorter round hides its controls.
+  const setup = {
+    category: categorySelect.value, count: roundLength(), instantFeedback: byId("instant-feedback").checked,
+  };
+  const mixed = selectedMixedCategories();
+  if (mixed.length && mixed.length !== catalog.size) setup.categories = mixed;
+  for (const { field, key } of sourceFilters) setup[key] = selectedSources(field);
+  try {
+    localStorage.setItem(setupKey(currentPlayer()?.username), JSON.stringify(setup));
+  } catch {
+    // The live controls still work when browser storage is unavailable.
+  }
+}
+
+function applyPendingSetup() {
+  if (!pendingSetup || !catalog) return;
+  const setup = pendingSetup;
+  pendingSetup = null;
+  categorySelect.value = catalog.has(setup.category) ? setup.category : "";
+  const included = Array.isArray(setup.categories) ? setup.categories.filter(id => catalog.has(id)) : [];
+  for (const input of mixedOptions.querySelectorAll("input")) {
+    input.checked = !included.length || included.includes(input.value);
+  }
+  for (const { category, container, key } of sourceFilters) {
+    const available = catalog.get(category)?.sourceCounts;
+    for (const input of container.querySelectorAll("input")) {
+      input.checked = available?.[input.value] > 0
+        && Array.isArray(setup[key]) && setup[key].includes(Number(input.value));
+    }
+  }
+}
+
+function restorePractice(username) {
+  // Re-entering the welcome screen (including a Daily toggle) keeps unsent edits.
+  if (setupPlayer === username) return;
+  setupPlayer = username;
+  let setup;
+  try {
+    setup = JSON.parse(localStorage.getItem(setupKey(username)));
+  } catch {
+    // Treat missing or invalid preferences as a first visit.
+  }
+  if (username && !setup) return;
+  const size = String(setup?.count);
+  const lengths = [...countField.querySelectorAll("input")];
+  (lengths.find(input => input.value === size) ?? lengths.find(input => input.defaultChecked)).checked = true;
+  byId("instant-feedback").checked = setup?.instantFeedback === true;
+  advanced.open = false;
+  pendingSetup = setup ?? {};
+  applyPendingSetup();
+}
+
 function selectedMode() {
   return modeSelect.querySelector("input:checked").value;
 }
@@ -127,6 +185,24 @@ export async function refreshCategories() {
       categorySelect.value = selected;
     }
     setDeckCategories(active);
+    applyPendingSetup();
+    const url = new URL(location.href);
+    const target = url.searchParams.get("category");
+    if (target && catalog.has(target)) {
+      categorySelect.value = target;
+      const source = Number(url.searchParams.get("source"));
+      const group = sourceFilters.find(item => item.category === target);
+      const box = catalog.get(target).sourceCounts?.[source] > 0
+        ? group?.container.querySelector(`input[value="${source}"]`) : null;
+      group?.container.querySelectorAll("input").forEach(input => input.checked = input === box);
+      if (box) {
+        countField.querySelector('input[value="all"]').checked = true;
+        advanced.open = true;
+      }
+      url.searchParams.delete("category");
+      url.searchParams.delete("source");
+      history.replaceState(null, "", url);
+    }
     status.textContent = "";
   } catch {
     catalog = null;
@@ -139,6 +215,7 @@ export async function refreshCategories() {
 
 export function renderPlayerSetup(message = "") {
   const player = currentPlayer();
+  restorePractice(player?.username ?? null);
   byId("username-field").hidden = Boolean(player);
   usernameInput.disabled = Boolean(player);
   byId("returning-player").hidden = !player;
@@ -201,9 +278,13 @@ export function bindPlayerSetup(onStarted) {
     control.addEventListener("change", updateCategorySelectors);
   }
   categorySelect.addEventListener("change", updateCategorySelection);
+  byId("start-form").addEventListener("change", event => {
+    if (event.target.closest("#category, #count-field, #advanced-settings, #instant-feedback")) rememberPractice();
+  });
   bindCategoryDeck(category => {
     if (selectedMode() === "practice") categorySelect.value = category;
     updateCategorySelection();
+    rememberPractice();
   });
   mixedOptions.addEventListener("change", () => {
     updateCategorySky();
@@ -281,6 +362,7 @@ export function bindPlayerSetup(onStarted) {
       if (categories) settings.categories = categories;
       const body = mode === "daily" ? {} : { ...settings, category };
       const quiz = await requestJson(endpoint, { apiKey: player.apiKey, body });
+      if (mode === "practice") rememberPractice();
       onStarted(player, quiz, instantFeedback, body);
     } catch (error) {
       if (error.status === 401) {
