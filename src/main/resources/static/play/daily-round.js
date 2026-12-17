@@ -1,22 +1,34 @@
-import { requestJson } from "./quiz-session.js";
+import { renderDailyEmblem, renderDailySky } from "./daily-sky.js?v=glint";
+import { requestJson } from "./quiz-session.js?v=round-controls";
+import { setStartLabel } from "./button-label.js";
 
 const byId = id => document.getElementById(id);
 const utcDay = new Intl.DateTimeFormat(undefined, { timeZone: "UTC", dateStyle: "medium" });
+const welcomeScreen = byId("welcome-screen");
+const dailyInfo = byId("daily-info");
+let dailyInfoRequest = 0;
+let dailyInfoRefresh;
 
 export function modeFromLocation() {
-  return new URLSearchParams(location.search).get("mode") === "daily" ? "daily" : "practice";
+  const mode = new URLSearchParams(location.search).get("mode");
+  return ["daily", "retry", "review", "archive", "exam", "challenge", "bookmarks"].includes(mode) ? mode : "practice";
 }
 
 export function applyMode(mode) {
   const daily = mode === "daily";
-  document.querySelector(`#play-mode input[value="${mode}"]`).checked = true;
-  byId("daily-info").hidden = !daily;
-  for (const field of ["category-field", "count-field", "category-status"]) byId(field).hidden = daily;
-  byId("start-button").querySelector("[data-label]").textContent = startLabel(mode);
+  clearTimeout(dailyInfoRefresh);
+  document.querySelector(`#play-mode input[value="${daily ? "daily" : "practice"}"]`).checked = true;
+  dailyInfo.hidden = !daily;
+  welcomeScreen.querySelector(".deck-art").toggleAttribute("data-daily", daily);
+  if (!daily) renderDailySky();
+  for (const field of ["category-field", "count-field", "category-status", "instant-feedback-field"]) {
+    byId(field).hidden = daily;
+  }
+  setStartLabel(startLabel(mode));
 
   const url = new URL(location.href);
-  if (daily) {
-    url.searchParams.set("mode", "daily");
+  if (mode !== "practice") {
+    url.searchParams.set("mode", mode);
   } else {
     url.searchParams.delete("mode");
   }
@@ -31,12 +43,26 @@ export function getDailyChallenge() {
   return requestJson("/api/daily");
 }
 
+function isDailyWelcome() {
+  return !dailyInfo.hidden && !welcomeScreen.hidden;
+}
+
 export async function refreshDailyInfo() {
+  const request = ++dailyInfoRequest;
+  clearTimeout(dailyInfoRefresh);
   const close = byId("daily-close");
   close.textContent = "";
   try {
-    const { closesAt } = await getDailyChallenge();
+    const { date, closesAt } = await getDailyChallenge();
+    if (request !== dailyInfoRequest || !isDailyWelcome()) return;
     close.textContent = `Closes ${formatReset(closesAt)}.`;
+    renderDailySky(date);
+    const untilReset = Date.parse(closesAt) - Date.now();
+    if (untilReset > 0) {
+      dailyInfoRefresh = setTimeout(() => {
+        if (isDailyWelcome()) refreshDailyInfo();
+      }, untilReset + 1000);
+    }
   } catch {
     // The challenge can still be started if this advisory request fails.
   }
@@ -63,10 +89,11 @@ export function placementUrl(round) {
 
 export function renderResultMode(round) {
   const daily = Boolean(round.dailyDate);
+  renderDailyEmblem(round.dailyDate);
   const board = byId("result-leaderboard");
   board.href = daily ? boardUrl(round.dailyDate) : "/";
   board.textContent = daily ? "Daily standings" : "Leaderboard";
-  byId("result-kicker").textContent = daily ? `Daily Challenge · ${round.dailyDate}` : "Scorecard";
+  byId("result-kicker").textContent = daily ? `Daily Challenge · ${round.dailyDate}` : round.retry ? "Retry misses" : "Scorecard";
   byId("share-daily").hidden = !daily;
   byId("share-daily").textContent = "Copy result";
   byId("share-daily-label").hidden = true;
