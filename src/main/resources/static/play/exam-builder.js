@@ -2,8 +2,9 @@ import { currentPlayer, requestJson } from "./quiz-session.js?v=round-controls";
 import { rollNumber } from "./rolling-count.js";
 
 const byId = id => document.getElementById(id);
+const share = new URLSearchParams(location.search).get("exam");
 const controls = ["shuffleAnswers", "instantFeedback", "missedOnly", "excludeRecent"];
-let dialog, form, rows, actions, categories, available;
+let dialog, form, rows, actions, categories, presets, available;
 let requestNumber = 0;
 let generating = false;
 
@@ -18,6 +19,9 @@ const template = `
         <div class="exam-settings">
           <label class="field"><span class="field-caption">Exam name</span>
             <input name="examTitle" placeholder="Custom exam" maxlength="80" autocomplete="off">
+          </label>
+          <label class="field"><span class="field-caption">Saved presets</span>
+            <select id="exam-presets"></select>
           </label>
         </div>
         <div class="exam-sources">
@@ -45,6 +49,12 @@ const template = `
           <label><input name="missedOnly" type="checkbox">Previously missed only</label>
         </div>
         <p class="exam-note" id="exam-feedback-hint" hidden>Checking an answer locks it for the rest of this exam.</p>
+        <div class="exam-links">
+          <button id="exam-save" type="button" class="text-button">Save preset</button>
+          <button id="exam-share" type="button" class="text-button">Copy setup link</button>
+          <button id="exam-delete" type="button" class="text-button" hidden>Delete preset</button>
+        </div>
+        <input id="exam-link" aria-label="Share this exam setup" readonly hidden>
       </div>
       <div class="exam-footer">
         <p id="exam-status" role="status"></p>
@@ -59,6 +69,49 @@ const template = `
 function status(message = "", error = false) {
   byId("exam-status").textContent = message;
   byId("exam-status").toggleAttribute("data-error", error);
+}
+
+// Shared links carry only settings. Each player gets their own random draw and history filters.
+function parseConfig(value) {
+  const validNumber = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  if (!Array.isArray(value?.draws) || !validNumber(value.draws.length, 1, 100)
+      || typeof value.title !== "string" || value.title.length > 80
+      || !validNumber(value.minutes, 0, 1440) || !validNumber(value.passMark, 1, 100)
+      || !controls.every(key => typeof value[key] === "boolean")
+      || !value.draws.every(d => typeof d?.category === "string" && /^[A-Z_]{1,30}$/.test(d.category)
+        && (d.source === null || validNumber(d.source, 1, 1000)) && validNumber(d.count, 1, 1000))) {
+    throw new Error("This exam setup is invalid. Choose a new mix.");
+  }
+  return value;
+}
+
+const presetKey = "trivium.exam-presets.v1";
+
+function loadPresets() {
+  try {
+    const list = JSON.parse(localStorage.getItem(presetKey) || "[]");
+    return list.map(parseConfig);
+  } catch {
+    return [];
+  }
+}
+
+function displayPresets(list, title = "") {
+  presets = list;
+  const select = byId("exam-presets");
+  select.replaceChildren(new Option("New exam", ""), ...list.map(p => new Option(p.title, p.title)));
+  select.value = list.some(p => p.title === title) ? title : "";
+  byId("exam-delete").hidden = !select.value;
+}
+
+function savePresets(list, title) {
+  try {
+    localStorage.setItem(presetKey, JSON.stringify(list));
+    displayPresets(list, title);
+    status(title ? "Preset saved on this device." : "Preset removed.");
+  } catch {
+    status("This browser couldn’t save your presets. You can still copy the setup link.", true);
+  }
 }
 
 function readConfig() {
@@ -129,6 +182,7 @@ function addRow(draw) {
 }
 
 function clearStatus() {
+  byId("exam-link").hidden = true;
   status();
 }
 
@@ -197,6 +251,7 @@ function loadSetup(config, message) {
   form.reset();
   rows.replaceChildren();
   available = categories;
+  displayPresets(loadPresets(), config?.title);
   if (config) {
     form.elements.examTitle.value = config.title;
     form.elements.minutes.value = config.minutes;
@@ -208,6 +263,7 @@ function loadSetup(config, message) {
         ?? categories.find(c => c.id === "OS" && c.questionCount);
     addRow(current && { category: current.id, count: Math.min(10, current.questionCount) });
   }
+  byId("exam-link").hidden = true;
   return filterSources(message);
 }
 
@@ -252,6 +308,24 @@ async function generate(event) {
   }
 }
 
+async function copyLink() {
+  if (!form.reportValidity()) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(readConfig()));
+  const url = new URL("/play/index.html", location.origin);
+  url.searchParams.set("exam", btoa(String.fromCharCode(...bytes)));
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status("Setup link copied. Each player draws their own questions.");
+  } catch {
+    const input = byId("exam-link");
+    input.value = url.href;
+    input.hidden = false;
+    input.focus();
+    input.select();
+    status("Copy the selected setup link.");
+  }
+}
+
 export function bindBuilder(callbacks) {
   actions = callbacks;
   byId("game").insertAdjacentHTML("beforeend", template);
@@ -272,7 +346,34 @@ export function bindBuilder(callbacks) {
     addRow().focus();
     updateTotals();
   });
+  byId("exam-presets").addEventListener("change", event => {
+    loadSetup(presets.find(p => p.title === event.target.value));
+  });
   for (const key of ["missedOnly", "excludeRecent"]) {
     form.elements[key].addEventListener("change", () => filterSources());
+  }
+  byId("exam-save").addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+    const config = readConfig();
+    if (!config.title) {
+      status("Name this exam to save a preset.", true);
+      return form.elements.examTitle.focus();
+    }
+    savePresets([config, ...presets.filter(p => p.title !== config.title)], config.title);
+  });
+  byId("exam-delete").addEventListener("click", () => {
+    savePresets(presets.filter(p => p.title !== byId("exam-presets").value), "");
+  });
+  byId("exam-share").addEventListener("click", copyLink);
+  if (share !== null) {
+    const url = new URL(location.href);
+    url.searchParams.delete("exam");
+    history.replaceState(null, "", url);
+    try {
+      const json = new TextDecoder().decode(Uint8Array.from(atob(share), char => char.charCodeAt(0)));
+      openExam(parseConfig(JSON.parse(json)), "Shared exam loaded. Adjust the setup or generate a fresh attempt.");
+    } catch {
+      openExam(null, "Invalid setup link. Choose a new mix.");
+    }
   }
 }
