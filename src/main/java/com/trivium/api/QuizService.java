@@ -43,11 +43,16 @@ class QuizService {
     private final QuestionRepository questions;
     private final QuizSessionRepository sessions;
     private final Clock clock;
+    private final SmartReviewService smartReview;
+    private final RoundProgressService progress;
 
-    QuizService(QuestionRepository questions, QuizSessionRepository sessions, Clock clock) {
+    QuizService(QuestionRepository questions, QuizSessionRepository sessions, Clock clock,
+                SmartReviewService smartReview, RoundProgressService progress) {
         this.questions = questions;
         this.sessions = sessions;
         this.clock = clock;
+        this.smartReview = smartReview;
+        this.progress = progress;
     }
 
     @Transactional(readOnly = true)
@@ -97,7 +102,42 @@ class QuizService {
     }
 
     @Transactional
-    QuizResult submit(User player, String token, List<Answer> answers) {
+    AnswerReview check(User player, String token, Answer answer) {
+        QuizSession session = sessions.findForSubmission(token, player.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
+        if (session.getScore() != null || !(session.getMode().equals("practice")
+                || session.getMode().equals("review")
+                || session.getMode().equals("bookmarks")
+                || session.getMode().equals("exam") && session.isInstantFeedback() && !expired(session))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Immediate feedback is unavailable for this round.");
+        }
+        Question question = session.getQuestions().stream()
+                .filter(assigned -> assigned.getId().equals(answer.questionId())).findFirst()
+                .orElseThrow(QuizService::oneAnswerPerQuestion);
+        var locked = session.getSubmittedChoices().get(question.getId());
+        if (locked != null) {
+            return reviewAnswer(question, locked);
+        }
+        var selections = selections(answer);
+        AnswerReview review = reviewAnswer(question, selections);
+        session.recordAnswer(question.getId(), selections);
+        return review;
+    }
+
+    static List<Long> selections(Answer answer) {
+        if ((answer.choiceId() == null) == (answer.choiceIds() == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send either choiceId or choiceIds.");
+        }
+        return answer.choiceIds() == null ? List.of(answer.choiceId()) : answer.choiceIds();
+    }
+
+    private boolean expired(QuizSession session) {
+        return session.getDeadline() != null && !clock.instant().isBefore(session.getDeadline());
+    }
+
+    @Transactional
+    QuizResult submit(User player, String token, List<Answer> answers, List<Long> guesses, Integer durationSeconds) {
         QuizSession session = sessions.findForSubmission(token, player.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
         if (session.getScore() != null) {
@@ -112,14 +152,28 @@ class QuizService {
             throw oneAnswerPerQuestion();
         }
 
+        boolean exam = "exam".equals(session.getMode());
+        var locked = session.getSubmittedChoices();
         Map<Long, List<Long>> choiceByQuestion = new HashMap<>();
-        for (Answer answer : answers) {
-            if ((answer.choiceId() == null) == (answer.choiceIds() == null)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send either choiceId or choiceIds.");
+        if (expired(session)) {
+            // A late client can only score answers received before time ran out.
+            var checkpoint = progress.read(session);
+            if (checkpoint != null) {
+                answers = checkpoint.answers();
+                guesses = checkpoint.guesses();
+            } else {
+                answers = List.of();
+                guesses = List.of();
             }
-            List<Long> selections = answer.choiceIds() == null ? List.of(answer.choiceId()) : answer.choiceIds();
-            if (choiceByQuestion.putIfAbsent(answer.questionId(), selections) != null) {
-                throw oneAnswerPerQuestion();
+            assigned.forEach(question -> choiceByQuestion.put(question.getId(), List.of()));
+            answers.forEach(answer -> choiceByQuestion.put(answer.questionId(), examSelections(answer)));
+            choiceByQuestion.putAll(locked);
+        } else {
+            for (Answer answer : answers) {
+                var selected = exam ? examSelections(answer) : selections(answer);
+                if (choiceByQuestion.putIfAbsent(answer.questionId(), selected) != null) {
+                    throw oneAnswerPerQuestion();
+                }
             }
         }
 
@@ -131,13 +185,25 @@ class QuizService {
                 throw oneAnswerPerQuestion();
             }
 
-            AnswerReview answerReview = reviewAnswer(question, selections);
+            AnswerReview answerReview = selections.isEmpty() ? skipped(question) : reviewAnswer(question, selections);
+            if (locked.containsKey(question.getId())
+                    && !new HashSet<>(locked.get(question.getId())).equals(new HashSet<>(selections))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An answer with feedback is already locked.");
+            }
             review.add(answerReview);
             if (answerReview.correct()) {
                 score++;
             }
         }
 
+        if (List.of("practice", "exam", "review").contains(session.getMode())) {
+            smartReview.record(player, assigned, review, new HashSet<>(guesses));
+        }
+        if (durationSeconds != null && session.getStartedAt() != null) {
+            long wallTime = java.time.Duration.between(session.getStartedAt(), clock.instant()).toSeconds();
+            session.setDurationSeconds((int) Math.max(1, Math.min(wallTime, durationSeconds)));
+        }
+        choiceByQuestion.keySet().removeAll(locked.keySet());
         session.recordSubmission(score, choiceByQuestion, clock.instant());
         return completedResult(session, assigned.size(), review);
     }
@@ -152,10 +218,22 @@ class QuizService {
         List<Question> assigned = session.getQuestions();
         Map<Long, List<Long>> submittedChoices = session.getSubmittedChoices();
         // Rounds scored before answer review was introduced have no saved choices.
-        List<AnswerReview> review = submittedChoices.isEmpty() ? List.of() : assigned.stream()
-                .map(question -> reviewAnswer(question, submittedChoices.get(question.getId())))
+        List<AnswerReview> review = submittedChoices.isEmpty() && !"exam".equals(session.getMode())
+                ? List.of() : assigned.stream()
+                .map(question -> submittedChoices.containsKey(question.getId())
+                        ? reviewAnswer(question, submittedChoices.get(question.getId())) : skipped(question))
                 .toList();
         return completedResult(session, assigned.size(), review);
+    }
+
+    @Transactional
+    void discard(User player, String token) {
+        QuizSession session = sessions.findForSubmission(token, player.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
+        if (session.getScore() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This quiz has already been scored.");
+        }
+        sessions.delete(session);
     }
 
     StartedQuiz toDailyQuiz(QuizSession session) {
@@ -173,6 +251,21 @@ class QuizService {
         Instant revealAt = date == null ? null : dailyClosesAt(date);
         List<AnswerReview> visibleReview = revealAt != null && clock.instant().isBefore(revealAt) ? List.of() : review;
         return new QuizResult(session.getScore(), total, visibleReview, date, revealAt);
+    }
+
+    private static List<Long> examSelections(Answer answer) {
+        return answer.choiceId() == null && answer.choiceIds() == null ? List.of() : selections(answer);
+    }
+
+    private static AnswerReview skipped(Question question) {
+        var correct = question.getChoices().stream().filter(Choice::isCorrect)
+                .map(QuizService::toQuizChoice).toList();
+        if (correct.size() == 1) {
+            return new AnswerReview(question.getId(), quizText(question), null, "Unanswered",
+                    correct.getFirst().id(), correct.getFirst().text(), false, question.getExplanation(), null, null);
+        }
+        return new AnswerReview(question.getId(), quizText(question), null, "Unanswered",
+                null, null, false, question.getExplanation(), null, correct);
     }
 
     static AnswerReview reviewAnswer(Question question, List<Long> selections) {
@@ -223,13 +316,6 @@ class QuizService {
         return question.getCategory() == QuestionCategory.OS ? OS_SOURCE_TAG.matcher(text).replaceFirst("") : text;
     }
 
-
-    static List<Long> selections(Answer answer) {
-        if ((answer.choiceId() == null) == (answer.choiceIds() == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Send either choiceId or choiceIds.");
-        }
-        return answer.choiceIds() == null ? List.of(answer.choiceId()) : answer.choiceIds();
-    }
     private static ResponseStatusException oneAnswerPerQuestion() {
         return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide one answer entry for each quiz question.");
     }

@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -96,7 +97,18 @@ class QuizController {
     QuizResult submit(
             @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
             @Valid @RequestBody SubmitRequest request) {
-        return quizzes.submit(auth.requirePlayer(apiKey), request.sessionToken(), request.answers());
+        return quizzes.submit(auth.requirePlayer(apiKey), request.sessionToken(), request.answers(),
+                request.guesses() == null ? List.of() : request.guesses(), request.durationSeconds());
+    }
+
+    @PostMapping("/{token}/check")
+    @Operation(summary = "Lock a practice answer and reveal its feedback")
+    @SecurityRequirement(name = "playerKey")
+    ResponseEntity<AnswerReview> check(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
+            @PathVariable String token, @Valid @RequestBody Answer answer) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(quizzes.check(auth.requirePlayer(apiKey), token, answer));
     }
 
     @GetMapping("/{token}/result")
@@ -107,6 +119,16 @@ class QuizController {
             @PathVariable String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(quizzes.result(auth.requirePlayer(apiKey), token));
+    }
+
+    @DeleteMapping("/{token}")
+    @Operation(summary = "Delete an unfinished quiz attempt")
+    @SecurityRequirement(name = "playerKey")
+    ResponseEntity<Void> discard(
+            @Parameter(hidden = true) @RequestHeader(name = "X-API-KEY", required = false) String apiKey,
+            @PathVariable String token) {
+        quizzes.discard(auth.requirePlayer(apiKey), token);
+        return ResponseEntity.noContent().build();
     }
 
     record StartRequest(@Positive @Max(MAX_QUESTION_COUNT) Integer count, QuestionCategory category, Boolean all,
@@ -121,7 +143,8 @@ class QuizController {
     }
 
     record SubmitRequest(@NotBlank @Size(max = 36) String sessionToken,
-                         @NotNull @Size(min = 1) List<@NotNull @Valid Answer> answers) {
+                         @NotNull @Size(min = 1) List<@NotNull @Valid Answer> answers,
+                         List<@NotNull @Positive Long> guesses, @Positive Integer durationSeconds) {
     }
 
     record Answer(@NotNull @Positive Long questionId, @Positive Long choiceId,
