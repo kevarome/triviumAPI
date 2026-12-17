@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131f">
+  <title>My progress · TriviumAPI</title>
+  <link rel="preload" href="/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/play/category-sky.css">
+  <link rel="stylesheet" href="/play/category-theme.css">
+  <link rel="stylesheet" href="./atlas-cards.css">
+  <link rel="stylesheet" href="./profile.css">
+  <link rel="stylesheet" href="/play/motion-preference.css">
+  <script type="module" src="/play/motion-preference.js"></script>
+  <script type="module" src="./profile.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#progress">Skip to progress</a>
+  <header class="site-header">
+    <nav class="page-width" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="TriviumAPI home">
+        <i class="brand-mark" aria-hidden="true"></i>Trivium<span>API</span>
+      </a>
+      <div class="nav-links">
+        <a href="/play/index.html">Play</a>
+        <a href="/">Leaderboard</a>
+        <a href="/profile/" aria-current="page">Progress</a>
+      </div>
+    </nav>
+  </header>
+  <main class="page-width" id="progress">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow"><bdi id="username">Player profile</bdi></p>
+        <h1 id="title">My progress</h1>
+      </div>
+      <nav class="views" aria-label="Profile views" hidden>
+        <a href="#stats" id="stats-link">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9m7 8V3m7 14v-5"/></svg>Statistics
+        </a>
+        <a href="#atlas" id="atlas-link">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m1 8 6 4 5-8 7 5"/><circle cx="7" cy="12" r="1.6"/><circle cx="12" cy="4" r="1.6"/></svg>Star Atlas
+        </a>
+      </nav>
+    </header>
+    <section id="status" class="panel" role="status">
+      <p>Loading your progress…</p>
+      <a class="play-cta" href="/play/index.html" hidden>Go to Play <span aria-hidden="true">→</span></a>
+    </section>
+    <div id="stats-panel" hidden>
+      <dl class="panel metrics">
+        <div><dt>Accuracy</dt><dd id="accuracy"></dd><dd id="correct-count"></dd></div>
+        <div><dt>Rounds</dt><dd id="rounds"></dd><dd id="answers"></dd></div>
+        <div><dt>Mastered</dt><dd id="mastered"></dd><dd id="available"></dd></div>
+        <div><dt>Avg. time</dt><dd id="pace"></dd><dd>Per question</dd></div>
+        <div><dt>Daily streak</dt><dd id="streak"></dd><dd id="longest"></dd></div>
+      </dl>
+      <div class="stats-grid">
+        <section class="panel trend">
+          <div class="section-head">
+            <h2>Accuracy over time</h2>
+            <small id="window"></small>
+          </div>
+          <div id="chart" hidden>
+            <div class="scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+            <div id="plot">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+                    <stop stop-color="#d7f85a" stop-opacity=".26"/>
+                    <stop offset="1" stop-color="#d7f85a" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <polygon fill="url(#wash)"/>
+                <polyline vector-effect="non-scaling-stroke" />
+              </svg>
+            </div>
+          </div>
+          <p id="round-detail">Finish a round to see your accuracy.</p>
+        </section>
+        <section class="panel recommendation">
+          <p class="eyebrow" id="recommend-title">Up next</p>
+          <h2 id="recommend-name"></h2>
+          <p id="recommend-reason"></p>
+          <a class="play-cta" id="recommend-link" href="/play/index.html">Practice <span aria-hidden="true">→</span></a>
+          <div id="other-topics"></div>
+        </section>
+        <section class="panel categories">
+          <div class="section-head"><h2>By category</h2><a href="#atlas">Star Atlas ↗</a></div>
+          <div class="category-row column-head"><span>Category</span><span>Accuracy</span><span>Mastered</span></div>
+          <div id="categories"></div>
+          <p class="note">Answer a question correctly once to master it. Category stats cover the current practice bank and exclude daily rounds.</p>
+        </section>
+        <section class="panel misses">
+          <div class="section-head"><h2>Most missed</h2></div>
+          <div id="misses"></div>
+          <a class="review-link" href="/play/?review=1" hidden>Open Smart Review →</a>
+        </section>
+        <section class="panel history">
+          <div class="section-head"><h2>Recent rounds</h2><small id="history-count"></small></div>
+          <div id="history"></div>
+        </section>
+      </div>
+    </div>
+    <div id="atlas-panel" hidden>
+      <div class="atlas-layout">
+        <section class="panel sky">
+          <div class="section-head">
+            <h2>Constellations</h2>
+            <small id="stars"></small>
+          </div>
+          <div id="map" role="group" aria-label="Choose a constellation"></div>
+          <p class="note">Choose a constellation to see its milestones. Light every star to unlock a foil card in your deck.</p>
+        </section>
+        <section class="panel details" id="details" aria-live="polite" aria-atomic="true">
+          <div class="category-head">
+            <div>
+              <p class="eyebrow" id="earned"></p>
+              <h2 id="category-title"></h2>
+              <p id="mastery"></p>
+            </div>
+            <div class="foil-preview" aria-hidden="true"><span></span></div>
+          </div>
+          <ul id="milestones"></ul>
+          <p id="reward"></p>
+          <a class="play-cta" id="practice" href="/play/index.html">Practice category <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
