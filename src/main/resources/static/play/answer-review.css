@@ -37,6 +37,47 @@
   color: var(--soft-ink);
 }
 
+.review-filter-bar,
+.review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.review-filter-bar {
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.review-filters { gap: 6px; }
+
+.review-filters button {
+  min-height: 40px;
+  padding: 5px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--soft-ink);
+  background: #242b3f;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.review-filters button:hover { border-color: var(--lime); }
+
+.review-filters button[aria-pressed="true"] {
+  border-color: var(--lime);
+  color: var(--lime);
+  background: #293329;
+}
+
+#review-filter-count,
+#review-filter-empty {
+  color: var(--soft-ink);
+  font-size: .875rem;
+}
+
+#review-filter-empty { margin-top: 16px; }
+
 .review-list {
   display: grid;
   gap: 12px;
@@ -47,6 +88,7 @@
 
 .review-item {
   --answer-status: var(--lime);
+  position: relative;
   padding: clamp(14px, 2.5vw, 24px);
   border: 1px solid var(--edge);
   border-inline-start: 3px solid var(--answer-status);
@@ -55,10 +97,39 @@
   box-shadow: inset 0 1px 0 #ffffff06, 0 3px 8px #11172529;
   overflow-wrap: anywhere;
   transform-origin: center top;
+  scroll-margin-top: 24px;
 }
 
 .review-item[data-outcome="incorrect"] {
   --answer-status: #ffbaad;
+}
+
+.review-item[data-traced]::after {
+  content: "";
+  position: absolute;
+  inset: -1px -1px -1px -3px;
+  border: 1px solid var(--answer-status);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.review-item[data-traced] .field-caption { color: var(--answer-status); }
+@media (prefers-reduced-motion: no-preference) {
+  .review-item[data-traced]::after {
+    animation: trace-review 600ms cubic-bezier(.24,.56,.32,1) both;
+  }
+  .review-item[data-traced] .field-caption {
+    animation: print-review-number 280ms ease-out both;
+  }
+}
+@keyframes trace-review {
+  from { clip-path: polygon(0 0, 0 0, 0 0, 0 0, 0 2px); }
+  40% { clip-path: polygon(0 0, 100% 0, 100% 2px, 100% 2px, 0 2px); }
+  60% { clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 0 2px); }
+  to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 2px); }
+}
+@keyframes print-review-number {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 
 .review-item-heading {
