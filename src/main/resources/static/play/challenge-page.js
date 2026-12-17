@@ -1,4 +1,5 @@
 import { challengeScore, challengeUrl } from "./challenge.js";
+import { renderQuestionContent } from "./question-content.js?v=focus";
 import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
 
 const byId = id => document.getElementById(id);
@@ -8,8 +9,13 @@ const error = byId("duel-error");
 const copyStatus = byId("copy-status");
 const controls = byId("duel-controls");
 const message = byId("duel-message");
+const replay = byId("duel-replay");
+const autoplay = byId("duel-autoplay");
+const timeline = byId("duel-timeline");
 let refreshTimer;
+let playTimer;
 let info;
+let position = 0;
 
 function render(data) {
   info = data;
@@ -26,7 +32,7 @@ function render(data) {
   byId("duel-player").textContent = player ? "Playing as " + player.username : "";
   byId("duel-invite").hidden = !waiting && !(rematch && playable);
   byId("duel-url").value = challengeUrl(code);
-  controls.hidden = byId("duel-scores").hidden = !comparison;
+  replay.hidden = controls.hidden = byId("duel-scores").hidden = !comparison;
   byId("duel-deck").hidden = Boolean(comparison);
   const heading = byId("duel-heading");
   if (claimed) {
@@ -47,14 +53,15 @@ function render(data) {
     const diff = you.score - friend.score;
     heading.textContent = diff === 0 ? "It’s a tie" : diff > 0 ? "You won" : "You lost";
     const split = cards.filter(card => card.you.correct !== card.friend.correct).length;
-    message.textContent = split ? "Only one of you got " + split + (split === 1 ? " question" : " questions") + " right."
-      : "You matched on every question.";
+    message.textContent = split ? "Only one of you got " + split + (split === 1 ? " question" : " questions") + " right. Replay the round below."
+      : "You matched on every question. Replay the round below.";
     byId("duel-scores").replaceChildren(challengeScore(you, total), challengeScore(friend, total));
     byId("duel-again").textContent = data.nextCode ? "Open rematch" : "Rematch";
     if (restoreRound("challenge")?.challengeCode !== code) {
       byId("duel-back").href = "/play/index.html";
       byId("duel-back").textContent = "Back to play";
     }
+    buildReplay(cards);
   }
 }
 
@@ -160,6 +167,76 @@ byId("duel-again").addEventListener("click", async event => {
   }
 });
 
+function buildReplay(cards) {
+  timeline.replaceChildren(...cards.map((card, index) => {
+    const button = document.createElement("button");
+    const status = pick => pick.correct ? "correct" : "missed";
+    button.setAttribute("aria-label", "Question " + (index + 1) + ", you " + status(card.you) + ", friend " + status(card.friend));
+    for (const pick of [card.you, card.friend]) {
+      const mark = document.createElement("span");
+      mark.className = status(pick);
+      mark.textContent = pick.correct ? "✓" : "×";
+      button.append(mark);
+    }
+    button.addEventListener("click", () => selectCard(index));
+    return button;
+  }));
+  autoplay.hidden = cards.length === 1;
+  selectCard(0);
+}
+
+function choices(texts) {
+  const group = document.createElement("div");
+  for (const text of texts) {
+    const item = document.createElement("p");
+    renderQuestionContent(item, text);
+    group.append(item);
+  }
+  return group;
+}
+
+function answerCard(name, pick) {
+  const card = document.createElement("div");
+  card.className = "duel-pick " + (pick.correct ? "correct" : "missed");
+  const label = document.createElement("strong");
+  label.textContent = name + (pick.correct ? " · ✓ Correct" : " · × Missed");
+  card.append(label, choices(pick.selections));
+  return card;
+}
+
+function selectCard(index, play = false) {
+  clearTimeout(playTimer);
+  const { cards, friend } = info.comparison;
+  const card = cards[index];
+  timeline.children[position]?.removeAttribute("aria-current");
+  position = index;
+  const marker = timeline.children[position];
+  marker.setAttribute("aria-current", "step");
+  timeline.scrollLeft = marker.offsetLeft - (timeline.clientWidth - marker.offsetWidth) / 2;
+  byId("duel-position").textContent = "Question " + (index + 1) + " of " + cards.length;
+  byId("duel-prev").disabled = index === 0;
+  byId("duel-next").disabled = index + 1 === cards.length;
+  const prompt = document.createElement("h3");
+  renderQuestionContent(prompt, card.question);
+  const pair = document.createElement("div");
+  pair.className = "duel-pair";
+  pair.append(answerCard("You", card.you), answerCard(friend.name, card.friend));
+  const correct = document.createElement("div");
+  if (!card.you.correct && !card.friend.correct) {
+    correct.className = "duel-solution";
+    correct.append("Correct answer", choices(card.correct));
+  }
+  byId("duel-round").replaceChildren(prompt, pair, correct);
+  playTimer = play && index + 1 < cards.length ? setTimeout(() => selectCard(index + 1, true), 3500) : null;
+  autoplay.textContent = playTimer ? "Pause replay" : "Play replay";
+}
+
+byId("duel-prev").addEventListener("click", () => selectCard(position - 1));
+byId("duel-next").addEventListener("click", () => selectCard(position + 1));
+autoplay.addEventListener("click", () => selectCard(position === info.total - 1 ? 0 : position, !playTimer));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && playTimer) selectCard(position);
+});
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();
 });
