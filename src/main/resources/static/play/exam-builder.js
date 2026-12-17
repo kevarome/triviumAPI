@@ -1,6 +1,8 @@
-import { requestJson } from "./quiz-session.js?v=round-controls";
+import { currentPlayer, requestJson } from "./quiz-session.js?v=round-controls";
+import { rollNumber } from "./rolling-count.js";
 
 const byId = id => document.getElementById(id);
+const controls = ["shuffleAnswers", "instantFeedback", "missedOnly", "excludeRecent"];
 let dialog, form, rows, actions, categories, available;
 let requestNumber = 0;
 let generating = false;
@@ -26,10 +28,28 @@ const template = `
           <div id="exam-rows"></div>
           <p class="exam-note">Set a count for each source. Every attempt draws a fresh mix without duplicates.</p>
         </div>
+        <div class="exam-settings">
+          <label class="field"><span class="field-caption">Time limit (min)</span>
+            <input name="minutes" type="number" inputmode="numeric" min="0" max="1440" value="60" required>
+            <span class="exam-note" id="exam-timing"></span>
+          </label>
+          <label class="field"><span class="field-caption">Pass mark (%)</span>
+            <input name="passMark" type="number" inputmode="numeric" min="1" max="100" value="70" required>
+            <span class="exam-note" id="exam-target"></span>
+          </label>
+        </div>
+        <div class="exam-settings exam-switches">
+          <label><input name="shuffleAnswers" type="checkbox" checked>Shuffle answer choices</label>
+          <label><input name="instantFeedback" type="checkbox">Instant feedback</label>
+          <label><input name="excludeRecent" type="checkbox">Skip questions answered in the last 7 days</label>
+          <label><input name="missedOnly" type="checkbox">Previously missed only</label>
+        </div>
+        <p class="exam-note" id="exam-feedback-hint" hidden>Checking an answer locks it for the rest of this exam.</p>
       </div>
       <div class="exam-footer">
         <p id="exam-status" role="status"></p>
         <div class="exam-line">
+          <span id="exam-count" aria-live="polite"></span>
           <button id="exam-generate" type="submit" class="action primary">Generate exam <span aria-hidden="true">→</span></button>
         </div>
       </div>
@@ -49,7 +69,9 @@ function readConfig() {
   }));
   return {
     title: form.elements.examTitle.value.trim(), draws,
-    minutes: 60, passMark: 70, shuffleAnswers: true, instantFeedback: false, missedOnly: false, excludeRecent: false,
+    minutes: Number(form.elements.minutes.value),
+    passMark: Number(form.elements.passMark.value),
+    ...Object.fromEntries(controls.map(key => [key, form.elements[key].checked])),
   };
 }
 
@@ -94,10 +116,11 @@ function addRow(draw) {
   count.value = draw?.count ?? Math.min(10, fallback.questionCount || 1);
   category.addEventListener("change", () => {
     setSource(row, null);
+    updateTotals();
   });
   row.querySelector("button").addEventListener("click", () => {
     row.remove();
-    status();
+    clearStatus();
     updateTotals();
     byId("exam-add").focus();
   });
@@ -105,9 +128,32 @@ function addRow(draw) {
   return category;
 }
 
+function clearStatus() {
+  status();
+}
+
 function updateTotals() {
-  for (const row of rows.children) row.querySelector("button").disabled = rows.children.length === 1;
-  byId("exam-add").disabled = rows.children.length >= 100;
+  const { draws, passMark, instantFeedback, minutes } = readConfig();
+  const total = draws.reduce((sum, d) => sum + d.count, 0);
+  rollNumber(byId("exam-count"), total, total === 1 ? " question" : " questions");
+  rollNumber(byId("exam-target"), Math.ceil(total * passMark / 100), " correct to pass");
+  byId("exam-timing").textContent = minutes ? "Auto-submits at zero. Set 0 for untimed." : "Untimed";
+  byId("exam-feedback-hint").hidden = !instantFeedback;
+  byId("exam-add").disabled = draws.length >= 100 || !categories.length;
+  for (const [i, row] of [...rows.children].entries()) {
+    const d = draws[i];
+    const category = available.find(c => c.id === d.category);
+    const reserved = draws.reduce((sum, other, j) =>
+      j !== i && other.category === d.category && (!d.source || other.source === d.source) ? sum + other.count : sum, 0);
+    const capacity = d.source ? category?.sourceCounts?.[d.source] : category?.questionCount;
+    const limit = Math.max(0, Math.min(1000, (capacity ?? 0) - reserved));
+    row.querySelector("button").disabled = draws.length === 1;
+    const input = row.querySelector("input");
+    input.max = limit;
+    input.setCustomValidity(limit ? "" : "No questions available. Adjust your filters or sources.");
+    row.toggleAttribute("data-invalid", !input.validity.valid);
+    rollNumber(row.querySelector(".exam-limit"), limit, " available");
+  }
 }
 
 function busy(value) {
@@ -117,21 +163,52 @@ function busy(value) {
   form.setAttribute("aria-busy", String(value));
 }
 
+async function filterSources(message = "") {
+  const ticket = ++requestNumber;
+  const { missedOnly, excludeRecent } = readConfig();
+  busy(true);
+  status("Counting questions…");
+  try {
+    if (missedOnly || excludeRecent) {
+      const player = currentPlayer() ?? await actions.ensurePlayer();
+      if (!player) throw new Error("Sign in to filter by your previous answers.");
+      const data = await requestJson("/api/exams/sources?" + new URLSearchParams({ missedOnly, excludeRecent }),
+        { apiKey: player.apiKey });
+      if (ticket !== requestNumber) return;
+      available = data;
+    } else {
+      available = categories;
+    }
+    status(available.some(c => c.questionCount) ? message : "No matching questions. Try adjusting your filters.");
+  } catch (error) {
+    if (ticket !== requestNumber) return;
+    form.elements.missedOnly.checked = form.elements.excludeRecent.checked = false;
+    available = categories;
+    status(error.message || "Couldn't load your previous answers.", true);
+  } finally {
+    if (ticket === requestNumber) {
+      busy(false);
+      updateTotals();
+    }
+  }
+}
+
 function loadSetup(config, message) {
   form.reset();
   rows.replaceChildren();
   available = categories;
   if (config) {
     form.elements.examTitle.value = config.title;
+    form.elements.minutes.value = config.minutes;
+    form.elements.passMark.value = config.passMark;
+    for (const key of controls) form.elements[key].checked = config[key];
     for (const draw of config.draws) addRow(draw);
   } else {
     const current = categories.find(c => c.id === byId("category").value && c.questionCount)
         ?? categories.find(c => c.id === "OS" && c.questionCount);
     addRow(current && { category: current.id, count: Math.min(10, current.questionCount) });
   }
-  status(message);
-  busy(false);
-  updateTotals();
+  return filterSources(message);
 }
 
 export async function openExam(config = null, message = "") {
@@ -167,6 +244,7 @@ async function generate(event) {
     dialog.close();
     actions.start({ ...quiz, examConfig });
   } catch (error) {
+    if (error.status === 409) await filterSources();
     status(error.message || "Choose a player to start your exam.", true);
   } finally {
     generating = false;
@@ -184,10 +262,17 @@ export function bindBuilder(callbacks) {
   dialog.querySelector(".exam-x").addEventListener("click", () => dialog.close());
   dialog.addEventListener("cancel", event => { if (generating) event.preventDefault(); });
   dialog.addEventListener("close", () => requestNumber++);
+  form.addEventListener("input", () => {
+    clearStatus();
+    updateTotals();
+  });
   form.addEventListener("submit", generate);
   byId("exam-add").addEventListener("click", () => {
-    status();
+    clearStatus();
     addRow().focus();
     updateTotals();
   });
+  for (const key of ["missedOnly", "excludeRecent"]) {
+    form.elements[key].addEventListener("change", () => filterSources());
+  }
 }
