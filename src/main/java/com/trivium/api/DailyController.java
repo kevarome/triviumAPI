@@ -56,6 +56,21 @@ class DailyController {
                 .body(standings.findLeaderboard(daily.leaderboardDate(date), DailyService.QUESTION_COUNT));
     }
 
+    @GetMapping("/collection")
+    @SecurityRequirement(name = "playerKey")
+    ResponseEntity<java.util.List<DailyLeaderboardRepository.Stamp>> collection(
+            @RequestHeader(name = "X-API-KEY", required = false) String key, @RequestParam LocalDate month) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(standings.collection(month.withDayOfMonth(1), auth.requirePlayer(key).getId()));
+    }
+
+    @PostMapping("/archive")
+    @SecurityRequirement(name = "playerKey")
+    QuizController.StartedQuiz archive(@RequestHeader(name = "X-API-KEY", required = false) String key,
+                                       @RequestParam LocalDate date) {
+        return daily.archive(auth.requirePlayer(key), date);
+    }
+
     @GetMapping("/leaderboard/me")
     @Operation(summary = "Get the player's placement for a UTC challenge date")
     @SecurityRequirement(name = "playerKey")

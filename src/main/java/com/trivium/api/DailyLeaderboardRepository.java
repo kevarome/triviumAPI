@@ -48,21 +48,38 @@ class DailyLeaderboardRepository {
 
     Optional<DailyPlacement> findPlacement(LocalDate date, long playerId) {
         String personalRank = RANKED_PLAYERS + """
-                select player_rank, ranked_players
+                select player_rank, ranked_players, score
                 from ranked
                 where player_id = ?
                 """;
         return database.query(personalRank,
-                (row, index) -> new DailyPlacement(row.getLong("player_rank"), row.getLong("ranked_players")),
+                (row, index) -> new DailyPlacement(row.getLong("player_rank"), row.getLong("ranked_players"),
+                        row.getInt("score")),
                 date, playerId).stream().findFirst();
     }
 
     record DailyEntry(long rank, String username, int score) {
     }
 
+    record Stamp(LocalDate date, String token, int score, long rank, long players) {}
+
+    List<Stamp> collection(LocalDate month, long playerId) {
+        return database.query("""
+                select * from (
+                    select daily_date, token, player_id, score,
+                        rank() over (partition by daily_date order by score desc) as placement,
+                        count(*) over (partition by daily_date) as population
+                    from quiz_sessions
+                    where daily_date >= ? and daily_date < ? and score is not null
+                ) where player_id = ? order by daily_date
+                """, (row, index) -> new Stamp(row.getObject("daily_date", LocalDate.class), row.getString("token"),
+                row.getInt("score"), row.getLong("placement"), row.getLong("population")),
+                month, month.plusMonths(1), playerId);
+    }
+
     record DailyLeaderboard(LocalDate date, int total, List<DailyEntry> entries, long rankedPlayers) {
     }
 
-    record DailyPlacement(long rank, long rankedPlayers) {
+    record DailyPlacement(long rank, long rankedPlayers, int score) {
     }
 }

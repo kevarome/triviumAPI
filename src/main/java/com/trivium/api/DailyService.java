@@ -67,12 +67,29 @@ class DailyService {
         });
     }
 
-    private QuizSession createAttempt(User player, LocalDate date) {
-        DailyChallenge challenge = challenges.findById(date).orElseGet(() -> {
+    synchronized QuizController.StartedQuiz archive(User player, LocalDate date) {
+        if (!date.isBefore(today())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only closed challenges are available.");
+        }
+        return transactions.execute(status -> {
+            var session = new QuizSession(player, UUID.randomUUID().toString(), challenge(date).getQuestions());
+            session.setMode("archive");
+            session.setStartedAt(clock.instant());
+            return quizzes.toDailyQuiz(sessions.save(session));
+        });
+    }
+
+    private DailyChallenge challenge(LocalDate date) {
+        return challenges.findById(date).orElseGet(() -> {
             var selected = questions.saveAll(DailyQuestionDeck.forDate(date));
             return challenges.save(new DailyChallenge(date, selected));
         });
-        return sessions.save(new QuizSession(player, UUID.randomUUID().toString(), challenge.getQuestions(), date));
+    }
+
+    private QuizSession createAttempt(User player, LocalDate date) {
+        var session = new QuizSession(player, UUID.randomUUID().toString(), challenge(date).getQuestions(), date);
+        session.setStartedAt(clock.instant());
+        return sessions.save(session);
     }
 
     private LocalDate today() {
