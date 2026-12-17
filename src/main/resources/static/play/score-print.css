@@ -1,0 +1,59 @@
+/* A single advancing edge prints the ticket. Release the clip before the
+   perfect-round stars scatter beyond it at the end of the score count. */
+@media screen and (forced-colors: none) {
+  [data-score-print] .score-ticket {
+    --feed-time: 610ms;
+    --feed-ease: cubic-bezier(.28, .08, .32, 1);
+    --beam: #a6fffb;
+    --foil-left: #9feaff45;
+    --foil-right: #dcbaff38;
+    position: relative;
+    animation: print-ticket var(--feed-time) var(--feed-ease),
+      settle-ticket 460ms 910ms ease-out;
+  }
+  [data-score-print="gold"] .score-ticket {
+    --beam: #ffdb77;
+    --foil-left: #ffbe3961;
+    --foil-right: #ffe79b57;
+  }
+  [data-score-print] .score-ticket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(116deg, transparent 36%, var(--foil-left) 45%,
+      transparent 47%, #fff9 49%, var(--foil-right) 51%, transparent 61%)
+      120% 0 / 250% 100% no-repeat;
+    animation: print-beam var(--feed-time) var(--feed-ease),
+      print-foil 640ms var(--feed-time) cubic-bezier(.25, .1, .3, 1);
+  }
+  [data-score-print] .performance {
+    animation: print-ticket 210ms 235ms ease-out backwards;
+  }
+  /* The diagonal reflection replaces the smaller emblem glint. */
+  [data-score-print] .score-ticket .result-emblem::after { content: none; }
+}
+
+@keyframes print-ticket {
+  from { clip-path: inset(0 0 100%); }
+  to { clip-path: inset(0); }
+}
+@keyframes print-beam {
+  0%, 100% {
+    background: linear-gradient(0deg, white 1px, var(--beam) 2px, transparent 16px);
+    opacity: 0;
+  }
+  0% { translate: 0 -100%; }
+  12%, 82% { opacity: 1; }
+  100% { translate: 0 0; }
+}
+@keyframes print-foil {
+  from { background-position-x: 120%; opacity: 0; }
+  20%, 65% { opacity: .8; }
+  to { background-position-x: -20%; opacity: 0; }
+}
+@keyframes settle-ticket {
+  0%, 100% { scale: 1; }
+  26% { scale: 1.012; }
+}

@@ -19,6 +19,7 @@ welcomeTitle.addEventListener("animationend", event => {
 
 function finishAnimations() {
   screenVersion++;
+  document.getElementById("results-screen").removeAttribute("data-score-print");
   entrance?.complete();
   scoreCounter?.complete();
   entrance = scoreCounter = undefined;
@@ -103,6 +104,10 @@ export async function playEntrance(screen) {
     return;
   }
   const version = screenVersion;
+  if (screen.id === "results-screen") {
+    const score = screen.querySelector("#result-score").textContent;
+    screen.dataset.scorePrint = score === screen.querySelector("#result-total").textContent ? "gold" : "foil";
+  }
   const requested = performance.now();
   const motion = await library;
   // Don't replay an entrance after the reader has moved on or the screen has settled.
