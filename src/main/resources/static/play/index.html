@@ -133,42 +133,121 @@
             </div>
             <label id="category-field" class="field" for="category">
               <span class="field-caption">Category</span>
-              <select id="category" name="category">
-                <option value="">Mixed</option>
-              </select>
+              <span class="category-picker">
+                <span class="category-icon" aria-hidden="true"></span>
+                <select id="category" name="category">
+                  <option value="">Mixed</option>
+                </select>
+              </span>
             </label>
-            <label id="count-field" class="field" for="count">
-              <span class="field-caption">Round length</span>
-              <select id="count" name="count">
-                <option value="3">3 questions</option>
-                <option value="5" selected>5 questions</option>
-                <option value="10">10 questions</option>
-                <option value="all">All questions</option>
-              </select>
-            </label>
+            <fieldset id="count-field">
+              <legend class="field-caption">Round length</legend>
+              <div id="count" class="length-options">
+                <label><input type="radio" name="count" value="3">3</label>
+                <label><input type="radio" name="count" value="5" checked>5</label>
+                <label><input type="radio" name="count" value="10">10</label>
+                <label><input type="radio" name="count" value="all">All</label>
+              </div>
+            </fieldset>
           </div>
+          <details id="advanced-settings" hidden>
+            <summary><span>Question sources</span><span id="source-summary"></span></summary>
+            <fieldset id="mixed-categories" class="setup-options" hidden>
+              <legend class="field-caption">Include questions from</legend>
+              <div id="mixed-category-options" class="setup-checks"></div>
+            </fieldset>
+            <fieldset id="isa-quizzes" class="setup-options" aria-describedby="isa-quiz-hint" hidden>
+              <legend class="field-caption">ISA quizzes</legend>
+              <p id="isa-quiz-hint">Choose one or more quizzes. Leave all unchecked to include every ISA question.</p>
+              <div id="isa-quiz-options" class="setup-checks"></div>
+            </fieldset>
+            <fieldset id="os-exams" class="setup-options" aria-describedby="os-exam-hint" hidden>
+              <legend class="field-caption">OS quizzes and exams</legend>
+              <p id="os-exam-hint">Choose one or more sources. Leave all unchecked to include every OS question.</p>
+              <div id="os-exam-options" class="setup-checks"></div>
+            </fieldset>
+            <fieldset id="os-lectures" class="setup-options" aria-describedby="os-lecture-hint" hidden>
+              <legend class="field-caption">OS lectures</legend>
+              <p id="os-lecture-hint">Choose one or more lectures. Leave all unchecked to include every lecture question.</p>
+              <div id="os-lecture-options" class="setup-checks"></div>
+            </fieldset>
+          </details>
           <p id="category-status" class="category-status" role="status"></p>
+          <label id="instant-feedback-field" class="instant-feedback-field">
+            Instant feedback
+            <input id="instant-feedback" type="checkbox" role="switch">
+          </label>
           <p id="start-error" class="error-message" role="alert"></p>
-          <button id="start-button" class="action primary" type="submit">
-            <span data-label>Start quiz</span><span aria-hidden="true">→</span>
-          </button>
+          <div class="round-start">
+            <button id="start-button" class="action primary" type="submit">
+              <span data-label>Start quiz</span><span class="button-label-roll" aria-hidden="true" hidden></span><span aria-hidden="true">→</span>
+            </button>
+            <output id="round-question-count" aria-atomic="true" hidden></output>
+          </div>
         </form>
         <form id="key-form"></form>
       </div>
 
-      <div class="deck-art" aria-hidden="true">
-        <div class="deck-track"></div>
-        <div class="deck-stack">
-          <div class="art-card back"></div>
-          <div class="art-card middle"></div>
-          <div class="art-card front">
-            <div class="art-core">
-              <i class="card-corner top"></i><strong>?</strong><i class="card-corner bottom"></i>
+      <div class="deck-display">
+        <div class="deck-art">
+          <canvas class="deck-particles" aria-hidden="true"></canvas>
+          <div class="deck-track"><i class="deck-comet"></i></div>
+          <div id="category-sky" class="category-sky" aria-hidden="true"></div>
+          <div class="daily-sky" aria-hidden="true" hidden></div>
+          <div class="deck-stack">
+            <span class="deck-sheets" aria-hidden="true"></span>
+            <div class="art-card back"></div>
+            <div class="art-card middle"></div>
+            <div class="art-card front" aria-hidden="true">
+              <div class="art-core">
+                <i class="card-corner top"></i><strong>?</strong><i class="card-corner bottom"></i>
+              </div>
             </div>
+            <button class="deck-shuffle" type="button" aria-label="Browse quiz categories"
+                    aria-description="Press to advance one card, or drag left or right to browse." disabled></button>
           </div>
+          <span class="deck-status sr-only" role="status"></span>
+          <i class="art-spark spark-near"></i><i class="art-spark spark-far"></i>
+          <i class="art-spark spark-upper-right"></i><i class="art-spark spark-lower-left"></i>
         </div>
-        <i class="art-spark spark-near"></i><i class="art-spark spark-far"></i>
+        <div class="deck-view-actions">
+          <span class="deck-size" aria-hidden="true" hidden></span>
+          <button type="button" class="deck-view-all" aria-haspopup="dialog" aria-controls="category-hand" disabled>View all cards</button>
+        </div>
       </div>
+      <nav class="study-tools" aria-label="More ways to play">
+        <button id="build-exam" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg>
+          <span>Build exam<small>Custom rounds</small></span>
+        </button>
+        <button id="smart-review" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2"/></svg>
+          <span>Smart Review<small id="review-count">Study missed questions</small></span>
+        </button>
+        <button id="open-bookmarks" type="button" aria-haspopup="dialog" aria-controls="bookmarks-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z"/></svg>
+          <span>Bookmarks<small id="bookmark-count">Your study deck</small></span>
+        </button>
+        <button id="open-collection" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M9 15h6m-3-3v6"/></svg>
+          <span>Daily collection<small>Your sky calendar</small></span>
+        </button>
+        <a href="/profile/#atlas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l4-9 7 6 4-9M2 16h6m-3-3v6m8-6h6m-3-3v6M7 7h4M9 5v4m9-5h4m-2-2v4"/></svg>
+          <span>Star Atlas<small>Milestones &amp; styles</small></span>
+        </a>
+        <a href="/profile/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg>
+          <span>My statistics<small>Progress &amp; history</small></span>
+        </a>
+      </nav>
+      <dialog id="category-hand" class="category-hand" aria-labelledby="category-hand-title">
+        <header class="category-hand-header">
+          <h2 id="category-hand-title">Category cards</h2>
+          <button type="button" class="category-hand-close" aria-label="Close category cards" autofocus>×</button>
+        </header>
+        <div class="category-hand-grid"></div>
+      </dialog>
     </section>
 
     <section id="question-screen" class="game-panel round-panel" aria-labelledby="question-text" hidden>

@@ -44,7 +44,7 @@ export function renderPlayerSetup(message = "") {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ["start-button", "use-key", "switch-player", "count", "category", "play-mode"]) {
+  for (const id of ["start-button", "use-key", "switch-player", "count-field", "category", "play-mode"]) {
     byId(id).disabled = value;
   }
 }
@@ -110,7 +110,7 @@ export function bindPlayerSetup(onStarted) {
       usernameInput.focus();
       return;
     }
-    const length = byId("count").value;
+    const length = byId("count-field").querySelector(":checked").value;
     const category = categorySelect.value || null;
     const mode = byId("play-mode").querySelector("input:checked").value;
     const label = byId("start-button").querySelector("[data-label]");
