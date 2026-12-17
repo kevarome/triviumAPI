@@ -1,0 +1,152 @@
+/* Each card carries its ink and repeating engraving, including the two faces
+   that can be visible together during a swipe. Mixed keeps the lime deck. */
+.game-panel { --category-accent: var(--lime); }
+:is([data-category="GENERAL_KNOWLEDGE"], [value="GENERAL_KNOWLEDGE"]) {
+  --category-accent: #d7f85a;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path d='M11 2Q12 10 20 11Q12 12 11 20Q10 12 2 11Q10 10 11 2M31 25Q32 30 37 31Q32 32 31 37Q30 32 25 31Q30 30 31 25'/><circle cx='11' cy='31' r='1.2'/><circle cx='31' cy='11' r='1.2'/></svg>");
+}
+:is([data-category="SCIENCE_NATURE"], [value="SCIENCE_NATURE"]) {
+  --category-accent: #63edf7;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><g stroke='black' fill='none'><ellipse cx='22' cy='22' rx='20' ry='7'/><ellipse cx='22' cy='22' rx='20' ry='7' transform='rotate(60 22 22)'/><ellipse cx='22' cy='22' rx='20' ry='7' transform='rotate(-60 22 22)'/></g><circle cx='22' cy='22' r='2.5'/></svg>");
+}
+:is([data-category="GEOGRAPHY"], [value="GEOGRAPHY"]) {
+  --category-accent: #ffb456;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><path fill='none' stroke='black' d='M0 4C20 4 18 24 39 16S47 4 60 4M0 11C16 11 19 31 37 24S48 11 60 11M0 19C10 19 21 40 36 31S50 19 60 19M0 28C14 28 23 50 40 37S54 28 60 28M0 37C16 37 20 59 43 43S51 37 60 37M0 46C13 46 16 68 43 50S51 46 60 46'/></svg>");
+}
+:is([data-category="ARTS_CULTURE"], [value="ARTS_CULTURE"]) {
+  --category-accent: #ff9ccc;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'><g fill='none' stroke='black' transform='translate(0 -1)'><path d='M0 16Q15 -6 30 16T60 16M0 21Q15 -1 30 21T60 21M0 26Q15 4 30 26T60 26M0 46Q15 24 30 46T60 46M0 51Q15 29 30 51T60 51M0 56Q15 34 30 56T60 56M0 -4Q15 -26 30 -4T60 -4M0 -9Q15 -31 30 -9T60 -9'/></g></svg>");
+}
+:is([data-category="HISTORY"], [value="HISTORY"]) {
+  --category-accent: #f4d078;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><path fill='none' stroke='black' d='M0 2H40M0 18H40M0 22H40M0 38H40M0 5H16V12H10V9M20 15H4V8H7M20 5H36V12H30V9M40 15H24V8H27M0 25H16V32H10V29M20 35H4V28H7M20 25H36V32H30V29M40 35H24V28H27'/></svg>");
+}
+:is([data-category="DEVOPS"], [value="DEVOPS"]) {
+  --category-accent: #cd9bff;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path fill='none' stroke='black' d='M0 12H12L36 36H48M0 36H12L36 12H48M12 0V12M36 36V48M36 0V12M12 36V48'/><circle cx='12' cy='12' r='3'/><circle cx='36' cy='36' r='3'/><circle cx='36' cy='12' r='2'/><circle cx='12' cy='36' r='2'/></svg>");
+}
+:is([data-category="ISA"], [value="ISA"]) {
+  --category-accent: #6dbaff;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><g fill='none' stroke='black'><path d='M0 9H12L22 19H44M0 19H6L22 35H44M0 35H9M22 0V6L25 9H44M26 44V40M22 44V41L6 25H0M44 25H26M38 0V4'/><circle cx='24' cy='25' r='2'/><circle cx='11' cy='35' r='2'/><circle cx='38' cy='6' r='2'/></g></svg>");
+}
+:is([data-category="ISA_SECURITY"], [value="ISA_SECURITY"]) {
+  --category-accent: #ff8e82;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><path fill='none' stroke='black' d='M18 2L32 7V15Q32 26 18 34Q4 26 4 15V7ZM18 7L27 10V15Q27 23 18 28Q9 23 9 15V10ZM18 7V28M4 15H32'/></svg>");
+}
+:is([data-category="OS"], [value="OS"]) {
+  --category-accent: #71f0bd;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><g stroke='black' fill='none'><path d='M15 29H5V7H29V15M5 13H29M15 21H39M19 18H22M24 18H26'/><rect x='15' y='15' width='24' height='22' rx='2'/></g></svg>");
+}
+:is([data-category="OS_LECTURES"], [value="OS_LECTURES"]) {
+  --category-accent: #a4a8ff;
+  --category-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'><path fill='none' stroke='black' d='M22 5L41 15L22 25L3 15ZM3 22L22 32L41 22M3 29L22 39L41 29M13 15L22 10L31 15'/></svg>");
+}
+
+:is(.game-panel, .category-hand-card, .art-card[data-category]) {
+  --category-ink: color-mix(in srgb, #101423 88%, var(--category-accent));
+}
+.category-icon,
+#question-category,
+#result-category { color: var(--category-accent); }
+.category-icon .constellation-line { opacity: .88; }
+.category-icon .constellation-star { width: 2.5px; box-shadow: none; }
+.category-constellation { color: color-mix(in srgb, var(--category-accent) 72%, white); }
+.category-constellation .constellation-star { box-shadow: 0 0 8px currentColor; }
+#welcome-screen[data-category]:not([data-category=""]) .deck-art:not([data-daily])::after {
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--category-accent) 35%, transparent), transparent 62%);
+}
+
+/* The print lives below the type, so each motif can use the same mask on
+   bright paper, dark card backs and the score ticket. */
+.art-card[data-category] .art-core, .category-hand-face, .score-ticket {
+  isolation: isolate;
+}
+.art-card[data-category] .art-core::before,
+.category-hand-face::before,
+.result-layout[data-category]:not([data-category=""], [data-perfect]) .score-ticket:not(:has([data-daily]))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--category-accent);
+  mask: var(--category-pattern, none) center / 38px 38px repeat;
+  opacity: .1;
+  pointer-events: none;
+}
+.art-card.front[data-category] {
+  border-color: color-mix(in srgb, var(--category-accent) 45%, white);
+  background: linear-gradient(130deg, color-mix(in srgb, var(--category-accent) 48%, white),
+    var(--category-accent) 42%, color-mix(in srgb, var(--category-accent) 86%, black) 78%, var(--category-accent));
+  box-shadow: 2px 5px 0 color-mix(in srgb, var(--category-accent) 50%, black), 4px 8px 0 #13182473;
+}
+.art-card[data-category] .art-core {
+  color: var(--category-ink);
+  border-color: color-mix(in srgb, var(--category-ink) 75%, transparent);
+  background: radial-gradient(ellipse at 25% 20%, #ffffff72, transparent 63%);
+}
+.art-card[data-category] .art-core::before {
+  background: var(--category-ink);
+  opacity: .24;
+  mask-size: 24% auto;
+}
+.art-card[data-category] .art-core strong {
+  color: var(--category-ink);
+  outline-color: color-mix(in srgb, var(--category-ink) 60%, transparent);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--category-accent) 75%, white);
+}
+
+/* Match a picked card to its full-size face as it folds back into the deck. */
+.category-hand-card .category-hand-face {
+  border-color: color-mix(in srgb, var(--category-accent) 55%, #252f4b);
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--category-accent) 23%, #242d46), #202742 83%);
+}
+.category-hand-card .category-hand-constellation {
+  color: var(--category-accent);
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
+  background: #161d32;
+}
+.category-hand-constellation .constellation-star { box-shadow: 0 0 6px currentColor; }
+.category-hand-card:is(:hover, :focus-visible, [aria-pressed="true"]) .category-hand-face {
+  border-color: var(--category-accent);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--category-accent) 16%, transparent), 2px 4px 0 #111626;
+}
+.category-hand-card[aria-pressed="true"] .category-hand-face {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--category-accent) 58%, white), var(--category-accent));
+  color: var(--category-ink);
+}
+.category-hand-card[aria-pressed="true"] .category-hand-face::before { background: var(--category-ink); }
+.category-hand-card[aria-pressed="true"] .category-hand-count { color: inherit; }
+
+/* Category tint is reserved for progress. Feedback and action colors stay fixed. */
+.quiz-meter progress { accent-color: var(--category-accent); }
+.quiz-meter progress::-webkit-progress-value { background: var(--category-accent); }
+.quiz-meter progress::-moz-progress-bar { background: var(--category-accent); }
+.progress-segments > span::before {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--category-accent) 77%, black), var(--category-accent));
+}
+.progress-segments > [data-current] {
+  border-color: var(--category-accent);
+  background: color-mix(in srgb, var(--category-accent) 14%, #22293b);
+}
+
+.result-layout[data-category]:not([data-category=""], [data-perfect]) .score-ticket:not(:has([data-daily])) {
+  position: relative;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--category-accent) 14%, #222a40), #202738 85%);
+}
+.result-emblem:has(.category-emblem-pattern)::before {
+  border-color: color-mix(in srgb, var(--category-accent) 35%, white);
+  outline-color: var(--category-accent);
+  background: linear-gradient(125deg, #fffee6, var(--category-accent) 54%, color-mix(in srgb, var(--category-accent) 50%, #182137));
+}
+.result-emblem:has(.category-emblem-pattern) > i { display: none; }
+.result-emblem:has(.category-emblem-pattern)::after { border-radius: 50%; }
+.category-emblem-pattern {
+  position: relative;
+  width: 70%;
+  aspect-ratio: 1;
+  color: var(--category-ink);
+}
+.category-emblem-pattern .constellation-line { opacity: .9; box-shadow: 0 1px 0 #fff7; }
+.category-emblem-pattern .constellation-star { width: 7%; box-shadow: 0 1px 0 #fff8; }
