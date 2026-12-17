@@ -124,6 +124,64 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
   background: var(--lime);
   box-shadow: 0 0 0 5px #d7f85a25;
 }
+.recommendation {
+  background: radial-gradient(ellipse at right top, #5b6eab70, transparent 67%), #222b45;
+  border-color: #424d69;
+}
+.recommendation h2 { margin: 8px 0; font: 800 clamp(2rem, 3.3vw, 2.8rem)/1 var(--display); letter-spacing: -.015em; }
+#recommend-reason { color: #d0d8f2; font-size: .9rem; }
+#other-topics:not(:empty) { margin-top: 18px; }
+#other-topics a { border-top: 1px solid #46506b; padding: 8px 0; font-size: .86rem; text-decoration: none; }
+#other-topics a:last-child { padding-bottom: 0; }
+#other-topics a:hover, .category-row:hover, .review-link:hover { color: var(--lime); }
+.category-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 17%) minmax(83px, 22%);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.category-row > span + span { text-align: right; }
+.category-row > span:last-child { color: var(--muted); }
+.column-head { color: var(--muted); font: .7rem var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.accuracy-bar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  background: linear-gradient(to right, var(--category-accent) var(--accuracy), var(--line) var(--accuracy));
+  border-radius: 4px;
+}
+.categories .note { margin-top: 14px; }
+.category-row:not(.column-head), .miss + .miss, .round + .round, #milestones li { border-top: 1px solid var(--line); }
+.miss { padding: 14px 0; }
+.miss:first-child { padding-top: 0; }
+.miss small { color: var(--category-accent); }
+.miss p {
+  margin-top: 3px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+.review-link { display: inline-block; margin-top: 12px; }
+.history { grid-column: 1 / -1; }
+.round {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr .8fr .8fr .7fr;
+  gap: 8px;
+  align-items: center;
+  padding-block: 12px;
+  font-size: .88rem;
+}
+.round span:first-child, .round span:nth-child(4) { color: var(--muted); }
+.round > :nth-child(n+4) { text-align: right; }
+.round strong:last-child { color: var(--lime); }
+
 @media (prefers-reduced-motion: no-preference) {
   #stats-panel, #atlas-panel { animation: rise 290ms ease-out; }
   .play-cta, #map button, .symbol, .views a { transition: translate 190ms ease, color 190ms ease, background-color 190ms ease; }
@@ -136,6 +194,7 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
   .stats-grid, .atlas-layout { grid-template-columns: minmax(0, 1fr); }
   .masthead { margin-bottom: 16px; }
   .metrics { row-gap: 17px; }
+  .round { font-size: .8rem; }
 }
 @media (max-width: 680px) {
   .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -143,19 +202,29 @@ h1 { font-size: clamp(3.5rem, 6vw, 5rem); margin: 6px 0 0; }
   .metrics > div:nth-child(n+4) { grid-column: span 3; }
   .metrics > div:nth-child(4) { padding-left: 0; border-left: none; }
   .metrics dd:last-child { font-size: .72rem; }
+  .round { grid-template-columns: 1.4fr 1fr 1fr; }
+  .round strong:nth-child(2) { grid-area: 1 / 1; }
+  .round span:first-child { grid-area: 2 / 1; }
+  .round span:nth-child(4) { grid-area: 2 / 2; }
+  .round span:nth-child(3) { grid-area: 1 / 2; }
+  .round > :nth-child(n+3) { text-align: right; }
 }
 @media (max-width: 560px) {
   .views { width: 100%; }
   .views a { flex: 1; padding-inline: 2px; }
+  .category-row, #map button { font-size: .78rem; }
   #plot button { width: 14px; }
   .metrics > div + div { padding-left: 9px; }
   .metrics > div:nth-child(4) { padding-left: 0; }
   .metrics dd { font-size: 1.85rem; }
+  .column-head { font-size: .64rem; }
 }
 @media (max-width: 410px) {
   .brand span { display: none; }
   .nav-links { gap: 10px; }
   .nav-links a { font-size: .72rem; }
+  .category-row { grid-template-columns: 1fr 53px 64px; gap: 6px; }
+  .category-row > span { overflow-wrap: anywhere; }
   .panel { padding: 14px; }
   #map button, .panel small { font-size: .72rem; }
 }
