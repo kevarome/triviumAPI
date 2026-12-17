@@ -1,10 +1,12 @@
 import { currentPlayer, requestJson } from "../play/quiz-session.js?v=round-controls";
+import { renderCategoryConstellation } from "../play/category-sky.js?v=category-hand";
 
 const byId = id => document.getElementById(id);
 const set = (id, value) => { byId(id).textContent = value; };
 const number = value => value.toLocaleString();
 const percent = (correct, total) => total ? `${Math.round(100 * correct / total)}%` : "—";
 const count = (total, unit) => `${number(total)} ${unit}${total === 1 ? "" : "s"}`;
+const earned = category => category.stars.filter(star => star.earned).length;
 const dateTime = new Intl.DateTimeFormat(undefined, {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
 });
@@ -93,7 +95,7 @@ function renderRecommendation({ categories, weakTopics }) {
   }
   const next = categories.find(category => !category.unlocked);
   set("recommend-name", next?.label ?? "Daily Challenge");
-  set("recommend-reason", next ? "Keep practicing this category." : "Try today’s five shared questions.");
+  set("recommend-reason", next ? "Light the next star in this constellation." : "Try today’s five shared questions.");
   byId("recommend-link").href = next ? practiceUrl(next.id) : "/play/index.html?mode=daily";
 }
 
@@ -111,7 +113,7 @@ function renderStats(data) {
   renderRecommendation(data);
   for (const c of data.categories) {
     const row = node("a", null, "category-row");
-    row.href = practiceUrl(c.id);
+    row.href = "#atlas/" + c.id;
     row.dataset.category = c.id;
     const label = node("span", c.label);
     const bar = node("span", null, "accuracy-bar");
@@ -143,6 +145,74 @@ function renderStats(data) {
   }
 }
 
+function selectCategory(category) {
+  for (const button of byId("map").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.category === category.id));
+  }
+  const panel = byId("details");
+  panel.dataset.category = category.id;
+  panel.toggleAttribute("data-unlocked", category.unlocked);
+  set("earned", `${earned(category)} of ${category.stars.length} stars`);
+  set("category-title", category.label);
+  set("mastery", `${number(category.mastered)} / ${number(category.available)} mastered`);
+  renderCategoryConstellation(panel.querySelector(".foil-preview span"), category.id);
+  byId("milestones").replaceChildren(...category.stars.map(star => {
+    const row = node("li", star.label);
+    row.toggleAttribute("data-earned", star.earned);
+    row.prepend(node("span", star.earned ? "★" : "☆"));
+    return row;
+  }));
+  set("reward", category.unlocked ? "Foil card unlocked · Equipped in your deck" : "Reward · Foil category card");
+  byId("practice").href = practiceUrl(category.id);
+}
+
+function renderMap(categories) {
+  let lit = 0;
+  let available = 0;
+  for (const c of categories) {
+    const button = node("button");
+    button.dataset.category = c.id;
+    const stars = earned(c);
+    lit += stars;
+    available += c.stars.length;
+    const symbol = node("span", null, "symbol");
+    symbol.setAttribute("aria-hidden", "true");
+    renderCategoryConstellation(symbol, c.id);
+    // Each milestone lights the next portion of the original card's strokes.
+    for (const selector of [".constellation-star", ".constellation-line"]) {
+      const parts = symbol.querySelectorAll(selector);
+      const active = Math.floor(parts.length * stars / c.stars.length);
+      parts.forEach((part, index) => part.classList.toggle("lit", index < active));
+    }
+    button.append(symbol, node("strong", c.label), node("small", stars + " / " + c.stars.length + " ★"));
+    button.addEventListener("click", () => {
+      history.replaceState(null, "", "#atlas/" + c.id);
+      selectCategory(c);
+      if (matchMedia("(max-width: 820px)").matches) byId("details").scrollIntoView({ block: "nearest" });
+    });
+    byId("map").append(button);
+  }
+  set("stars", `${lit} of ${available} stars`);
+}
+
+function changeView(categories) {
+  const [view, category] = location.hash.split("/");
+  const atlas = view === "#atlas";
+  byId("stats-panel").hidden = atlas;
+  byId("atlas-panel").hidden = !atlas;
+  byId("stats-link").removeAttribute("aria-current");
+  byId("atlas-link").removeAttribute("aria-current");
+  byId(atlas ? "atlas-link" : "stats-link").setAttribute("aria-current", "page");
+  set("title", atlas ? "Star Atlas" : "My progress");
+  document.title = byId("title").textContent + " · TriviumAPI";
+  if (atlas) {
+    const selected = categories.find(c => c.id === category)
+      ?? categories.toSorted((a, b) => earned(b) - earned(a))[0];
+    selectCategory(selected);
+  }
+  window.scrollTo(0, 0);
+}
+
 function showStatus(message) {
   byId("status").querySelector("p").textContent = message;
   byId("status").querySelector("a").hidden = false;
@@ -150,15 +220,18 @@ function showStatus(message) {
 
 async function load() {
   const player = currentPlayer();
-  if (!player) return showStatus("Choose a player name or use your player key on the Play screen to see your private statistics.");
+  if (!player) return showStatus("Choose a player name or use your player key on the Play screen to see your private statistics and Star Atlas.");
   try {
     const data = await requestJson("/api/profile", { apiKey: player.apiKey });
     set("username", data.username);
     renderStats(data);
+    renderMap(data.categories);
     byId("status").hidden = true;
-    byId("stats-panel").hidden = false;
-    document.querySelector(".categories a").hidden = true;
+    document.querySelector(".views").hidden = false;
+    byId("atlas-link").hidden = !data.categories.length;
     document.querySelector(".categories").hidden = !data.categories.length;
+    window.addEventListener("hashchange", () => changeView(data.categories));
+    changeView(data.categories);
   } catch (error) {
     showStatus(error.status === 401 ? "Use a valid player key on the Play screen to view your progress."
       : "Couldn’t load your progress. Reload this page to try again.");
