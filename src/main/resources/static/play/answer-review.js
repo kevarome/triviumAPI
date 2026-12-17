@@ -1,10 +1,19 @@
+import { renderQuestionContent } from "./question-content.js?v=focus";
+import { attachQuestionTools } from "./question-tools.js";
+import { motionLevel, onMotionChange } from "./motion-preference.js";
+
 const list = document.getElementById("review-list");
 const unavailable = document.getElementById("review-unavailable");
 const toggle = document.getElementById("review-link");
 const toggleLabel = toggle.querySelector("[data-review-label]");
 const panel = document.getElementById("answer-review-panel");
 const title = document.getElementById("review-title");
-const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const strip = document.getElementById("result-strip");
+const stripItems = document.getElementById("result-strip-items");
+const filterBar = document.getElementById("review-filter-bar");
+const filters = document.getElementById("review-filters");
+const filterCount = document.getElementById("review-filter-count");
+const filterEmpty = document.getElementById("review-filter-empty");
 const unfoldEase = "cubic-bezier(.35, 0, .25, 1)";
 const unfoldDuration = 400;
 const reviewScrollLead = 40;
@@ -12,6 +21,30 @@ const reviewScrollLead = 40;
 let expanded = false;
 let panelAnimation;
 let cardAnimations = [];
+let activeFilter = "all";
+let traceObserver;
+let tracedItem;
+
+function clearTrace() {
+  traceObserver?.disconnect();
+  tracedItem?.removeAttribute("data-traced");
+  tracedItem = undefined;
+}
+
+function traceReviewItem(item) {
+  tracedItem = item;
+  if (!canAnimateReview() || !window.IntersectionObserver) {
+    item.setAttribute("data-traced", "");
+    return;
+  }
+  // A long review can take several frames to scroll to the requested question.
+  traceObserver = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting || observer !== traceObserver || tracedItem !== item) return;
+    observer.disconnect();
+    item.setAttribute("data-traced", "");
+  }, { rootMargin: "0px 0px -32px 0px" });
+  traceObserver.observe(item.querySelector(".review-item-heading"));
+}
 
 function cancelAnimations() {
   panelAnimation?.cancel();
@@ -30,12 +63,12 @@ function scrollToTitle(behavior) {
 }
 
 function canAnimateReview() {
-  return !motionPreference.matches && typeof panel.animate === "function";
+  return motionLevel() === "full" && typeof panel.animate === "function";
 }
 
 function revealCards(delay) {
   // Give the heading time to scroll into view before the first card arrives.
-  cardAnimations = Array.from(list.children).slice(0, 6).map((card, index) => card.animate([
+  cardAnimations = Array.from(list.children).filter(card => !card.hidden).slice(0, 6).map((card, index) => card.animate([
     { opacity: 0, transform: "translateY(16px) scale(.985)" },
     { opacity: 1, transform: "translateY(0) scale(1)" },
   ], { duration: 460, delay: delay + index * 85, fill: "backwards", easing: unfoldEase }));
@@ -65,7 +98,8 @@ function animatePanel(from, scrollOnOpen, reveal) {
   if (reveal) revealCards(scrollOnOpen ? unfoldDuration + reviewScrollLead : 120);
 }
 
-function setExpanded(open, moveFocus) {
+function setExpanded(open, moveFocus, unfold = true) {
+  clearTrace();
   const from = panel.hidden ? 0 : panel.getBoundingClientRect().height;
   expanded = open;
   toggle.setAttribute("aria-expanded", String(open));
@@ -78,26 +112,67 @@ function setExpanded(open, moveFocus) {
     if (panel.contains(document.activeElement)) toggle.focus();
     panel.inert = true;
   }
-  animatePanel(from, open && moveFocus, open && !list.hidden);
+  if (unfold) animatePanel(from, open && moveFocus, open && !list.hidden);
+  else {
+    cancelAnimations();
+    settlePanel();
+  }
 }
 
 export function resetAnswerReview() {
+  clearTrace();
   cancelAnimations();
   expanded = false;
+  activeFilter = "all";
   toggle.setAttribute("aria-expanded", "false");
   toggleLabel.textContent = "Review answers";
   settlePanel();
 }
 
+function applyReviewFilter(filter) {
+  clearTrace();
+  activeFilter = filter;
+  for (const button of filters.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+  }
+  let shown = 0;
+  for (const item of list.children) {
+    item.hidden = filter === "marked" ? !item.hasAttribute("data-marked")
+      : filter !== "all" && item.dataset.outcome !== filter;
+    if (!item.hidden) shown++;
+  }
+  const total = list.children.length;
+  filterCount.textContent = total ? `${shown} of ${total} questions` : "";
+  filterEmpty.hidden = !total || shown > 0;
+  filterEmpty.textContent = filterEmpty.hidden ? "" : `No ${filter} answers in this round.`;
+}
+
 toggle.addEventListener("click", () => setExpanded(!expanded, true));
+filters.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button || button.dataset.filter === activeFilter) return;
+  cancelAnimations();
+  settlePanel();
+  applyReviewFilter(button.dataset.filter);
+});
+stripItems.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  const item = button && list.children[Number(button.value)];
+  if (!item) return;
+  if (item.hidden) applyReviewFilter("all");
+  setExpanded(true, false, false);
+  item.querySelector("h3").focus({ preventScroll: true });
+  item.scrollIntoView({ block: "start", behavior: canAnimateReview() ? "smooth" : "auto" });
+  traceReviewItem(item);
+});
 panel.addEventListener("keydown", event => {
   if (event.key === "Escape" && expanded) {
     event.preventDefault();
     setExpanded(false, false);
   }
 });
-motionPreference.addEventListener("change", () => {
-  if (!motionPreference.matches) return;
+onMotionChange(() => {
+  if (motionLevel() === "full") return;
   cancelAnimations();
   settlePanel();
 });
@@ -107,12 +182,12 @@ function addAnswer(details, label, texts) {
   term.textContent = label;
   const answer = document.createElement("dd");
   if (texts.length === 1) {
-    answer.textContent = texts[0];
+    renderQuestionContent(answer, texts[0]);
   } else {
     const options = document.createElement("ul");
     for (const text of texts) {
       const option = document.createElement("li");
-      option.textContent = text;
+      renderQuestionContent(option, text);
       options.append(option);
     }
     answer.append(options);
@@ -137,7 +212,8 @@ function createReviewItem(answer, index) {
   heading.append(number, status);
 
   const question = document.createElement("h3");
-  question.textContent = answer.questionText;
+  question.tabIndex = -1;
+  renderQuestionContent(question, answer.questionText);
 
   const details = document.createElement("dl");
   const selected = answer.selectedChoices?.map(choice => choice.text) ?? [answer.selectedChoiceText];
@@ -154,7 +230,28 @@ function createReviewItem(answer, index) {
     explanation.textContent = answer.explanation;
     item.append(explanation);
   }
+  if (Number.isSafeInteger(answer.questionId)) {
+    const tools = document.createElement("div");
+    attachQuestionTools(tools, answer.questionId);
+    item.append(tools);
+  }
   return item;
+}
+
+function createReviewShortcut(answer, index) {
+  const button = document.createElement("button");
+  const number = index + 1;
+  const outcome = answer.correct ? "correct" : "missed";
+  button.type = "button";
+  button.value = index;
+  button.dataset.outcome = outcome;
+  button.setAttribute("aria-label", `Question ${number}, ${outcome}`);
+  button.textContent = number;
+  const mark = document.createElement("span");
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = answer.correct ? "✓" : "×";
+  button.append(mark);
+  return button;
 }
 
 function isReviewItem(answer) {
@@ -162,18 +259,34 @@ function isReviewItem(answer) {
     && choices.every(choice => typeof choice?.text === "string");
   return typeof answer?.questionText === "string"
     && ((typeof answer.selectedChoiceText === "string" && typeof answer.correctChoiceText === "string")
-      || (validChoices(answer.selectedChoices) && validChoices(answer.correctChoices)))
+      || ((validChoices(answer.selectedChoices) || answer.selectedChoiceText === "Unanswered")
+        && validChoices(answer.correctChoices)))
     && typeof answer.correct === "boolean"
     && (answer.explanation == null || typeof answer.explanation === "string");
 }
 
-export function renderAnswerReview(review, unavailableMessage = "Only the score was saved for this round.") {
+export function renderAnswerReview(review, unavailableMessage = "Only the score was saved for this round.", marked = []) {
   // Old saved results only contain the score. Keep that result usable.
   const hasReview = Array.isArray(review) && review.length > 0 && review.every(isReviewItem);
   const newlyAvailable = list.hidden && hasReview;
   const from = expanded ? panel.getBoundingClientRect().height : 0;
   list.replaceChildren(...(hasReview ? review.map(createReviewItem) : []));
+  stripItems.replaceChildren(...(hasReview ? review.map(createReviewShortcut) : []));
+  document.getElementById("flag-legend").hidden = !marked.length;
+  filters.querySelector('[data-filter="marked"]').hidden = !marked.length;
+  if (hasReview) for (const index of marked) {
+    const item = list.children[index];
+    if (!item) continue;
+    const shortcut = stripItems.children[index];
+    shortcut.setAttribute("data-marked", "");
+    shortcut.setAttribute("aria-label", shortcut.getAttribute("aria-label") + ", marked for review");
+    item.setAttribute("data-marked", "");
+    item.querySelector(".field-caption").append(" · Marked");
+  }
+  strip.hidden = !hasReview;
+  filterBar.hidden = !hasReview;
   list.hidden = !hasReview;
+  applyReviewFilter(activeFilter);
   unavailable.textContent = unavailableMessage;
   unavailable.hidden = hasReview;
   toggle.hidden = false;
