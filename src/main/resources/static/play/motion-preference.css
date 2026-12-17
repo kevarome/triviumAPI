@@ -1,0 +1,40 @@
+/* Keep the resting layout and the selected state of toggles at every level.
+   Only Full uses moving decorations, pointer tilt, and traveling labels. */
+:root:is([data-motion="subtle"], [data-motion="reduced"]) {
+  scroll-behavior: auto;
+}
+:root:is([data-motion="subtle"], [data-motion="reduced"]) *,
+:root:is([data-motion="subtle"], [data-motion="reduced"]) *::before,
+:root:is([data-motion="subtle"], [data-motion="reduced"]) *::after,
+:root:is([data-motion="subtle"], [data-motion="reduced"]) dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root:is([data-motion="subtle"], [data-motion="reduced"])::view-transition-group(*),
+:root:is([data-motion="subtle"], [data-motion="reduced"])::view-transition-old(*),
+:root:is([data-motion="subtle"], [data-motion="reduced"])::view-transition-new(*) {
+  animation: none !important;
+}
+@supports selector(::picker(select)) {
+  :root:is([data-motion="subtle"], [data-motion="reduced"]) select::picker(select),
+  :root:is([data-motion="subtle"], [data-motion="reduced"]) select::picker-icon {
+    transition: none !important;
+  }
+}
+:root:is([data-motion="subtle"], [data-motion="reduced"]) .category-hand-face {
+  rotate: none !important;
+}
+:root:is([data-motion="subtle"], [data-motion="reduced"]) :is(.study-tools svg, .answer-key, .answer) {
+  transform: none !important;
+}
+:root:is([data-motion="subtle"], [data-motion="reduced"]) #choices:enabled .answer::before,
+:root:is([data-motion="subtle"], [data-motion="reduced"]) #choices:enabled .answer::after {
+  content: none;
+}
+
+/* Subtle preserves color feedback. Nothing shifts position or scales. */
+:root[data-motion="subtle"] :is(button, .answer, .study-tools a, .mode-options label, .length-options label,
+    .progress-segments > span, .daily-star-progress .constellation-star, .art-card.front) {
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
+}

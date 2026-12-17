@@ -1,5 +1,7 @@
+import { motionLevel, onMotionChange } from "./motion-preference.js";
+
 const deck = document.querySelector(".deck-art");
-const canTilt = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+const canTilt = matchMedia("(hover: hover) and (pointer: fine)");
 
 let frame = 0;
 let pointerX = 0;
@@ -28,7 +30,7 @@ function settleDeck() {
 }
 
 deck.addEventListener("pointermove", event => {
-  if (!canTilt.matches || event.pointerType === "touch") return;
+  if (motionLevel() !== "full" || !canTilt.matches || event.pointerType === "touch") return;
   pointerX = event.clientX;
   pointerY = event.clientY;
   if (!frame) frame = requestAnimationFrame(paintTilt);
@@ -37,3 +39,4 @@ deck.addEventListener("pointermove", event => {
 deck.addEventListener("pointerleave", settleDeck);
 deck.addEventListener("pointercancel", settleDeck);
 canTilt.addEventListener("change", settleDeck);
+onMotionChange(settleDeck);
