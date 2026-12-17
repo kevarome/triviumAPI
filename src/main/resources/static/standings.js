@@ -1,4 +1,5 @@
 import { replaceStandingsRows } from "./standings-motion.js";
+import { configureCategories, playerCell, renderPodium } from "./podium.js";
 
 const select = (selector) => document.querySelector(selector);
 const rows = select("#rows");
@@ -7,6 +8,24 @@ const status = select("#status");
 const refresh = select("#refresh");
 const formatter = new Intl.NumberFormat();
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const params = new URLSearchParams(location.search);
+const category = params.get("category") || "";
+const weekly = !category && params.get("period") === "weekly";
+const filter = category ? "?" + new URLSearchParams({ category }) : weekly ? "?period=weekly" : "";
+
+if (category) {
+  select(".eyebrow").textContent = "Category rankings";
+  select(".intro").textContent = "Earn one point for each correct practice answer in this category.";
+  select("table").setAttribute("aria-label", "Category standings");
+} else {
+  select(weekly ? "#weekly" : "#all-time").setAttribute("aria-current", "page");
+  if (weekly) {
+    select(".eyebrow").textContent = "Weekly rankings";
+    select(".intro").textContent = "Practice points earned since Monday at midnight UTC.";
+    select("table").setAttribute("aria-label", "Weekly standings");
+  }
+}
+configureCategories(category);
 
 let hasLoaded = false;
 let loading = false;
@@ -29,21 +48,26 @@ function createRow(entry) {
   row.dataset.rank = entry.rank;
   row.dataset.score = entry.correctAnswers;
   row.querySelector(".rank-label").textContent = String(entry.rank).padStart(2, "0");
-  row.querySelector(".username").textContent = entry.username;
-  row.querySelector(".avatar").textContent = Array.from(entry.username)[0]?.toLocaleUpperCase();
+  const person = playerCell(entry.username);
+  const details = document.createElement("small");
+  details.className = "mobile-stats";
+  person.querySelector(".identity").append(details);
+  row.querySelector("th").append(person);
   row.querySelector(".quizzes").textContent = formatter.format(entry.quizzesPlayed);
   row.querySelector(".accuracy").textContent = accuracy;
   row.querySelector(".accuracy-meter i").style.width = `${accuracyPercent}%`;
-  row.querySelector(".mobile-stats").textContent =
+  details.textContent =
     `${formatter.format(entry.quizzesPlayed)} ${entry.quizzesPlayed === 1 ? "quiz" : "quizzes"} · ${accuracy} accuracy`;
   row.querySelector(".points").textContent = formatter.format(entry.correctAnswers);
   return row;
 }
 
-function renderBoard({ entries, rankedPlayers }) {
+function renderBoard(board) {
+  const { entries, rankedPlayers } = board;
   select("#player-count").textContent = formatter.format(rankedPlayers);
   select("#leading-score").textContent = entries.length ? formatter.format(entries[0].correctAnswers) : "—";
   replaceStandingsRows(rows, entries.map(createRow));
+  renderPodium(board, rows.rows, "/api/leaderboard/me" + filter);
   if (entries.length) {
     state.hidden = true;
   } else {
@@ -59,7 +83,7 @@ async function loadStandings() {
   status.parentElement.dataset.state = "loading";
   status.textContent = hasLoaded ? "Refreshing rankings…" : "Loading rankings…";
   try {
-    const response = await fetch("/api/leaderboard", {
+    const response = await fetch("/api/leaderboard" + filter, {
       headers: { Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(15000),

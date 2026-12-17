@@ -27,6 +27,59 @@ a { color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 5px; }
 
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select,
+  select::picker(select) { appearance: base-select; }
+
+  select::picker(select) {
+    margin-block: 5px;
+    padding: 5px;
+    max-block-size: min(22rem, 55dvh);
+    border: 1px solid #53607b;
+    border-radius: 9px;
+    background: #1b2235;
+    color: var(--ink);
+    box-shadow: 0 12px 24px #080a1399;
+  }
+
+  select::picker-icon { color: var(--muted); }
+  select option {
+    min-block-size: 38px;
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  select option:checked { color: var(--lime); }
+  select option:is(:hover, :focus-visible) {
+    outline: none;
+    background: #303951;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    select::picker(select) {
+      opacity: 0;
+      transform: translateY(-5px) scale(.97);
+      transform-origin: top center;
+      transition: opacity 130ms ease, transform 210ms cubic-bezier(.2, .8, .3, 1.12),
+        display 210ms allow-discrete, overlay 210ms allow-discrete;
+    }
+    select:open::picker(select) {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    @starting-style {
+      select:open::picker(select) {
+        opacity: 0;
+        transform: translateY(-5px) scale(.97);
+      }
+    }
+    select::picker-icon { transition: rotate 170ms ease; }
+    select:open::picker-icon { rotate: 180deg; }
+  }
+}
+
 /* Keep the navigation anchored when moving between play and the standings. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }

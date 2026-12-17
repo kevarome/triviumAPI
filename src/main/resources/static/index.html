@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10131f">
   <title>Leaderboard · TriviumAPI</title>
+  <style media="(prefers-reduced-motion: no-preference)">@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/trophy.css">
-  <script type="module" src="/standings.js"></script>
+  <link rel="stylesheet" href="/podium.css">
+  <link rel="stylesheet" href="/play/motion-preference.css">
+  <script type="module" src="/standings.js?v=podium"></script>
 </head>
 <body>
   <a class="skip-link" href="#standings">Skip to standings</a>
@@ -24,18 +27,28 @@
     </nav>
   </header>
   <main class="page-width">
+    <nav class="ranking-filters" aria-label="Leaderboard views">
+      <a id="all-time" href="/">All-time</a>
+      <a id="weekly" href="/?period=weekly">Weekly</a>
+      <a href="/daily/">Daily</a>
+      <select id="board-category" aria-label="Standings by category" disabled>
+        <option value="" disabled selected>Category</option>
+      </select>
+    </nav>
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <p class="eyebrow">All-time rankings</p>
         <h1 id="page-title">Leaderboard</h1>
-        <p class="intro">Every correct answer in practice earns a point. See who’s leading across completed practice rounds.</p>
-        <a class="play-cta" href="/play/">Play quiz <span aria-hidden="true">→</span></a>
-        <a class="daily-cta" href="/daily/">Daily challenge <span aria-hidden="true">→</span></a>
-        <dl class="totals">
-          <div><dt>Ranked players</dt><dd id="player-count">—</dd></div>
-          <div><dt>Leading score</dt><dd id="leading-score">—</dd></div>
-        </dl>
+        <p class="intro">Earn one point for every correct answer in a completed practice round.</p>
+        <div class="hero-actions">
+          <a class="play-cta" href="/play/">Play quiz <span aria-hidden="true">→</span></a>
+          <dl class="totals">
+            <div><dt>Ranked players</dt><dd id="player-count">—</dd></div>
+            <div><dt>Leading score</dt><dd id="leading-score">—</dd></div>
+          </dl>
+        </div>
       </div>
+      <ol class="podium" id="podium" aria-label="Top three players" hidden></ol>
       <div class="arena" aria-hidden="true">
         <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
         <div class="trophy">
@@ -75,13 +88,12 @@
       </footer>
       <noscript><p>Enable JavaScript to see the leaderboard, or <a href="/api/leaderboard">view the rankings as JSON</a>.</p></noscript>
     </section>
+    <aside id="personal-rank" aria-label="Your standing" hidden></aside>
   </main>
   <template id="entry-template">
     <tr>
       <td class="rank"><span class="rank-label"></span></td>
-      <th scope="row"><div class="player"><span class="avatar" aria-hidden="true"></span>
-        <div class="identity"><bdi class="username"></bdi><small class="mobile-stats"></small></div>
-      </div></th>
+      <th scope="row"></th>
       <td class="detail quizzes"></td>
       <td class="detail">
         <span class="accuracy-meter" aria-hidden="true"><i></i></span>
