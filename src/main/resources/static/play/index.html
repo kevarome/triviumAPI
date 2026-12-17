@@ -398,6 +398,119 @@
         </div>
       </section>
     </section>
+    <dialog id="preferences-dialog" class="study-dialog play-dialog" aria-labelledby="preferences-title">
+      <button type="button" class="study-close" data-close aria-label="Close play settings">×</button>
+      <p class="eyebrow">On this device</p>
+      <h2 id="preferences-title">Play settings<span>.</span></h2>
+      <fieldset id="motion-controls">
+        <legend>Motion</legend>
+        <div>
+          <label><input type="radio" name="motion" value="full">Full</label>
+          <label><input type="radio" name="motion" value="subtle">Subtle</label>
+          <label><input type="radio" name="motion" value="reduced">Reduced</label>
+        </div>
+        <p id="motion-description"></p>
+      </fieldset>
+      <label class="play-toggle">
+        <span>Sounds<small>Paper shuffles, clicks and a finish chime</small></span>
+        <input id="sound-setting" type="checkbox" role="switch">
+      </label>
+      <label class="play-toggle">
+        <span>Haptics<small id="haptics-note">A light tap when a card lands</small></span>
+        <input id="haptics-setting" type="checkbox" role="switch">
+      </label>
+      <label class="play-toggle">
+        <span>Keyboard shortcuts<small>Press ? to open these settings</small></span>
+        <input id="keys-setting" type="checkbox" role="switch">
+      </label>
+      <dl class="play-keys">
+        <div><dt>Select or deselect</dt><dd><kbd>1</kbd> – <kbd>4</kbd></dd></div>
+        <div><dt>Continue</dt><dd><kbd>Enter</kbd></dd></div>
+        <div><dt>Flag for review</dt><dd><kbd>F</kbd></dd></div>
+        <div><dt>Exam back / next</dt><dd><kbd>P</kbd> <kbd>N</kbd></dd></div>
+        <div><dt>Exam overview</dt><dd><kbd>G</kbd></dd></div>
+      </dl>
+      <p class="settings-tip">Select a choice again to undo it. Checked answers stay locked.</p>
+      <button class="action primary" type="button" data-close>Done</button>
+    </dialog>
+    <template id="question-actions">
+      <button type="button" class="bookmark-question" aria-pressed="false" aria-label="Bookmark question" title="Bookmark question">
+        <svg class="control-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z"/></svg>
+        <span>Bookmark</span>
+      </button>
+      <button type="button" class="report-question" aria-haspopup="dialog" aria-label="Report question" title="Report question">
+        <svg class="control-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.3"/></svg>
+        <span>Report</span>
+      </button>
+    </template>
+    <dialog id="bookmarks-dialog" class="study-dialog play-dialog" aria-labelledby="bookmarks-title">
+      <button type="button" class="study-close" data-close aria-label="Close bookmarks">×</button>
+      <p class="eyebrow">Personal deck · Unranked</p>
+      <h2 id="bookmarks-title">Bookmarks<span>.</span></h2>
+      <p id="bookmark-message" role="status"></p>
+      <p id="bookmark-error" class="error-message" role="alert"></p>
+      <ul id="bookmark-list"></ul>
+      <button type="button" id="study-bookmarks" class="action primary" disabled>Study bookmarks</button>
+    </dialog>
+    <dialog id="report-dialog" class="study-dialog play-dialog" aria-labelledby="report-title">
+      <button type="button" class="study-close" data-close aria-label="Close report">×</button>
+      <p class="eyebrow">Send to the administrator</p>
+      <h2 id="report-title">Report question<span>.</span></h2>
+      <p id="report-prompt"></p>
+      <form id="question-report">
+        <fieldset>
+          <legend>What’s wrong?</legend>
+          <label><input type="radio" name="reason" value="incorrect" required>Incorrect answer</label>
+          <label><input type="radio" name="reason" value="unclear">Unclear wording</label>
+          <label><input type="radio" name="reason" value="image">Broken image</label>
+          <label><input type="radio" name="reason" value="other">Other</label>
+        </fieldset>
+        <label class="field">Details (optional)
+          <textarea id="report-note" rows="3" maxlength="500" placeholder="What should we check?"></textarea>
+        </label>
+        <p id="report-error" class="error-message" role="alert"></p>
+        <div class="study-buttons">
+          <button type="button" class="action secondary" data-close>Cancel</button>
+          <button type="submit" class="action primary">Send report</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="play-notice" role="status" aria-live="polite"></div>
+    <dialog id="study-player" class="study-dialog" aria-labelledby="study-player-title">
+      <form id="study-login">
+        <h2 id="study-player-title">Choose a player</h2>
+        <p>Your progress follows your player key.</p>
+        <label class="field">New player name<input id="study-name" maxlength="80" autocomplete="nickname"></label>
+        <label class="field">Or use an existing key<input id="study-key" type="password" autocomplete="off"></label>
+        <p id="study-login-error" class="error-message" role="alert"></p>
+        <div class="study-buttons">
+          <button type="button" data-close class="action secondary">Cancel</button>
+          <button class="action primary">Continue</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="study-review" class="study-dialog" aria-labelledby="study-title">
+      <button type="button" class="study-close" data-close aria-label="Close review">×</button>
+      <p class="eyebrow">Personal deck · Unranked</p>
+      <h2 id="study-title">Smart Review<span>.</span></h2>
+      <p id="study-due" role="status"></p>
+      <dl id="study-schedule"></dl>
+      <p>Misses return in your next session. Choose <b>I guessed</b> during practice or an exam to revisit a right answer tomorrow.</p>
+      <button id="begin-review" type="button" class="action primary" disabled>Start review</button>
+    </dialog>
+    <dialog id="collection" class="study-dialog" aria-labelledby="calendar-title">
+      <button type="button" class="study-close" data-close aria-label="Close calendar">×</button>
+      <p class="eyebrow">Daily collection · UTC</p>
+      <div class="calendar-top">
+        <h2 id="calendar-title"></h2>
+        <button id="month-back" type="button" aria-label="Previous month">‹</button>
+        <button id="month-forward" type="button" aria-label="Next month">›</button>
+      </div>
+      <div id="calendar-grid"></div>
+      <div id="calendar-day" aria-live="polite"></div>
+      <p id="calendar-error" class="error-message" role="alert"></p>
+      <div id="calendar-review"></div>
+    </dialog>
     <p id="notice" class="sr-only" role="status"></p>
   </main>
 </body>
