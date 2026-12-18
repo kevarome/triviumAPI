@@ -228,6 +228,24 @@
   tab-size: 2;
 }
 .source-code:only-child { margin: 0; }
+.source-code:has(.code-line + .code-line) { padding-inline-start: 3.5em; }
+.code-line:not(:only-child)::before {
+  display: inline-block;
+  content: attr(data-line);
+  content: attr(data-line) / "";
+  width: 2.6em;
+  padding-right: .65em;
+  margin: 0 .8em 0 -3.4em;
+  text-align: right;
+  color: #95a3c0;
+  border-right: 1px solid #414d69;
+  user-select: none;
+}
+@media (min-width: 570px) and (max-width: 760px) {
+  .question-capture[data-compact] #choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-compact] .answer { min-width: 0; padding-inline: 10px; gap: 8px; }
+  [data-compact] .answer-text { overflow-wrap: anywhere; }
+}
 .source-code .code-number { color: #ffc895; }
 .source-code .code-keyword { color: #a9d9ff; }
 .source-code .code-string { color: #caf39e; }

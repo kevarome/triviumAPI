@@ -29,6 +29,8 @@ export function prepareQuestionLayout(question) {
   const prompt = question.text.replace(osSourceTag, "");
   frame.toggleAttribute("data-prose", prompt.length > 78 || prompt.includes("\n"));
   frame.toggleAttribute("data-media", sourceImage.test(prompt));
+  frame.toggleAttribute("data-compact", question.choices.length === 4
+    && question.choices.every(({ text }) => text.length <= 20 && !text.includes("\n")));
   frame.toggleAttribute("data-long-answers", question.choices.some(({ text }) =>
     text.length > 52 || text.includes("\n") || sourceImage.test(text)));
 }
@@ -38,14 +40,21 @@ function codeBlock(source) {
   const code = document.createElement("code");
   code.className = "source-code";
   const tokens = /("[^"\n]*"|'[^'\n]*'|<\/?[\w-]+|[\w-]+(?=\s*[:=])|\b(?:const|let|var|function|return|if|else|while|class|new|true|false|null|for|int|void|import|def|print)\b|\b\d+(?:\.\d+)?(?:px|em|rem|%)?)/g;
-  for (const [index, token] of source.split(tokens).entries()) {
-    if (index % 2 === 0) code.append(token);
-    else {
-      const span = document.createElement("span");
-      span.className = /^['"]/.test(token) ? "code-string" : /^\d/.test(token) ? "code-number" : "code-keyword";
-      span.textContent = token;
-      code.append(span);
+  for (const [number, line] of source.split(/\r?\n/).entries()) {
+    const row = document.createElement("span");
+    row.className = "code-line";
+    row.dataset.line = number + 1;
+    if (number) code.append("\n");
+    for (const [index, token] of line.split(tokens).entries()) {
+      if (index % 2 === 0) row.append(token);
+      else {
+        const span = document.createElement("span");
+        span.className = /^['"]/.test(token) ? "code-string" : /^\d/.test(token) ? "code-number" : "code-keyword";
+        span.textContent = token;
+        row.append(span);
+      }
     }
+    code.append(row);
   }
   return code;
 }
