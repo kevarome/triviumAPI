@@ -6,7 +6,7 @@ import { replayCategoryConstellation, showCategoryConstellation } from "./catego
 import { bindCategoryDeck, deckCategory, setDeckCategories, setDeckEnabled,
   syncDeckCategory } from "./category-deck.js?v=riffle";
 import { setStartLabel } from "./button-label.js";
-import { currentPlayer, rememberPlayer, requestJson, saveRound } from "./quiz-session.js?v=round-controls";
+import { currentPlayer, rememberPlayer, requestJson } from "./quiz-session.js?v=round-controls";
 
 const byId = id => document.getElementById(id);
 const usernameInput = byId("username");
@@ -15,7 +15,6 @@ const categorySelect = byId("category");
 const countField = byId("count-field");
 const roundLength = () => countField.querySelector(":checked").value;
 const advanced = byId("advanced-settings");
-const profile = byId("key-settings");
 const modeSelect = byId("play-mode");
 const sourceFilters = [
   { category: "ISA", field: byId("isa-quizzes"), container: byId("isa-quiz-options"), key: "isaQuizzes",
@@ -221,17 +220,8 @@ export function renderPlayerSetup(message = "") {
   restorePractice(player?.username ?? null);
   byId("username-field").hidden = Boolean(player);
   usernameInput.disabled = Boolean(player);
-  byId("returning-player").hidden = !player;
-  byId("returning-name").textContent = player?.username || "";
-  byId("profile-name").textContent = player?.username || "";
-  byId("player-initial").textContent = Array.from(player?.username || "")[0]?.toUpperCase() || "";
-  profile.querySelector("summary").setAttribute("aria-label", `Player settings for ${player?.username || ""}`);
-  byId("key-settings").open = false;
   byId("key-login").hidden = Boolean(player);
   byId("key-login").open = false;
-  byId("saved-key-output").hidden = true;
-  byId("saved-key-output").value = "";
-  byId("copy-key").textContent = "Copy key";
   byId("start-error").textContent = message;
   byId("key-error").textContent = "";
   keyInput.value = "";
@@ -247,32 +237,8 @@ function setBusy(value) {
   updateCategorySelectors();
 }
 
-async function copyPlayerKey() {
-  const key = currentPlayer()?.apiKey;
-  if (!key) return;
-  try {
-    await navigator.clipboard.writeText(key);
-    byId("notice").textContent = "Player key copied.";
-    byId("copy-key").textContent = "Copied";
-  } catch {
-    const output = byId("saved-key-output");
-    output.value = key;
-    output.hidden = false;
-    output.select();
-    byId("notice").textContent = "Your player key is selected. Copy it to keep it.";
-  }
-}
 
 export function bindPlayerSetup(onStarted) {
-  document.addEventListener("click", event => {
-    if (!profile.contains(event.target)) profile.open = false;
-  });
-  profile.addEventListener("keydown", event => {
-    if (event.key === "Escape" && profile.open) {
-      profile.open = false;
-      profile.querySelector("summary").focus();
-    }
-  });
   for (const { container, labels } of sourceFilters) {
     container.replaceChildren(...labels.map((label, index) => categoryCheckbox(index + 1, label)));
     container.addEventListener("change", updateRoundCount);
@@ -290,10 +256,7 @@ export function bindPlayerSetup(onStarted) {
     rememberPractice();
   });
   mixedOptions.addEventListener("change", updateRoundCount);
-  byId("copy-key").addEventListener("click", copyPlayerKey);
-  byId("switch-player").addEventListener("click", () => {
-    rememberPlayer(null);
-    for (const mode of ["practice", "daily", "challenge", "retry", "archive", "review", "exam", "bookmarks"]) saveRound(null, mode);
+  document.addEventListener("player-switched", () => {
     usernameInput.value = "";
     renderPlayerSetup();
     usernameInput.focus();

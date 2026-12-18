@@ -1,46 +1,21 @@
-import { motionLevel, onMotionChange, setMotionLevel } from "./motion-preference.js";
-import { configureCues, cue } from "./play-cues.js";
 import { saveRound } from "./quiz-session.js?v=round-controls";
 
 const byId = id => document.getElementById(id);
-const dialog = byId("preferences-dialog");
 const focusButton = byId("focus-mode");
 const clearButton = byId("clear-answer");
 const choices = byId("choices");
-const key = "trivium.controls.v1";
-let settings;
-try { settings = JSON.parse(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
-const vibration = typeof navigator.vibrate === "function";
-const options = {
-  sound: settings?.sound === true,
-  haptics: vibration && (settings?.haptics ?? matchMedia("(pointer: coarse)").matches),
-  keys: settings?.keys !== false,
-};
 
-function renderMotion() {
-  const value = motionLevel();
-  dialog.querySelector('input[value="' + value + '"]').checked = true;
-  byId("motion-description").textContent = {
-    full: "Card flights, rolling numbers and star effects",
-    subtle: "Short fades and small transitions",
-    reduced: "Instant updates without decorative motion",
-  }[value];
-}
-
-function applyOptions() {
-  configureCues(options);
-  document.body.toggleAttribute("data-play-keys", options.keys);
-  for (const [name, value] of Object.entries(options)) byId(name + "-setting").checked = value;
+function applyShortcuts() {
   for (const [id, key] of [["flag-question", "F"], ["next-button", "Enter"],
     ["exam-overview", "G"], ["exam-previous", "P"]]) {
-    if (options.keys) byId(id).setAttribute("aria-keyshortcuts", key);
+    if (document.body.hasAttribute("data-play-keys")) byId(id).setAttribute("aria-keyshortcuts", key);
     else byId(id).removeAttribute("aria-keyshortcuts");
   }
   for (const [index, input] of [...choices.elements].entries()) setAnswerShortcut(input, index);
 }
 
 export function setAnswerShortcut(input, index) {
-  if (options.keys && index < 9) input.setAttribute("aria-keyshortcuts", String(index + 1));
+  if (document.body.hasAttribute("data-play-keys") && index < 9) input.setAttribute("aria-keyshortcuts", String(index + 1));
   else input.removeAttribute("aria-keyshortcuts");
 }
 
@@ -66,24 +41,8 @@ export function renderClearAnswer(round) {
 }
 
 export function bindPlayControls(getRound) {
-  if (!vibration) {
-    byId("haptics-setting").disabled = true;
-    byId("haptics-note").textContent = "Unavailable on this browser";
-  }
-  applyOptions();
-  renderMotion();
-  onMotionChange(renderMotion);
-  byId("play-preferences").onclick = () => dialog.showModal();
-  byId("motion-controls").onchange = event => setMotionLevel(event.target.value);
-  for (const name of Object.keys(options)) {
-    byId(name + "-setting").onchange = event => {
-      options[name] = event.target.checked;
-      applyOptions();
-      try { localStorage.setItem(key, JSON.stringify(options)); } catch { /* Keep session preferences. */ }
-      if (name === "sound" && options.sound) cue("finish");
-      if (name === "haptics" && options.haptics) cue("snap");
-    };
-  }
+  applyShortcuts();
+  byId("keys-setting").addEventListener("change", applyShortcuts);
 
   focusButton.onclick = () => {
     const round = getRound();
@@ -121,12 +80,7 @@ export function bindPlayControls(getRound) {
       focusButton.click();
       return;
     }
-    if (!options.keys) return;
-    if (event.key === "?" && !event.repeat) {
-      event.preventDefault();
-      dialog.showModal();
-      return;
-    }
+    if (!document.body.hasAttribute("data-play-keys")) return;
     const round = getRound();
     if (!round || round.result || byId("question-screen").hidden || byId("exit-quiz").disabled) return;
     const pressed = event.key.toLowerCase();
