@@ -1,0 +1,56 @@
+/* Keep the header centered in the same space on short and scrolling pages. */
+html { scrollbar-gutter: stable; }
+.site-header { position: relative; z-index: 12; }
+.site-sections { display: flex; align-items: center; gap: 3px; }
+.site-sections > div { position: relative; }
+.site-sections button, .site-sections a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  font: 650 .89rem/1.25 system-ui;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.site-sections svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.site-sections :is(button, a):hover { color: var(--ink); background: var(--line); }
+.site-sections button:is(.active, [aria-expanded=true]) {
+  color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 9%, var(--page));
+}
+.site-sections > div > div {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  min-width: 236px;
+  background: var(--panel);
+  border-radius: 15px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 50px #0005;
+}
+.site-sections a { color: var(--ink); font-size: .92rem; gap: 12px; padding-block: 8px; }
+.site-sections a svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  stroke: var(--lime);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+:root[data-theme=midnight] .site-sections a:not(:hover, :focus-visible) svg { stroke: #b7c7ff; }
+.site-sections a:is(:hover, :focus-visible) { color: var(--lime); background: var(--line); }
+.site-sections small { display: block; margin-top: 2px; font-size: .77rem; font-weight: 450; color: var(--muted); }
+.site-sections small:empty { display: none; }
+body:has(#question-screen:not([hidden])) .site-sections { display: none; }
