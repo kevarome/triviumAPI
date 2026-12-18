@@ -177,18 +177,47 @@ function renderSelectionCount() {
   const indicator = byId("selection-count");
   const selection = round.answers[round.index];
   indicator.hidden = !round.questions[round.index].multiple;
-  indicator.textContent = indicator.hidden ? "" : `${selection?.length ?? 0} selected`;
+  indicator.textContent = indicator.hidden ? "" :
+    `${selection?.length ?? 0} of ${round.questions[round.index].choices.length} selected`;
+}
+
+function needsCheck() {
+  return round.retry || (round.instantFeedback && !round.dailyDate);
+}
+
+// A selection left via the preview may still need an explicit check.
+function nextPending() {
+  const total = round.questions.length;
+  for (let step = 1; step < total; step++) {
+    const i = (round.index + step) % total;
+    if (round.answers[i] === null || (needsCheck() && !round.checkedAnswers?.[i])) return i;
+  }
+  return -1;
+}
+
+function renderNextAction() {
+  if (mode === "exam") return; // The exam overview manages skips and submission.
+  const blank = round.answers[round.index] === null;
+  const next = nextPending();
+  nextButton.disabled = blank && next < 0;
+  nextLabel.textContent = round.sent ? "Try again"
+    : blank && next >= 0 ? "Skip question"
+    : needsCheck() && !round.feedback && (mode !== "practice" || next < 0) ? "Check answer"
+    : next < 0 ? (round.feedback ? "See results" : "Finish quiz")
+    : next < round.index ? "Return to question " + (next + 1)
+    : "Next question";
 }
 
 function renderAnswerState(reveal = false) {
-  const last = round.index + 1 === round.questions.length;
   const feedback = round.feedback;
   const feedbackStatus = byId("answer-feedback");
   const explanation = byId("retry-explanation");
   explanation.hidden = !feedback?.explanation;
   explanation.textContent = feedback?.explanation ?? "";
   feedbackStatus.textContent = feedback ? (feedback.correct ? "Correct!" : "Incorrect. Correct answers are highlighted.") : "";
-  if (feedback) {
+  if (feedback?.locked) {
+    feedbackStatus.textContent = "Answer locked.";
+  } else if (feedback) {
     for (const label of choices.querySelectorAll(".answer")) {
       const input = label.querySelector("input");
       const correct = feedback.correctIds.includes(Number(input.value));
@@ -202,10 +231,7 @@ function renderAnswerState(reveal = false) {
   }
   choices.disabled = Boolean(round.sent || feedback);
   renderClearAnswer(round);
-  nextButton.disabled = round.answers[round.index] === null;
-  nextLabel.textContent = (round.retry || mode === "bookmarks" || mode === "review") && !feedback ? "Check answer"
-    : last ? (feedback ? "See results" : "Finish quiz")
-    : feedback ? "Continue" : "Next question";
+  renderNextAction();
   if (round.sent) {
     nextButton.disabled = false;
     nextLabel.textContent = "Check result";
@@ -411,10 +437,12 @@ choices.addEventListener("change", event => {
   const multiple = round.questions[round.index].multiple;
   const previous = round.answers[round.index];
   round.answers[round.index] = selected.length ? (multiple ? selected : selected[0]) : null;
+  if (selected.length && round.skipped) round.skipped = round.skipped.filter(i => i !== round.index);
   saveRound(round);
   renderQuizProgress(round);
+  renderDailyProgress(round);
   renderSelectionCount();
-  nextButton.disabled = selected.length === 0;
+  renderNextAction();
   renderClearAnswer(round);
   cue("select");
   renderExam(round);
@@ -444,6 +472,7 @@ async function checkCurrentAnswer() {
       return;
     }
     renderAnswerState(true);
+    renderQuizProgress(current);
   } catch (error) {
     if (round !== current) return;
     if (error.status === 401) {
@@ -465,19 +494,27 @@ async function checkCurrentAnswer() {
   }
 }
 
-function advanceRound() {
-  if (round.index + 1 === round.questions.length) {
-    if (!round.retry) return submitAnswers();
-    round.result = scoreRetry(round);
-    round.finishedAt = Date.now();
-    saveRound(round);
-    return showResult();
-  }
+function goToQuestion(index) {
+  if (index === round.index || index < 0 || index >= round.questions.length) return;
   const dealtIndex = round.index;
-  round.index++;
-  delete round.feedback;
+  if (round.answers[dealtIndex] === null && !round.skipped?.includes(dealtIndex)) {
+    (round.skipped ??= []).push(dealtIndex);
+  }
+  round.index = index;
+  round.feedback = round.checkedAnswers?.[index];
   saveRound(round);
   showQuestion(true, { dealtIndex });
+}
+
+function advanceRound() {
+  const next = nextPending();
+  if (next >= 0) return goToQuestion(next);
+  if (round.answers[round.index] === null) return;
+  if (!round.retry) return submitAnswers();
+  round.result = scoreRetry(round);
+  round.finishedAt = Date.now();
+  saveRound(round);
+  return showResult();
 }
 
 nextButton.addEventListener("click", () => {
@@ -488,11 +525,13 @@ nextButton.addEventListener("click", () => {
     }
     return examNext();
   }
-  if (round.answers[round.index] === null) return;
+  if (round.answers[round.index] === null) return advanceRound();
   if (round.retry && !round.feedback) {
     round.feedback = checkRetryAnswer(round);
+    (round.checkedAnswers ??= {})[round.index] = round.feedback;
     saveRound(round);
     renderAnswerState(true);
+    renderQuizProgress(round);
     nextButton.focus();
     return;
   }
@@ -633,13 +672,7 @@ bindStudy({ start: startStudy, resume: enterRound, daily: () => {
   openMode("daily");
   if (!round) byId("start-form").requestSubmit();
 } });
-bindExam({ getRound: () => round, ensurePlayer, start: startStudy, submit: submitAnswers, goTo: index => {
-  const dealtIndex = round.index;
-  round.index = index;
-  round.feedback = round.checkedAnswers?.[index];
-  saveRound(round);
-  showQuestion(true, { dealtIndex });
-} });
+bindExam({ getRound: () => round, ensurePlayer, start: startStudy, submit: submitAnswers, goTo: goToQuestion });
 byId("play-mode").addEventListener("change", event => transitionSky(() => openMode(event.target.value)));
 bindPlayControls(() => round);
 bindQuestionTools({ getRound: () => round, ensurePlayer, start: startStudy });

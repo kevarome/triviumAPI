@@ -72,7 +72,7 @@ export function renderDailySky(date) {
 
 export function renderDailyProgress(round, complete = false) {
   if (!paintPattern(progress, round.dailyDate)) return;
-  const confirmed = round.index + Number(Boolean(round.sent));
+  const confirmed = round.answers.filter(answer => answer !== null).length;
   progress.querySelectorAll(".constellation-star").forEach((star, index, stars) => {
     star.toggleAttribute("data-lit", complete || index < Math.min(confirmed, stars.length - 1));
   });
