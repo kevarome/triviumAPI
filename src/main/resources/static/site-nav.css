@@ -54,3 +54,59 @@ html { scrollbar-gutter: stable; }
 .site-sections small { display: block; margin-top: 2px; font-size: .77rem; font-weight: 450; color: var(--muted); }
 .site-sections small:empty { display: none; }
 body:has(#question-screen:not([hidden])) .site-sections { display: none; }
+@media (min-width: 901px) and (max-width: 1120px) {
+  .site-sections button { padding-inline: 9px; }
+  .site-sections button svg { display: none; }
+}
+@media (max-width: 900px) {
+  body:not(:has(#question-screen:not([hidden]))) { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  html:not(:has(#question-screen:not([hidden]))) { scroll-padding-bottom: 90px; }
+  #personal-rank { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .site-header .brand { font-size: 1.28rem; }
+  .site-header .brand-mark { margin-right: 8px; }
+  .site-sections {
+    position: fixed;
+    inset: auto 12px calc(10px + env(safe-area-inset-bottom));
+    margin-inline: auto;
+    max-width: 465px;
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    backdrop-filter: blur(18px);
+    padding: 5px;
+    border-radius: 21px;
+    border: 1px solid var(--line);
+    box-shadow: 0 5px 30px #0005;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .site-sections > div { position: static; }
+  .site-sections button {
+    font-size: .72rem;
+    flex-direction: column;
+    height: 52px;
+    width: 100%;
+    border-radius: 15px;
+    padding: 0;
+    gap: 4px;
+    justify-content: center;
+  }
+  .site-sections svg { width: 20px; height: 20px; }
+  .site-sections > div > div {
+    inset: auto 0 calc(100% + 7px);
+    max-height: calc(100dvh - 115px);
+    overflow-y: auto;
+  }
+  .site-sections > div a { font-size: 1rem; min-height: 47px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion=full] .site-sections a { transition: background-color .22s; }
+  html[data-motion=full] .site-sections a svg {
+    transition: transform .32s cubic-bezier(.3,1.6,.5,1), stroke .2s;
+  }
+  html[data-motion=full] .site-sections a:is(:hover, :focus-visible) svg {
+    transform: translateY(-2px) rotate(-8deg) scale(1.13);
+  }
+  html:not([data-motion=reduced]) .site-sections > div > div { animation: nav-open .17s ease-out; }
+  @keyframes nav-open { from { opacity: 0; transform: translateY(5px); } }
+}
+@media print { .site-sections { display: none; } }
