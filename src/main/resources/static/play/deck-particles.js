@@ -7,6 +7,7 @@ const spacing = 14;
 const stiffness = 82;
 const damping = 9;
 const dots = [];
+const active = new Set();
 let frame = 0;
 let lastFrame = 0;
 let lastPointer;
@@ -15,23 +16,28 @@ let width = 0;
 let height = 0;
 
 function stop() {
+  clearTimeout(introTimer);
   cancelAnimationFrame(frame);
   frame = lastFrame = 0;
   deck.removeAttribute("data-particles-active");
-  dots.length = 0;
+  for (const dot of active) dot.dx = dot.dy = dot.vx = dot.vy = 0;
+  active.clear();
 }
 
 function prepareGrid() {
-  width = deck.clientWidth;
-  height = deck.clientHeight;
-  if (!width || !height) return false;
+  const w = deck.clientWidth, h = deck.clientHeight;
+  if (!w || !h) return false;
   const ratio = Math.min(devicePixelRatio || 1, 2);
+  if (w === width && h === height && canvas.width === Math.round(w * ratio)) return true;
+  width = w;
+  height = h;
+  dots.length = 0;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
   for (let y = spacing / 2; y < height + 1; y += spacing) {
     for (let x = spacing / 2; x < width + 1; x += spacing) {
-      dots.push({ x, y, dx: 0, dy: 0, vx: 0, vy: 0 });
+      dots.push({ x, y, dx: 0, dy: 0, vx: 0, vy: 0, curl: Math.sin(x * .19 + y * .31) * .65 });
     }
   }
   return true;
@@ -40,7 +46,7 @@ function prepareGrid() {
 function draw(movingOnly) {
   const radius = movingOnly ? 1.25 : 1;
   context.beginPath();
-  for (const { x, y, dx, dy } of dots) {
+  for (const { x, y, dx, dy } of movingOnly ? active : dots) {
     if (movingOnly && Math.abs(dx) + Math.abs(dy) < 5) continue;
     context.moveTo(x + dx + radius, y + dy);
     context.arc(x + dx, y + dy, radius, 0, Math.PI * 2);
@@ -50,7 +56,7 @@ function draw(movingOnly) {
 }
 
 function tick(now) {
-  if (!deck.clientWidth || motionLevel() !== "full" || document.hidden) {
+  if (motionLevel() !== "full" || document.hidden) {
     stop();
     return;
   }
@@ -58,26 +64,27 @@ function tick(now) {
   lastFrame = now;
   const steps = Math.max(1, Math.ceil(elapsed * 120));
   const step = elapsed / steps;
-  let moving = false;
-
-  for (const dot of dots) {
+  for (const dot of active) {
     for (let n = 0; n < steps; n++) {
       dot.vx -= (stiffness * dot.dx + damping * dot.vx) * step;
       dot.vy -= (stiffness * dot.dy + damping * dot.vy) * step;
       dot.dx += dot.vx * step;
       dot.dy += dot.vy * step;
     }
-    if (Math.abs(dot.dx) + Math.abs(dot.dy) > .25 || Math.abs(dot.vx) + Math.abs(dot.vy) > 2) moving = true;
+    if (Math.abs(dot.dx) + Math.abs(dot.dy) <= .25 && Math.abs(dot.vx) + Math.abs(dot.vy) <= 2) {
+      dot.dx = dot.dy = dot.vx = dot.vy = 0;
+      active.delete(dot);
+    }
   }
 
-  if (!moving) {
+  if (!active.size) {
     stop();
     return;
   }
   context.clearRect(0, 0, width, height);
   draw(false);
   draw(true);
-  deck.setAttribute("data-particles-active", "");
+  if (!deck.hasAttribute("data-particles-active")) deck.setAttribute("data-particles-active", "");
   frame = requestAnimationFrame(tick);
 }
 
@@ -86,12 +93,12 @@ function scatter(x, y, radius, strength) {
   for (const dot of dots) {
     const horizontal = dot.x - x;
     const vertical = dot.y - y;
-    const distance = Math.hypot(horizontal, vertical);
-    if (distance >= radius) continue;
+    const squared = horizontal * horizontal + vertical * vertical;
+    if (squared >= radius * radius) continue;
+    active.add(dot);
     // Alternate the angle a little so nearby dots drift apart on their way back.
-    const curl = Math.sin(dot.x * .19 + dot.y * .31) * .65;
-    const direction = Math.atan2(vertical, horizontal) + curl;
-    const speed = strength * (1 - distance / radius) ** 1.4;
+    const direction = Math.atan2(vertical, horizontal) + dot.curl;
+    const speed = strength * (1 - Math.sqrt(squared) / radius) ** 1.4;
     dot.vx = Math.max(-390, Math.min(390, dot.vx + Math.cos(direction) * speed));
     dot.vy = Math.max(-390, Math.min(390, dot.vy + Math.sin(direction) * speed));
   }
@@ -123,11 +130,13 @@ new ResizeObserver(() => {
   if (frame && (deck.clientWidth !== width || deck.clientHeight !== height)) stop();
 }).observe(deck);
 
-const intro = new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) return;
-  intro.disconnect();
+let firstAppearance = true;
+const visibility = new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) return stop();
+  if (!firstAppearance) return;
+  firstAppearance = false;
   introTimer = setTimeout(() => {
     scatter(deck.clientWidth * .77, deck.clientHeight * .32, Math.max(180, deck.clientWidth * .62), 325);
   }, 850);
 });
-intro.observe(deck);
+visibility.observe(deck);
