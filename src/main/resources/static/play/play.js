@@ -23,7 +23,7 @@ import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-
 import { renderQuizProgress } from "./quiz-progress.js";
 import { renderQuestionContent, prepareQuestionLayout } from "./question-content.js?v=focus";
 import { clearQuestionCopyStatus } from "./question-copy.js?v=proof";
-import { currentPlayer, newRound, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
+import { currentPlayer, newRound, recordFeedback, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
 import { resetRankReveal, showRankReveal } from "./rank-reveal.js?v=digits";
 import { checkRetryAnswer, createRetryRound, hasRetryMisses, scoreRetry } from "./retry-round.js";
 import { animateCardDeal, animateNextQuestion, captureFrontCard, clearRoundMotion, gatherMisses,
@@ -437,19 +437,12 @@ async function checkCurrentAnswer() {
       body: { questionId: question.id, ...(question.multiple ? { choiceIds: selection } : { choiceId: selection }) },
     });
     if (round !== current) return;
-    current.answers[current.index] = question.multiple
-      ? feedback.selectedChoices.map(choice => choice.id) : feedback.selectedChoiceId;
+    recordFeedback(current, current.index, feedback);
+    saveRound(current);
     if (feedback.correct && mode === "practice") {
       await advanceRound();
       return;
     }
-    current.feedback = {
-      correct: feedback.correct,
-      correctIds: question.multiple ? feedback.correctChoices.map(choice => choice.id) : [feedback.correctChoiceId],
-      explanation: ["review", "bookmarks"].includes(mode) ? feedback.explanation : undefined,
-    };
-    if (mode === "exam") (current.checkedAnswers ??= {})[current.index] = current.feedback;
-    saveRound(current);
     renderAnswerState(true);
   } catch (error) {
     if (round !== current) return;

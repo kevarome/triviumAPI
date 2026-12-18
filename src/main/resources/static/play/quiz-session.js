@@ -70,7 +70,7 @@ export function restoreRound(mode = "practice") {
   if (!Number.isInteger(index) || index < 0 || index >= questions.length) return null;
   if (!Array.isArray(answers) || answers.length !== questions.length) return null;
   const validAnswers = answers.every((answer, n) => {
-    if (answer === null) return n >= index || mode === "exam";
+    if (answer === null) return true;
     const question = questions[n];
     const belongsToQuestion = id => question.choices.some(choice => choice.id === id);
     if (!question.multiple) return belongsToQuestion(answer);
@@ -78,12 +78,33 @@ export function restoreRound(mode = "practice") {
       && new Set(answer).size === answer.length && answer.every(belongsToQuestion);
   });
   if (!validAnswers) return null;
-  if (mode !== "exam" && round.sent && (index !== questions.length - 1 || answers.includes(null))) return null;
+  if (mode !== "exam" && round.sent && answers.includes(null)) return null;
   // A completed daily round can be recovered from the API on another device without local selections.
   if (result !== null && (!validResult(result, questions.length)
       || (!daily && mode !== "exam" && answers.includes(null)))) return null;
   round.mode = mode;
+  // Before free navigation, checked practice and retry answers only kept
+  // feedback for the current page. Earlier answers are still committed.
+  if (!round.checkedAnswers && (round.instantFeedback || round.retry) && mode !== "exam") {
+    round.checkedAnswers = {};
+    for (let i = 0; i < index; i++) {
+      if (answers[i] !== null) round.checkedAnswers[i] = { locked: true };
+    }
+  }
+  if (round.feedback) (round.checkedAnswers ??= {})[index] = round.feedback;
+  round.feedback = round.checkedAnswers?.[index];
   return round;
+}
+
+export function recordFeedback(round, index, review) {
+  const multiple = round.questions[index].multiple;
+  round.answers[index] = multiple ? review.selectedChoices.map(choice => choice.id) : review.selectedChoiceId;
+  (round.checkedAnswers ??= {})[index] = {
+    correct: review.correct,
+    correctIds: multiple ? review.correctChoices.map(choice => choice.id) : [review.correctChoiceId],
+    explanation: ["review", "bookmarks"].includes(round.mode) ? review.explanation : undefined,
+  };
+  if (index === round.index) round.feedback = round.checkedAnswers[index];
 }
 
 export function newRound(username, quiz) {
@@ -93,6 +114,7 @@ export function newRound(username, quiz) {
     sessionToken: quiz.sessionToken,
     questions: quiz.questions,
     answers: Array(quiz.questions.length).fill(null),
+    checkedAnswers: {},
     index: 0,
     result: quiz.result ?? null,
   };

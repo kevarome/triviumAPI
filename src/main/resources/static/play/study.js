@@ -1,4 +1,4 @@
-import { currentPlayer, rememberPlayer, requestJson, newRound, saveRound } from "./quiz-session.js?v=round-controls";
+import { currentPlayer, rememberPlayer, requestJson, newRound, saveRound, recordFeedback } from "./quiz-session.js?v=round-controls";
 import { renderPlayerSetup } from "./player-setup.js?v=layout";
 import { applyAtlasCards } from "../profile/atlas-cards.js";
 import { bindCollection } from "./collection.js";
@@ -61,6 +61,7 @@ export function saveProgress(round) {
     apiKey: currentPlayer().apiKey, method: "PUT",
     body: {
       revision: round.revision, index: round.index, answers: answersFor(round),
+      skipped: round.skipped ?? [],
       guesses: round.guesses || [], marked: round.marked || [],
       elapsedMs: Math.max(0, Date.now() - round.startedAt), instantFeedback: !!round.instantFeedback,
       settings: practice ? round.settings : null,
@@ -87,23 +88,23 @@ async function resume(token, player) {
   if (currentPlayer() !== player) return;
   const { progress, feedback } = quiz;
   const round = newRound(player.username, quiz);
-  for (const key of ["index", "guesses", "marked", "settings", "instantFeedback", "revision"]) {
+  for (const key of ["index", "guesses", "marked", "skipped", "settings", "instantFeedback", "revision"]) {
     round[key] = progress[key];
   }
   round.startedAt = Date.now() - progress.elapsedMs;
   round.answers = progress.answers.map(answer => answer.choiceIds ?? answer.choiceId ?? null);
-  if (feedback) round.feedback = { correct: feedback.correct,
-    correctIds: feedback.correctChoices?.map(c => c.id) ?? [feedback.correctChoiceId] };
+  const checked = quiz.checkedAnswers ?? (feedback ? { [round.index]: feedback } : {});
+  for (const [index, review] of Object.entries(checked)) recordFeedback(round, Number(index), review);
   actions.resume(round);
 }
 
 function savedCard(saved, player) {
   const button = document.createElement("button");
   const count = document.createElement("span");
-  count.textContent = saved.position + " of " + saved.total + " →";
+  count.textContent = saved.answered + " of " + saved.total + " answered →";
   button.type = "button";
   button.append("Continue " + saved.category, count);
-  button.style.setProperty("--percent", 100 * (saved.position - 1) / saved.total + "%");
+  button.style.setProperty("--percent", 100 * saved.answered / saved.total + "%");
   button.onclick = async () => {
     button.disabled = true;
     try {
