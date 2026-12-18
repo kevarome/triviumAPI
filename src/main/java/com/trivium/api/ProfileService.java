@@ -51,6 +51,21 @@ class ProfileService {
                 .filter(Category::unlocked).map(Category::id).toList();
     }
 
+    record QuestionStar(long id, QuestionCategory category, Integer source, String text,
+                        long correct, long misses) {}
+
+    List<QuestionStar> universe(User player) {
+        // Use the same scored selections as the dashboard, including multi-select
+        // questions. No answer keys or live Daily results enter the atlas.
+        var attempts = history.answers(player.getId()).stream().collect(groupingBy(Answer::question));
+        return questions.atlasQuestions().stream().map(question -> {
+            var answers = attempts.getOrDefault(question.getId(), List.of());
+            long correct = answers.stream().filter(Answer::correct).count();
+            return new QuestionStar(question.getId(), question.getCategory(), question.getSourceQuizNumber(),
+                    QuizService.quizText(question), correct, answers.size() - correct);
+        }).toList();
+    }
+
     private List<Category> categories(List<Answer> answers) {
         var grouped = answers.stream().collect(groupingBy(Answer::category));
         return quizzes.categories().stream().filter(c -> c.questionCount() > 0)

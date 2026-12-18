@@ -27,11 +27,41 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class ProfileIntegrationTest {
     @Autowired private ProfileController profile;
+    @Autowired private QuizController quizzes;
     @Autowired private PlayerAuth auth;
     @Autowired private Clock clock;
     @Autowired private QuestionRepository questions;
     @Autowired private QuizSessionRepository sessions;
     @Autowired private NamedParameterJdbcTemplate db;
+
+    @Test
+    void universeTracksOnlyPlayableQuestionsAndPracticesOneStarPrivately() {
+        var key = auth.register("Stargazer");
+        var other = auth.register("Observer");
+        var star = new Question("Pick one");
+        star.addChoice("Correct", true);
+        star.addChoice("Wrong", false);
+        var daily = Question.daily("Secret", null, QuestionCategory.HISTORY);
+        var archived = new Question("Retired");
+        archived.archive();
+        var older = new Question("Replaced");
+        older.supersedeWith(star);
+        questions.saveAllAndFlush(List.of(star, older, daily, archived));
+        for (var excluded : List.of(daily, archived, older)) {
+            assertThatThrownBy(() -> quizzes.atlas(key, excluded.getId())).isInstanceOf(ResponseStatusException.class);
+        }
+        assertThatThrownBy(() -> profile.universe(null)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> quizzes.atlas(null, star.getId())).isInstanceOf(ResponseStatusException.class);
+        var round = quizzes.atlas(key, star.getId());
+        assertThat(round.questions()).singleElement().satisfies(q -> assertThat(q.id()).isEqualTo(star.getId()));
+        var answer = new QuizController.Answer(star.getId(), star.getChoices().getFirst().getId(), null);
+        quizzes.submit(key, new QuizController.SubmitRequest(round.sessionToken(), List.of(answer), null, 3));
+        sessions.flush();
+        assertThat(profile.dashboard(key).recent().getFirst().mode()).isEqualTo("atlas");
+        assertThat(profile.universe(key).getBody()).containsExactly(new ProfileService.QuestionStar(
+                star.getId(), QuestionCategory.GENERAL_KNOWLEDGE, null, "Pick one", 1, 0));
+        assertThat(profile.universe(other).getBody()).singleElement().satisfies(q -> assertThat(q.correct()).isZero());
+    }
 
     @Test
     void measuresUniqueMasteryAndMultiSelectAccuracyForJustTheSignedInPlayer() {
@@ -52,6 +82,8 @@ class ProfileIntegrationTest {
         sessions.saveAndFlush(new QuizSession(player, "pending", List.of(multi)));
 
         var weak = profile.dashboard(key);
+        assertThat(profile.universe(key).getBody()).containsExactly(new ProfileService.QuestionStar(
+                multi.getId(), QuestionCategory.OS_LECTURES, 3, "Select both", 0, 2));
         assertThat(weak.rounds()).isEqualTo(2);
         assertThat(weak.mostMissed()).containsExactly(
                 new ProfileService.Miss(multi.getId(), QuestionCategory.OS_LECTURES, "Select both", 2));
@@ -110,6 +142,7 @@ class ProfileIntegrationTest {
         assertThat(result.rounds()).isEqualTo(5);
         assertThat(result.recent()).allMatch(round -> round.category() == null && round.mode().equals("daily"));
         assertThat(result.categories().getFirst().attempts()).isZero();
+        assertThat(profile.universe(key).getBody().getFirst().misses()).isZero();
         assertThat(result.mostMissed()).isEmpty();
         assertThat(result.weakTopics()).isEmpty();
     }

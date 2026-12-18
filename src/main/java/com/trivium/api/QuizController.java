@@ -89,6 +89,13 @@ class QuizController {
         return quizzes.start(auth.requirePlayer(apiKey), count, category, all, sourceQuizzes, categories);
     }
 
+    @PostMapping("/atlas/{id}")
+    @Operation(summary = "Practice one active Star Atlas question in an unranked round")
+    @SecurityRequirement(name = "playerKey")
+    StartedQuiz atlas(@RequestHeader(name = "X-API-KEY", required = false) String apiKey, @PathVariable long id) {
+        return quizzes.practiceStar(auth.requirePlayer(apiKey), id);
+    }
+
     @PostMapping("/submit")
     @Operation(summary = "Submit selections and receive a score with answer review",
             description = "Send one answer entry per question. Use choiceId for a single answer "

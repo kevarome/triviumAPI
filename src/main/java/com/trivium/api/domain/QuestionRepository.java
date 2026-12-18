@@ -62,6 +62,13 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<CategorySourceCount> countActiveByCategoryAndSource();
 
     @Query("""
+            select q from Question q
+            where not q.archived and q.supersededBy is null and not q.dailyOnly
+            order by q.sourceQuizNumber, q.id
+            """)
+    List<Question> atlasQuestions();
+
+    @Query("""
             select question
             from Question question
             where question.supersededBy is null and question.dailyOnly = false

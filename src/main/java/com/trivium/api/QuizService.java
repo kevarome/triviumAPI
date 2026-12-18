@@ -102,6 +102,18 @@ class QuizService {
     }
 
     @Transactional
+    StartedQuiz practiceStar(User player, long id) {
+        var question = questions.findById(id)
+                .filter(q -> !q.isArchived() && !q.isSuperseded() && !q.isDailyOnly())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "This star is no longer available."));
+        var session = new QuizSession(player, UUID.randomUUID().toString(), List.of(question));
+        session.setMode("atlas");
+        session.setStartedAt(clock.instant());
+        sessions.save(session);
+        return new StartedQuiz(session.getToken(), List.of(toQuizQuestion(question, true)));
+    }
+
+    @Transactional
     AnswerReview check(User player, String token, Answer answer) {
         QuizSession session = sessions.findForSubmission(token, player.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz session not found."));
@@ -196,7 +208,7 @@ class QuizService {
             }
         }
 
-        if (List.of("practice", "exam", "review").contains(session.getMode())) {
+        if (List.of("practice", "exam", "review", "atlas").contains(session.getMode())) {
             smartReview.record(player, assigned, review, new HashSet<>(guesses));
         }
         if (durationSeconds != null && session.getStartedAt() != null) {

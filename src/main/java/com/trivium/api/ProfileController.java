@@ -1,6 +1,8 @@
 package com.trivium.api;
 
 import com.trivium.api.domain.QuestionCategory;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -38,5 +40,11 @@ class ProfileController {
     @ResponseBody
     List<QuestionCategory> unlocks(@RequestHeader(value = "X-API-KEY", required = false) String key) {
         return profiles.unlocks(auth.requirePlayer(key));
+    }
+
+    @GetMapping("/api/profile/universe")
+    @ResponseBody
+    ResponseEntity<List<ProfileService.QuestionStar>> universe(@RequestHeader(value = "X-API-KEY", required = false) String key) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profiles.universe(auth.requirePlayer(key)));
     }
 }
