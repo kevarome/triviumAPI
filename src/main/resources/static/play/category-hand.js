@@ -1,6 +1,7 @@
 import { renderCategoryConstellation, replayCategoryConstellation } from "./category-sky.js?v=category-hand";
 import { motionLevel, onMotionChange } from "./motion-preference.js";
 import { cue } from "./play-cues.js";
+import { evolveCard } from "../profile/atlas-cards.js";
 
 const trigger = document.querySelector(".deck-view-all");
 const hand = document.getElementById("category-hand");
@@ -33,6 +34,7 @@ function makeCard(category, selected) {
   face.className = "category-hand-face";
   face.append(constellation, label, count);
   card.append(face);
+  evolveCard(face, category.id);
   return card;
 }
 

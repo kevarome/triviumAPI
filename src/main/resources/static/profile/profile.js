@@ -1,5 +1,8 @@
 import { currentPlayer, requestJson } from "../play/quiz-session.js?v=round-controls";
 import { renderCategoryConstellation } from "../play/category-sky.js?v=category-hand";
+import { decorate, showRewards } from "./atlas-cards.js";
+
+let atlasCategories;
 
 const byId = id => document.getElementById(id);
 const set = (id, value) => { byId(id).textContent = value; };
@@ -162,7 +165,7 @@ function selectCategory(category) {
     row.prepend(node("span", star.earned ? "★" : "☆"));
     return row;
   }));
-  set("reward", category.unlocked ? "Foil card unlocked · Equipped in your deck" : "Reward · Foil category card");
+  showRewards(currentPlayer(), atlasCategories, category);
   byId("practice").href = practiceUrl(category.id);
 }
 
@@ -225,6 +228,8 @@ async function load() {
   if (!player) return showStatus("Choose a player name or use your player key on the Play screen to see your private statistics and Star Atlas.");
   try {
     const data = await requestJson("/api/profile", { apiKey: player.apiKey });
+    atlasCategories = data.categories;
+    decorate(player, atlasCategories);
     set("username", data.username);
     renderStats(data);
     renderMap(data.categories);

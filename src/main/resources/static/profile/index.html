@@ -118,7 +118,7 @@
             <small id="stars"></small>
           </div>
           <div id="map" role="group" aria-label="Choose a constellation"></div>
-          <p class="note">Choose a constellation to see its milestones. Light every star to unlock a foil card in your deck.</p>
+          <p class="note">Each question you get right adds to card mastery once. Your card evolves every 20%. Earn all six milestones to customize its finish.</p>
         </section>
         <section class="panel details" id="details" aria-live="polite" aria-atomic="true">
           <div class="category-head">
@@ -127,9 +127,11 @@
               <h2 id="category-title"></h2>
               <p id="mastery"></p>
             </div>
-            <div class="foil-preview" aria-hidden="true"><span></span></div>
+            <div class="card-preview" aria-hidden="true"><div class="back-preview"></div><div class="foil-preview"><span></span></div></div>
           </div>
+          <p id="evolution"></p>
           <ul id="milestones"></ul>
+          <div id="equipment" role="group" aria-label="Category styles"></div>
           <p id="reward"></p>
           <a class="play-cta" id="practice" href="/play/index.html">Practice category <span aria-hidden="true">→</span></a>
         </section>

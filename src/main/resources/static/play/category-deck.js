@@ -1,6 +1,7 @@
 import { bindCategoryHand, setCategoryHandEnabled } from "./category-hand.js";
 import { bindDeckRiffle } from "./deck-riffle.js";
 import { cue } from "./play-cues.js";
+import { evolveCard } from "../profile/atlas-cards.js";
 import { motionLevel, onMotionChange, subtleFade } from "./motion-preference.js";
 
 const stack = document.querySelector(".deck-stack");
@@ -25,6 +26,7 @@ function paintFace(face, category) {
   if (category) face.dataset.category = category.id;
   else delete face.dataset.category;
   face.querySelector("strong").textContent = category?.label ?? "?";
+  evolveCard(face, category?.id);
 }
 
 function showCard(announce = false) {
@@ -104,17 +106,21 @@ function advance(onReveal) {
   revealCard(onReveal);
 
   const speed = pace;
-  const duration = 460 - speed * 260;
+  const legendary = outgoing.dataset.tier === "5" || front.dataset.tier === "5";
+  const duration = (legendary ? 680 : 460) - speed * 260;
   const arc = `translate(${-100 - speed * 25}%, ${-9 - speed * 12}%) rotate(${-28 - speed * 11}deg) scale(.94)`;
   const easeOut = "cubic-bezier(.18, .72, .25, 1)";
   const slideOut = outgoing.animate([
     { transform: "var(--deck-front-position)", zIndex: 4, opacity: 1, easing: easeOut },
-    { transform: arc, zIndex: 4, opacity: 1, offset: .46 },
+    { transform: legendary ? "perspective(750px) translate(-82%, -21%) rotate(-32deg) rotateY(78deg)" : arc,
+      zIndex: 4, opacity: 1, offset: .46 },
     { transform: "var(--deck-back-position)", zIndex: -1, opacity: 0 },
   ], { duration, fill: "both" });
   const reveal = front.animate([
     { transform: "var(--deck-middle-position)", opacity: 0 },
     { transform: "var(--deck-middle-position)", opacity: .15, offset: .14, easing: easeOut },
+    ...(legendary ? [{ transform: "perspective(750px) translate(5%, -7%) rotate(4deg) rotateY(-52deg) scale(1.12)",
+      opacity: 1, offset: .5, easing: easeOut }] : []),
     { transform: "var(--deck-front-position)", opacity: 1 },
   ], { duration, fill: "both" });
 
