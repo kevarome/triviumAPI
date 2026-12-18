@@ -8,6 +8,8 @@ The [performance and cleanup guide](docs/OPTIMIZATION.md) documents idle measure
 
 ## Run locally
 
+The [local setup guide](HOW_TO_RUN.md) includes installation commands for [Windows](HOW_TO_RUN.md#windows) and [macOS and Linux](HOW_TO_RUN.md#macos-and-linux), plus steps to clone the repo, play a round, and troubleshoot startup errors.
+
 Install JDK 27 and Maven 3.10.2, then run this command from the repository root.
 
 ```sh
