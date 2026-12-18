@@ -54,12 +54,16 @@ class SmartReviewService {
         return new Summary(due, next, stages);
     }
 
+    List<Question> due(User player, Instant now) {
+        return cards.active(player.getId()).stream()
+                .filter(card -> !card.getDueAt().isAfter(now))
+                .map(ReviewCard::getQuestion).toList();
+    }
+
     @Transactional
     QuizController.StartedQuiz start(User player) {
         Instant now = clock.instant();
-        var questions = cards.active(player.getId()).stream()
-                .filter(card -> !card.getDueAt().isAfter(now))
-                .map(ReviewCard::getQuestion).toList();
+        var questions = due(player, now);
         if (questions.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "No reviews are due yet.");
         var session = new QuizSession(player, UUID.randomUUID().toString(), questions);
         session.setMode("review");

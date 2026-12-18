@@ -108,6 +108,10 @@ public class Question {
         return true;
     }
 
+    public boolean isDailyOnly() { return dailyOnly; }
+
+    public Integer getSourceQuizNumber() { return sourceQuizNumber; }
+
     public boolean isArchived() {
         return archived;
     }

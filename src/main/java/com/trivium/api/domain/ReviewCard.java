@@ -29,17 +29,30 @@ public class ReviewCard {
     public Instant getDueAt() { return dueAt; }
     public String getStage() { return stage; }
 
+    public enum Recall {
+        AGAIN("missed", 0), HARD("guessed", 1), GOOD("confident", 3), EASY("mastered", 7);
+
+        private final String stage;
+        private final int days;
+        Recall(String stage, int days) {
+            this.stage = stage;
+            this.days = days;
+        }
+    }
+
+    public void rate(Recall recall, Instant now) {
+        stage = recall.stage;
+        dueAt = now.plus(recall.days, ChronoUnit.DAYS);
+    }
+
     public void schedule(boolean correct, boolean guessed, Instant now) {
         if (!correct) {
-            stage = "missed";
-            dueAt = now;
+            rate(Recall.AGAIN, now);
         } else if (guessed) {
-            stage = "guessed";
-            dueAt = now.plus(1, ChronoUnit.DAYS);
-        } else if (!dueAt.isAfter(now)) {
+            rate(Recall.HARD, now);
+        } else if (dueAt == null || !dueAt.isAfter(now)) {
             boolean mastered = "confident".equals(stage) || "mastered".equals(stage);
-            stage = mastered ? "mastered" : "confident";
-            dueAt = now.plus(mastered ? 7 : 3, ChronoUnit.DAYS);
+            rate(mastered ? Recall.EASY : Recall.GOOD, now);
         }
     }
 }
