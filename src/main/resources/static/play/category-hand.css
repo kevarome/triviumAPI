@@ -138,7 +138,6 @@
 @media (min-width: 721px) {
   .deck-display { position: relative; grid-template-rows: minmax(0, 1fr); }
   .deck-view-actions { display: contents; }
-  .deck-view-all { position: absolute; inset: 16px 16px auto auto; }
 }
 @media (max-width: 720px), (max-height: 600px) {
   .category-hand { scroll-padding-top: calc(44px + 2 * var(--hand-padding)); }

@@ -154,19 +154,20 @@ body:has(#welcome-screen[hidden]) #returning-player { display: none; }
   margin: 0;
   padding: 3px;
   border-radius: 20px;
-  border: 1px solid #637190;
-  background: #303951;
+  border: 1px solid #797979;
+  background: #797979;
 }
 #instant-feedback::after {
   content: "";
   display: block;
   width: 17px;
   height: 17px;
-  background: #e0e6fb;
+  background: white;
+  box-shadow: 0 1px 2px #0003, 0 0 0 1px #0003;
   border-radius: 50%;
 }
 #instant-feedback:checked { background: var(--lime); border-color: var(--lime); }
-#instant-feedback:checked::after { background: #1e281d; transform: translateX(19px); }
+#instant-feedback:checked::after { transform: translateX(19px); }
 .round-start { margin-top: 2px; }
 #start-button { min-height: 52px; }
 #round-question-count { border: none; padding: 6px 4px; }
