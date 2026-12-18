@@ -70,6 +70,21 @@ Open [My statistics](http://localhost:8080/profile/) for recent rounds, accuracy
 
 Only Practice counts toward the main leaderboard. Custom exams, Smart Review, bookmark study rounds, friend challenges, retries and past Daily practice are unranked.
 
+## Live rooms
+
+Open **Play → Live rooms** or the [room page](http://localhost:8080/play/rooms.html). Choose **Host a room**, a category, the number of questions and the time per question. Share the six-character code, invite link or QR code. The browser generates the QR code locally. Each player uses a separate Trivium player name or signs in with an existing player key.
+
+- The host plays too. Start once everyone has joined, with 2 to 64 players in the room. New players cannot join after the first question starts.
+- Everyone receives the same question, choice order and server deadline. Select one answer or all applicable answers and press **Lock answer**. Only the count of submitted answers is public while the question is open.
+- The reveal starts when everyone has locked in, time runs out or the host closes the question. Each exact match earns one point. The leaderboard shows everyone's choices and equal scores share a rank. The host advances after discussion and opens the podium after the final reveal.
+- Reopen the link with the same player key to resume, including as host. Leaving mid-game keeps the seat. Live games are unranked and stay in memory on one server for up to two hours from creation. Restarting the server ends them.
+
+### Joining from other devices
+
+The default server listens only on this computer. An invite created at `localhost` or `127.0.0.1` will also point to the scanning device's own computer. For a class, use a shared HTTPS address and open it on the host's device **before creating the room**. Everyone must reach the same server, including players entering a code manually.
+
+For local testing on a trusted private network, set `TRIVIUM_BIND_ADDRESS` to the computer's LAN address and replace the default `TRIVIUM_ADMIN_KEY` before starting the server. Open the app at that LAN address on each device. Use test accounts for plain HTTP. On browsers without clipboard access, **Copy link** selects the invitation for manual copying.
+
 ## Daily Challenge
 
 Select **Daily Challenge** to play five shared questions, one from each category. Each player gets one ranked round per UTC date. Reopening the challenge uses the same attempt or shows the saved score. An unfinished attempt closes at midnight UTC.

@@ -5,6 +5,7 @@ const sections = [
     ["Daily Challenge", "/play/?mode=daily", "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"],
     ["Custom exam", play + "build-exam", "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"],
     ["Friend challenge", play + "friend", "M14 20v-2a6 5 0 0 0-12 0v2M11 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M17 7v8m-4-4h8"],
+    ["Live rooms", "/play/rooms.html", "M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 20a6 6 0 0 1 12 0M5 5a6 6 0 0 0 0 8M19 5a6 6 0 0 1 0 8"],
   ]],
   ["Study", "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14", [
     ["Smart Review", play + "smart-review", "M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2", "review-count"],
