@@ -1,4 +1,5 @@
 import { startLabel } from "./daily-round.js?v=glint";
+import { openEnvelope } from "./daily-envelope.js";
 import { setDeckDepth } from "./deck-depth.js";
 import { rollNumber } from "./rolling-count.js";
 import { paintIcon } from "./category-label.js";
@@ -325,6 +326,7 @@ export function bindPlayerSetup(onStarted) {
       if (categories) settings.categories = categories;
       const body = mode === "daily" ? {} : { ...settings, category };
       const quiz = await requestJson(endpoint, { apiKey: player.apiKey, body });
+      if (mode === "daily" && !quiz.result) await openEnvelope(quiz.date);
       if (mode === "practice") rememberPractice();
       onStarted(player, quiz, instantFeedback, body);
     } catch (error) {

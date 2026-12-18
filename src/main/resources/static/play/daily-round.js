@@ -1,6 +1,7 @@
 import { renderDailyEmblem, renderDailySky } from "./daily-sky.js?v=glint";
 import { requestJson } from "./quiz-session.js?v=round-controls";
 import { setStartLabel } from "./button-label.js";
+import { prepareEnvelope } from "./daily-envelope.js";
 
 const byId = id => document.getElementById(id);
 const utcDay = new Intl.DateTimeFormat(undefined, { timeZone: "UTC", dateStyle: "medium" });
@@ -20,7 +21,10 @@ export function applyMode(mode) {
   document.querySelector(`#play-mode input[value="${daily ? "daily" : "practice"}"]`).checked = true;
   dailyInfo.hidden = !daily;
   welcomeScreen.querySelector(".deck-art").toggleAttribute("data-daily", daily);
-  if (!daily) renderDailySky();
+  if (!daily) {
+    prepareEnvelope();
+    renderDailySky();
+  }
   for (const field of ["category-field", "count-field", "category-status", "instant-feedback-field"]) {
     byId(field).hidden = daily;
   }
@@ -56,6 +60,7 @@ export async function refreshDailyInfo() {
     const { date, closesAt } = await getDailyChallenge();
     if (request !== dailyInfoRequest || !isDailyWelcome()) return;
     close.textContent = `Closes ${formatReset(closesAt)}.`;
+    prepareEnvelope(date);
     renderDailySky(date);
     const untilReset = Date.parse(closesAt) - Date.now();
     if (untilReset > 0) {

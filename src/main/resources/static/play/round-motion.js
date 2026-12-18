@@ -30,6 +30,7 @@ export function captureFrontCard() {
   finishDeckShuffle();
   const deck = document.querySelector(".deck-art");
   const front = deck.querySelector(".deck-stack .front");
+  if (deck.hasAttribute("data-daily")) return null;
   if (!canAnimate() || !front.offsetWidth) return null;
   const bounds = front.getBoundingClientRect();
   const position = {

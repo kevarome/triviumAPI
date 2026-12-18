@@ -46,6 +46,7 @@
   <link rel="stylesheet" href="/player-menu.css">
   <link rel="stylesheet" href="/site-nav.css">
   <link rel="stylesheet" href="/appearance.css">
+  <link rel="stylesheet" href="./daily-envelope.css">
 </head>
 <body>
   <a class="skip-link" href="#game">Skip to quiz</a>
@@ -183,6 +184,18 @@
           <div class="deck-track"><i class="deck-comet"></i></div>
           <div id="category-sky" class="category-sky" aria-hidden="true"></div>
           <div class="daily-sky" aria-hidden="true" hidden></div>
+          <button id="daily-envelope" type="button" aria-label="Open today's Daily Challenge envelope">
+            <span class="mail" aria-hidden="true">
+              <span class="mail-lid"></span>
+              <span class="mail-hand">
+                <i style="--slot:-2">Ⅰ</i><i style="--slot:-1">Ⅱ</i><i style="--slot:0">Ⅲ</i><i style="--slot:1">Ⅳ</i><i style="--slot:2">Ⅴ</i>
+              </span>
+              <span class="mail-pocket"></span>
+              <span class="mail-seal"><i></i><i></i></span>
+              <span class="mail-date"></span>
+            </span>
+            <span class="mail-hint">Drag across the seal or tap to open</span>
+          </button>
           <div class="deck-stack">
             <span class="deck-sheets" aria-hidden="true"></span>
             <div class="art-card back"></div>

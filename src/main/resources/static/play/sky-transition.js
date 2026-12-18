@@ -81,7 +81,7 @@ export function transitionSky(changeMode) {
   cancelSkyTransition();
   if (motionLevel() !== "full" || typeof deck.animate !== "function") return changeMode();
   const toDaily = !deck.hasAttribute("data-daily");
-  const origin = toDaily ? visibleSymbols() : daily.hidden ? [] : [daily];
+  const origin = toDaily ? visibleSymbols() : daily.hidden || !deck.hasAttribute("data-unsealed") ? [] : [daily];
   if (!origin.length) return changeMode();
 
   const oldTop = stack.offsetTop;
