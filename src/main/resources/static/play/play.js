@@ -4,7 +4,7 @@ import { bindPlayControls, renderControls, renderClearAnswer, setAnswerShortcut 
 import { attachQuestionTools, bindQuestionTools, refreshBookmarks } from "./question-tools.js";
 import { cue } from "./play-cues.js";
 import "./deck-particles.js";
-import { bindStudy, ensurePlayer, answersFor, saveProgress, checkpointExam } from "./study.js";
+import { bindStudy, ensurePlayer, answersFor, saveProgress, saveSelection } from "./study.js";
 import { showCollectionSlot, openCollection } from "./collection.js";
 import { bindExam, renderExam, clearExam, examNext, openExam } from "./exam.js";
 import { renderChallenge } from "./challenge.js";
@@ -120,8 +120,7 @@ guess.addEventListener("click", () => {
   if (!guesses.delete(id)) guesses.add(id);
   round.guesses = [...guesses];
   showFlag();
-  saveRound(round);
-  checkpointExam(round);
+  saveSelection(round);
 });
 
 flag.addEventListener("click", () => {
@@ -438,7 +437,7 @@ choices.addEventListener("change", event => {
   const previous = round.answers[round.index];
   round.answers[round.index] = selected.length ? (multiple ? selected : selected[0]) : null;
   if (selected.length && round.skipped) round.skipped = round.skipped.filter(i => i !== round.index);
-  saveRound(round);
+  saveSelection(round);
   renderQuizProgress(round);
   renderDailyProgress(round);
   renderSelectionCount();
@@ -446,7 +445,6 @@ choices.addEventListener("change", event => {
   renderClearAnswer(round);
   cue("select");
   renderExam(round);
-  checkpointExam(round);
   if (event.target.checked) playSelection(event.target.closest("label"), previous);
 });
 

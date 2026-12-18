@@ -71,8 +71,9 @@ export function saveProgress(round) {
   });
 }
 
-export function checkpointExam(round) {
-  if (!round.deadline || round.mode !== "exam" || round.sent) return;
+export function saveSelection(round) {
+  // Timed checkpoints already persist the round together with its new revision.
+  if (!round.deadline || round.mode !== "exam" || round.sent) return saveRound(round);
   const message = byId("quiz-error");
   const warning = "Couldn't sync your exam. Check your connection before time runs out.";
   const pending = saveProgress(round);
