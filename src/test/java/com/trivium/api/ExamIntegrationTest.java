@@ -104,7 +104,7 @@ class ExamIntegrationTest {
         assertThat(exam.deadline()).isEqualTo(session.getStartedAt().plus(Duration.ofHours(1)));
         var correct = new Answer(question.getId(), question.getChoices().getFirst().getId(), null);
         var saved = new RoundProgressService.Progress(0, List.of(correct), List.of(), List.of(),
-                null, null, false, 1000, 1);
+                null, null, false, 1000, 1, null);
         progress.save(player, exam.sessionToken(), saved);
         session.setDeadline(clock.instant().minusSeconds(1));
         assertThatThrownBy(() -> progress.save(player, exam.sessionToken(), saved))

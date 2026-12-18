@@ -96,7 +96,7 @@ class StudyIntegrationTest {
         var selected = new Answer(question.id(), question.choices().getFirst().id(), null);
         var locked = quizzes.check(player, token, selected);
         var data = new Progress(0, List.of(selected), List.of(question.id()), List.of(0),
-                List.of(question.choices().stream().map(QuizChoice::id).toList()), null, true, 5500, 1);
+                List.of(question.choices().stream().map(QuizChoice::id).toList()), null, true, 5500, 1, null);
         progress.save(player, token, data);
         assertThat(progress.saved(other)).isEmpty();
         assertThatThrownBy(() -> progress.resume(other, token)).isInstanceOf(ResponseStatusException.class);
@@ -111,9 +111,37 @@ class StudyIntegrationTest {
         var discard = quizzes.start(player, 1, null, false, List.of(), null);
         var card = discard.questions().getFirst();
         progress.save(player, discard.sessionToken(), new Progress(0, List.of(new Answer(card.id(), null, null)),
-                List.of(), List.of(), List.of(card.choices().stream().map(QuizChoice::id).toList()), null, false, 0, 1));
+                List.of(), List.of(), List.of(card.choices().stream().map(QuizChoice::id).toList()), null, false, 0, 1, null));
         quizzes.discard(player, discard.sessionToken());
         assertThat(progress.saved(player)).isEmpty();
+    }
+
+    @Test
+    void skippedQuestionsStayOpenAndOnlyCheckedAnswersReturnFeedbackOnResume() {
+        var player = register("Navigator");
+        add("Skipped");
+        add("Checked");
+        add("Still open");
+        var quiz = quizzes.start(player, 3, null, false, List.of(), null);
+        var token = quiz.sessionToken();
+        var cards = quiz.questions();
+        var blank = new Answer(cards.get(0).id(), null, null);
+        var second = new Answer(cards.get(1).id(), cards.get(1).choices().getFirst().id(), null);
+        var third = new Answer(cards.get(2).id(), null, null);
+        var feedback = quizzes.check(player, token, second);
+        var order = cards.stream().map(q -> q.choices().stream().map(QuizChoice::id).toList()).toList();
+        var state = new Progress(2, List.of(blank, second, third), List.of(), List.of(), order, null, true, 500, 1, List.of(0));
+        progress.save(player, token, state);
+        assertThat(progress.saved(player).getFirst().answered()).isOne();
+        var resumed = progress.resume(player, token);
+        assertThat(resumed.progress()).isEqualTo(state);
+        assertThat(resumed.feedback()).isNull();
+        assertThat(resumed.checkedAnswers()).containsOnlyKeys(1).containsEntry(1, feedback);
+        var cleared = new Progress(0, List.of(blank, new Answer(second.questionId(), null, null), third),
+                List.of(), List.of(), order, null, true, 600, 2, List.of(0));
+        assertThatThrownBy(() -> progress.save(player, token, cleared)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> quizzes.submit(player, token, state.answers(), List.of(), 1))
+                .isInstanceOf(ResponseStatusException.class);
     }
 
     @Test

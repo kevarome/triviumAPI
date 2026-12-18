@@ -31,10 +31,11 @@ class RoundProgressService {
     record Progress(@Min(0) int index, @NotNull List<@NotNull @Valid Answer> answers,
                     @NotNull List<@NotNull Long> guesses, @NotNull List<@NotNull Integer> marked,
                     List<List<Long>> choiceOrder, QuizController.StartRequest settings,
-                    boolean instantFeedback, @Min(0) long elapsedMs, @Min(0) long revision) {}
-    record Summary(String token, String category, int position, int total) {}
+                    boolean instantFeedback, @Min(0) long elapsedMs, @Min(0) long revision,
+                    List<@NotNull @Min(0) Integer> skipped) {}
+    record Summary(String token, String category, int position, int total, long answered) {}
     record Resume(String sessionToken, List<QuizQuestion> questions, Progress progress,
-                  QuizController.AnswerReview feedback) {}
+                  QuizController.AnswerReview feedback, Map<Integer, QuizController.AnswerReview> checkedAnswers) {}
 
     Progress read(QuizSession session) {
         return session.getSavedState() == null ? null : json.readValue(session.getSavedState(), Progress.class);
@@ -55,6 +56,13 @@ class RoundProgressService {
         }
         var questions = session.getQuestions();
         if (questions.size() != state.answers().size() || state.index() >= questions.size()) throw invalid();
+        if (state.skipped() != null) {
+            for (int index : state.skipped()) {
+                if (index < 0 || index >= questions.size()) throw invalid();
+                var answer = state.answers().get(index);
+                if (answer.choiceId() != null || answer.choiceIds() != null) throw invalid();
+            }
+        }
         if (!timed && (state.choiceOrder() == null || state.choiceOrder().size() != questions.size())) throw invalid();
         var locked = session.getSubmittedChoices();
         for (int i = 0; i < questions.size(); i++) {
@@ -66,7 +74,7 @@ class RoundProgressService {
                 QuizService.reviewAnswer(question, selected);
                 if (locked.containsKey(question.getId())
                         && !new HashSet<>(locked.get(question.getId())).equals(new HashSet<>(selected))) throw invalid();
-            } else if (!timed && (i < state.index() || locked.containsKey(question.getId()))) throw invalid();
+            } else if (!timed && locked.containsKey(question.getId())) throw invalid();
             if (!timed) {
                 var ids = question.getChoices().stream().map(c -> c.getId()).toList();
                 var order = state.choiceOrder().get(i);
@@ -83,7 +91,8 @@ class RoundProgressService {
                     var state = read(session);
                     var category = state.settings() == null ? null : state.settings().category();
                     return new Summary(session.getToken(), category == null ? "Mixed" : category.getLabel(),
-                            state.index() + 1, state.answers().size());
+                            state.index() + 1, state.answers().size(), state.answers().stream()
+                                .filter(a -> a.choiceId() != null || a.choiceIds() != null).count());
                 }).toList();
     }
 
@@ -95,15 +104,18 @@ class RoundProgressService {
         var state = read(session);
         var questions = session.getQuestions();
         var restored = new ArrayList<QuizQuestion>();
+        var locked = session.getSubmittedChoices();
+        var checked = new HashMap<Integer, QuizController.AnswerReview>();
         for (int i = 0; i < questions.size(); i++) {
-            var item = QuizService.toQuizQuestion(questions.get(i), false);
+            var question = questions.get(i);
+            var selections = locked.get(question.getId());
+            if (selections != null) checked.put(i, QuizService.reviewAnswer(question, selections));
+            var item = QuizService.toQuizQuestion(question, false);
             var order = state.choiceOrder().get(i);
             item.choices().sort(Comparator.comparingInt(choice -> order.indexOf(choice.id())));
             restored.add(item);
         }
-        var current = questions.get(state.index());
-        var checked = session.getSubmittedChoices().get(current.getId());
-        return new Resume(token, restored, state, checked == null ? null : QuizService.reviewAnswer(current, checked));
+        return new Resume(token, restored, state, checked.get(state.index()), checked);
     }
 
     private static ResponseStatusException missing() {
