@@ -11,6 +11,12 @@ import java.util.Optional;
 import java.util.List;
 
 public interface QuizSessionRepository extends JpaRepository<QuizSession, Long> {
+    @Query("""
+            select distinct q.id from QuizSession s join s.questions q
+            where s.player.id = :player and s.score is null and s.mode in ('exam', 'challenge')
+            """)
+    List<Long> hiddenAnswers(long player);
+
     Optional<QuizSession> findByTokenAndPlayerId(String token, Long playerId);
 
     List<QuizSession> findByPlayerIdAndSavedAtIsNotNullAndScoreIsNullOrderBySavedAtDesc(Long playerId);

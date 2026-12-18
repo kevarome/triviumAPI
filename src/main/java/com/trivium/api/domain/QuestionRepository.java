@@ -16,6 +16,9 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     long countByDailyOnlyFalse();
 
+    @Query("select distinct q from Question q join fetch q.choices where q.id in :ids")
+    List<Question> withAnswers(List<Long> ids);
+
     String IN_CATEGORY = """
             (:category is null or question.category = :category
                 or (question.category is null

@@ -30,9 +30,9 @@ class ProfileRepository {
 
     // A partial selection in a multi-select question is a miss. Use the same
     // definition for the dashboard and the exam builder's missed-only filter.
-    private static final String ACTIVE_ANSWERS = """
+    private static final String SCORED_ANSWERS = """
             select quiz.id as session_id, q.id as question_id, coalesce(q.category, 'GENERAL_KNOWLEDGE') as category,
-                   q.isa_quiz_number as source_number,
+                   q.isa_quiz_number as source_number, quiz.completed_at,
                    case when count(c.id) > 0 and count(c.id) = sum(case when c.correct then 1 else 0 end)
                               and count(c.id) = (select count(*) from choices k where k.question_id = q.id and k.correct)
                         then 1 else 0 end as points
@@ -46,9 +46,11 @@ class ProfileRepository {
             ) s on s.session_id = quiz.id and s.question_id = q.id
             left join choices c on c.id = s.choice_id and c.question_id = q.id
             where quiz.player_id = :player and quiz.score is not null and quiz.completed_at is not null
-                  and quiz.daily_date is null and not q.daily_only and not q.archived and q.superseded_by_id is null
-            group by quiz.id, q.id, q.category, q.isa_quiz_number
+                  and not q.archived and q.superseded_by_id is null
             """;
+    private static final String GROUP_ANSWERS = " group by quiz.id, q.id, q.category, q.isa_quiz_number, quiz.completed_at";
+    private static final String ACTIVE_ANSWERS = SCORED_ANSWERS
+            + " and quiz.daily_date is null and not q.daily_only" + GROUP_ANSWERS;
 
     static final String MISSED_QUESTIONS = "select distinct question_id from (" + ACTIVE_ANSWERS + ") a where points = 0";
 
@@ -56,6 +58,17 @@ class ProfileRepository {
 
     ProfileRepository(NamedParameterJdbcTemplate db) {
         this.db = db;
+    }
+
+    record Missed(long id, int count, Instant lastMiss) {}
+
+    List<Missed> notebook(long player, LocalDate today) {
+        String released = SCORED_ANSWERS
+                + " and (quiz.daily_date is null or quiz.daily_date < :today)" + GROUP_ANSWERS;
+        return db.query("select question_id, count(*) as misses, max(completed_at) as latest from ("
+                        + released + ") a where points = 0 group by question_id order by latest desc, question_id",
+                Map.of("player", player, "today", today), (row, n) -> new Missed(row.getLong("question_id"),
+                        row.getInt("misses"), row.getTimestamp("latest").toInstant()));
     }
 
     List<Round> rounds(long player) {
