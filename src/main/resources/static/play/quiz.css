@@ -107,7 +107,7 @@
   letter-spacing: .09em;
   text-transform: uppercase;
 }
-.field input, .field select, #saved-key-output {
+.field input, .field select {
   width: 100%;
   min-height: 47px;
   padding: 10px 12px;
@@ -181,7 +181,6 @@
 }
 #returning-name { display: block; font-weight: 700; overflow-wrap: anywhere; }
 .player-profile p { margin: 4px 0; }
-.profile-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .text-button {
   padding: 6px 0;
   border: none;
@@ -192,7 +191,6 @@
   cursor: pointer;
 }
 .text-button:hover { text-decoration: underline; }
-#saved-key-output { margin-top: 6px; }
 
 .round-panel { padding: clamp(24px, 4.5vw, 60px); }
 .round-progress {
