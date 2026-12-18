@@ -172,6 +172,69 @@
     }
   }
 }
+:root[data-theme]:not([data-theme=midnight])[data-motion=full] #choices:enabled .answer:not([data-feedback]) {
+  background: linear-gradient(var(--highlight), var(--highlight)) left / var(--coverage) 100% no-repeat var(--choice-background, var(--panel));
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.deck-view-actions, #friend-challenge, .rank-ticket,
+  .play-keys, .review-filters button, .exam-header, .exam-footer, .exam-x, #exam-filters button, #exam-grid button,
+  .ranking-filters, #refresh, thead, #calendar-grid button, .answer-review-body, .shortcut-hint kbd) {
+  background: var(--well); color: var(--ink); border-color: var(--edge-line);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.deck-view-actions, .ranking-filters, #personal-rank)
+  :is(.deck-size, .deck-view-all, a, #board-category, .personal-accuracy) { color: var(--ink); }
+:root[data-theme]:not([data-theme=midnight]) :is(.ranking-filters [aria-current=page], #board-category[data-active],
+  tr[data-you], tbody tr:hover, #personal-rank, [data-rank] .rank-label, [data-rank="1"] .avatar,
+  .review-filters button[aria-pressed=true], #exam-filters button[aria-pressed=true], #calendar-grid button[aria-pressed=true],
+  .question-tools .bookmark-question[aria-pressed=true], #focus-mode[aria-pressed=true]) {
+  background: var(--highlight); border-color: var(--lime); color: var(--lime);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(#start-button, .primary):disabled {
+  color: var(--muted); background: var(--line);
+}
+:root[data-theme]:not([data-theme=midnight]) .review-item {
+  background-color: var(--panel);
+  border-color: var(--edge-line);
+}
+
+/* Preserve the category engraving and dated Daily foil on themed scorecards. */
+:root[data-theme]:not([data-theme=midnight]) #result-metrics {
+  --ticket-tint: color-mix(in srgb, var(--lime) 14%, var(--panel));
+  --ticket-shadow: color-mix(in srgb, var(--ink) 18%, var(--page));
+  border-color: var(--edge);
+  background:
+    repeating-linear-gradient(130deg, transparent 0 10px, color-mix(in srgb, var(--lime) 5%, transparent) 10px 11px),
+    linear-gradient(145deg, var(--ticket-tint), var(--panel));
+
+  &::before { background-color: var(--lime); opacity: .06; }
+  .field-caption, .score-number { color: var(--ink); }
+  .score-number span[aria-label] { color: var(--muted); }
+  #accuracy {
+    background: var(--panel);
+    border-color: color-mix(in srgb, var(--lime) 35%, var(--panel));
+  }
+  .result-emblem:not([data-daily], :has(.category-emblem-pattern))::before {
+    border-color: var(--panel);
+    outline-color: var(--lime);
+    background: linear-gradient(125deg, color-mix(in srgb, var(--lime) 60%, white),
+      var(--lime) 50%, color-mix(in srgb, var(--lime) 78%, black));
+  }
+  .result-emblem > i { color: var(--panel); }
+  .award-flourish, .nova i { color: var(--lime); }
+  .nova i { box-shadow: none; }
+  .nova::before {
+    border-color: var(--panel);
+    box-shadow: inset 1px 1px 4px #fff8, inset -2px -3px 5px #0002;
+    background: linear-gradient(125deg, var(--lime), color-mix(in srgb, var(--lime) 68%, white) 35%,
+      var(--lime) 55%, color-mix(in srgb, var(--lime) 70%, var(--ink)));
+  }
+}
+:root[data-theme]:not([data-theme=midnight]) .result-layout:not([data-perfect]) .result-emblem {
+  filter: drop-shadow(2px 4px 0 var(--ticket-shadow));
+}
+:root[data-theme]:not([data-theme=midnight]) [data-perfect] #result-metrics {
+  --ticket-tint: color-mix(in srgb, var(--lime) 20%, var(--panel));
+  .result-emblem::before { box-shadow: 2px 4px 0 var(--ticket-shadow); }
+}
 :root[data-theme=dawn] .category-hand {
   box-shadow: 0 20px 65px #44211e47;
   &::backdrop { background: #372b358c; }
