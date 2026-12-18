@@ -22,11 +22,13 @@ let expanded = false;
 let panelAnimation;
 let cardAnimations = [];
 let activeFilter = "all";
+let pendingReview;
 let traceObserver;
 let tracedItem;
 
 function clearTrace() {
   traceObserver?.disconnect();
+  traceObserver = undefined;
   tracedItem?.removeAttribute("data-traced");
   tracedItem = undefined;
 }
@@ -106,6 +108,7 @@ function setExpanded(open, moveFocus, unfold = true) {
   toggleLabel.textContent = open ? "Hide review" : "Review answers";
 
   if (open) {
+    buildReviewCards();
     panel.hidden = panel.inert = false;
     if (moveFocus) title.focus({ preventScroll: true });
   } else {
@@ -124,6 +127,9 @@ export function resetAnswerReview() {
   cancelAnimations();
   expanded = false;
   activeFilter = "all";
+  pendingReview = undefined;
+  list.replaceChildren();
+  stripItems.replaceChildren();
   toggle.setAttribute("aria-expanded", "false");
   toggleLabel.textContent = "Review answers";
   settlePanel();
@@ -157,7 +163,9 @@ filters.addEventListener("click", event => {
 });
 stripItems.addEventListener("click", event => {
   const button = event.target.closest("button");
-  const item = button && list.children[Number(button.value)];
+  if (!button) return;
+  buildReviewCards();
+  const item = list.children[Number(button.value)];
   if (!item) return;
   if (item.hidden) applyReviewFilter("all");
   setExpanded(true, false, false);
@@ -205,7 +213,9 @@ function createReviewItem(answer, index) {
 
   const number = document.createElement("span");
   number.className = "field-caption";
-  number.textContent = `Question ${index + 1}`;
+  const marked = stripItems.children[index].hasAttribute("data-marked");
+  item.toggleAttribute("data-marked", marked);
+  number.textContent = `Question ${index + 1}` + (marked ? " · Marked" : "");
   const status = document.createElement("span");
   status.className = "review-status";
   status.textContent = answer.correct ? "Correct" : "Incorrect";
@@ -246,6 +256,15 @@ function createReviewItem(answer, index) {
   return item;
 }
 
+// Large rounds can contain hundreds of images, toolbars and explanations.
+// The scorecard and retry flow only need the numbered shortcuts.
+function buildReviewCards() {
+  if (!pendingReview) return;
+  list.replaceChildren(...pendingReview.map(createReviewItem));
+  pendingReview = undefined;
+  applyReviewFilter(activeFilter);
+}
+
 function createReviewShortcut(answer, index) {
   const button = document.createElement("button");
   const number = index + 1;
@@ -278,23 +297,22 @@ export function renderAnswerReview(review, unavailableMessage = "Only the score 
   const hasReview = Array.isArray(review) && review.length > 0 && review.every(isReviewItem);
   const newlyAvailable = list.hidden && hasReview;
   const from = expanded ? panel.getBoundingClientRect().height : 0;
-  list.replaceChildren(...(hasReview ? review.map(createReviewItem) : []));
+  pendingReview = hasReview ? review : undefined;
+  list.replaceChildren();
   stripItems.replaceChildren(...(hasReview ? review.map(createReviewShortcut) : []));
   document.getElementById("flag-legend").hidden = !marked.length;
   filters.querySelector('[data-filter="marked"]').hidden = !marked.length;
   if (hasReview) for (const index of marked) {
-    const item = list.children[index];
-    if (!item) continue;
     const shortcut = stripItems.children[index];
+    if (!shortcut) continue;
     shortcut.setAttribute("data-marked", "");
     shortcut.setAttribute("aria-label", shortcut.getAttribute("aria-label") + ", marked for review");
-    item.setAttribute("data-marked", "");
-    item.querySelector(".field-caption").append(" · Marked");
   }
   strip.hidden = !hasReview;
   filterBar.hidden = !hasReview;
   list.hidden = !hasReview;
-  applyReviewFilter(activeFilter);
+  if (!hasReview) applyReviewFilter(activeFilter);
+  else if (expanded) buildReviewCards();
   unavailable.textContent = unavailableMessage;
   unavailable.hidden = hasReview;
   toggle.hidden = false;

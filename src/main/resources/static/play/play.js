@@ -52,6 +52,7 @@ let exiting = false;
 
 function showScreen(screenId, moveFocus) {
   if (screenId !== "question-screen") clearExam();
+  if (screenId !== "results-screen" && !byId("results-screen").hidden) resetAnswerReview();
   clearRoundMotion();
   if (screenId !== "welcome-screen") finishDeckShuffle();
   const active = byId(screenId);

@@ -38,10 +38,11 @@ function paintButton(group) {
   button.querySelector("span").textContent = saved ? "Saved" : "Bookmark";
 }
 
-function refreshButtons() {
+function refreshButtons(changedId) {
   byId("bookmark-count").textContent = cards.size
     ? cards.size + (cards.size === 1 ? " saved question" : " saved questions") : "";
-  for (const group of document.querySelectorAll(".question-tools[data-question-id]")) paintButton(group);
+  const match = changedId === undefined ? "[data-question-id]" : `[data-question-id="${changedId}"]`;
+  for (const group of document.querySelectorAll(".question-tools" + match)) paintButton(group);
 }
 
 export function attachQuestionTools(group, id) {
@@ -137,7 +138,7 @@ async function changeBookmark(id, token, button) {
   const player = currentPlayer();
   if (pending.has(id)) return;
   pending.add(id);
-  refreshButtons();
+  refreshButtons(id);
   let added = false;
   try {
     await loading;
@@ -158,7 +159,7 @@ async function changeBookmark(id, token, button) {
     }
   } finally {
     pending.delete(id);
-    refreshButtons();
+    refreshButtons(id);
   }
   // Measure the saved icon after the label changes, and ignore a late
   // response if the same toolbar is already serving the next question.
