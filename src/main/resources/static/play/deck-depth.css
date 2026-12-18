@@ -27,18 +27,6 @@
 .deck-sheets:has([data-spread]) + .back {
   box-shadow: 1px 2px 0 #131b38, inset 0 0 0 2px #cad1e526;
 }
-.deck-size { font: 650 .75rem/1.2 var(--mono); color: #edf3ff; pointer-events: none; }
-@media (min-width: 721px) {
-  .deck-size {
-    position: absolute;
-    right: 16px;
-    bottom: 14px;
-    padding: 6px 10px;
-    border: 1px solid #98a3cc80;
-    border-radius: 6px;
-    background: #1b2133bf;
-  }
-}
 @media (max-width: 720px) {
   /* Spread sideways on short screens to keep even the last edge in view. */
   .deck-art { height: clamp(157px, 40vw, 224px); }

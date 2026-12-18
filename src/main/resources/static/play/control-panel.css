@@ -5,10 +5,10 @@
 .welcome-heading { margin-block: 12px; }
 .welcome-heading .display-title { font-size: clamp(3rem, 6.45vw, 5.9rem); }
 .welcome-copy .game-intro { max-width: none; font-size: .95rem; }
-#start-form { margin-top: 25px; gap: 16px; }
-.setup-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#start-form { display: grid; margin-top: 25px; gap: 16px; }
+.setup-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 #play-mode, #count-field { margin: 0; padding: 0; border: 0; min-width: 0; }
-#count-field legend { margin-bottom: 7px; }
+#play-mode legend, #count-field legend { margin-bottom: 7px; }
 .length-options, .mode-options {
   --columns: 2;
   --slot: 0;
@@ -38,6 +38,9 @@
   background: #303c2b;
 }
 .mode-options::before { background: var(--lime); }
+.mode-options label { align-items: center; gap: 8px; }
+.mode-options label:has(:disabled) { cursor: default; }
+.mode-options input { margin: 0; accent-color: var(--lime); }
 .length-options label, .mode-options label {
   position: relative;
   display: grid;
@@ -59,6 +62,25 @@
 .mode-options label:has(:checked) { color: #1b2410; }
 :is(.mode-options,.length-options) input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 :is(.mode-options,.length-options) label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
+.daily-info {
+  border-left: 2px solid var(--lime);
+  padding-left: 12px;
+  color: var(--soft-ink);
+  font-size: .85rem;
+}
+.daily-info a { color: var(--lime); }
+#daily-close:not(:empty) { margin-right: .75rem; }
+#share-daily-label { margin-top: 14px; }
+#share-daily-text {
+  width: 100%;
+  padding: 8px;
+  color: var(--ink);
+  background: #121725;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font: inherit;
+  resize: vertical;
+}
 .category-picker { position: relative; display: flex; align-items: center; }
 .category-icon {
   position: relative;
@@ -95,6 +117,7 @@
 #instant-feedback-field { justify-content: space-between; }
 #instant-feedback {
   appearance: none;
+  accent-color: var(--lime);
   cursor: pointer;
   width: 44px;
   height: 25px;
@@ -117,16 +140,6 @@
 #instant-feedback:checked::after { transform: translateX(19px); }
 .round-start { margin-top: 2px; }
 #start-button { min-height: 52px; }
-#round-question-count { border: none; padding: 6px 4px; }
-.deck-display { grid-template-rows: minmax(0, 1fr) auto; }
-.deck-view-actions {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px clamp(14px, 2vw, 24px);
-  background: #222a43;
-}
-.deck-size { position: static; color: #d6def9; border: 0; background: none; padding: 0; }
-.deck-view-all { position: static; margin-left: auto; min-height: 38px; }
 @media (min-width: 721px) and (max-height: 850px) {
   .game-shell { padding-block: 17px; }
   .welcome-copy { padding: 24px clamp(24px, 3vw, 42px); }
@@ -148,15 +161,11 @@
 @media (max-width: 720px) {
   .welcome-copy { padding: 22px 20px; }
   .welcome-heading .display-title { font-size: min(14.6vw, 5rem); }
-  .deck-view-actions { padding: 8px 12px; gap: 6px; }
-  .deck-size { font-size: .69rem; }
-  .deck-view-all { padding-inline: 10px; font-size: .78rem; }
   .mode-options label { font-size: .85rem; }
   #start-form { margin-top: 18px; gap: 13px; }
 }
 @media (max-width: 370px) {
   .mode-options label { font-size: .78rem; }
-  .deck-size { max-width: 14ch; }
 }
 @media (forced-colors: active) {
   :is(.mode-options,.length-options) label:has(:checked) { outline: 2px solid Highlight; }
