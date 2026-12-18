@@ -92,6 +92,15 @@ function selectedMode() {
   return modeSelect.querySelector("input:checked").value;
 }
 
+export function flashSettings() {
+  const category = categorySelect.value || null;
+  const count = roundLength() === "all" ? null : Number(roundLength());
+  const filter = sourceFilters.find(item => item.category === category);
+  const numbers = !count && filter ? selectedSources(filter.field) : [];
+  const categories = category ? null : selectedMixedCategories();
+  return { category, categories, count, sourceNumbers: numbers.length ? numbers : null };
+}
+
 function selectedMixedCategories() {
   return Array.from(mixedOptions.querySelectorAll("input:checked"), input => input.value);
 }
@@ -204,6 +213,7 @@ export async function refreshCategories() {
     status.textContent = "Couldn’t load categories. Mixed is selected.";
   }
   updateCategorySelectors();
+  document.dispatchEvent(new Event("categories-ready"));
 }
 
 export function renderPlayerSetup(message = "") {

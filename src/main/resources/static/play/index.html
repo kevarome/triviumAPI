@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="/profile/atlas-cards.css">
   <link rel="stylesheet" href="./play-controls.css">
   <link rel="stylesheet" href="./bookmark-flight.css">
+  <link rel="stylesheet" href="./study-decks.css">
   <link rel="stylesheet" href="./motion-preference.css">
   <script type="module" src="./play.js?v=controls"></script>
   <script type="module" src="./constellation-morph.js"></script>
@@ -503,6 +504,68 @@
       <dl id="study-schedule"></dl>
       <p>Misses return in your next session. Choose <b>I guessed</b> during practice or an exam to revisit a right answer tomorrow.</p>
       <button id="begin-review" type="button" class="action primary" disabled>Start review</button>
+    </dialog>
+    <dialog id="notebook" class="study-dialog" aria-labelledby="notebook-title">
+      <button type="button" class="study-close" data-close aria-label="Close notebook">×</button>
+      <p class="eyebrow">Private study notes</p>
+      <h2 id="notebook-title">Mistake notebook<span>.</span></h2>
+      <p id="notebook-status" role="status"></p>
+      <div id="notebook-workspace" hidden>
+        <div class="study-insight">
+          <div><strong id="pattern-title"></strong><p id="pattern-tip"></p></div>
+          <button class="action secondary" id="practice-pattern">Practice focus</button>
+        </div>
+        <div class="note-filters">
+          <label class="field">Search<input type="search" id="find-note" placeholder="Question or note"></label>
+          <label class="field">Category<select id="note-category"></select></label>
+          <label class="field">Reason<select id="note-reason"></select></label>
+        </div>
+        <div class="deck-actions">
+          <span id="match-count" role="status"></span>
+          <button class="text-button" id="flash-mistakes">Study as flashcards →</button>
+        </div>
+        <div id="mistake-list"></div>
+      </div>
+    </dialog>
+    <dialog id="flashcards" class="study-dialog" aria-labelledby="flash-title">
+      <button type="button" class="study-close" data-close aria-label="Close flashcards">×</button>
+      <p class="eyebrow" id="flash-progress">Self-study · Unranked</p>
+      <h2 id="flash-title">Flashcards<span>.</span></h2>
+      <form id="flash-setup">
+        <label class="field">Study from
+          <select id="flash-source">
+            <option value="PRACTICE">Practice settings</option>
+            <option value="REVIEW">Smart Review · due now</option>
+            <option value="BOOKMARKS">Bookmarks</option>
+            <option value="MISTAKES">Mistake notebook</option>
+          </select>
+        </label>
+        <p id="flash-hint"></p>
+        <p>Recall the answer, flip the card and rate how it went. Your rating sets the next Smart Review.</p>
+        <button type="submit" class="action primary">Start flashcards →</button>
+      </form>
+      <div id="flash-session" hidden>
+        <progress id="flash-meter" aria-label="Cards studied"></progress>
+        <div id="flash-sheet" tabindex="-1" role="group" aria-label="Study card"></div>
+        <button type="button" id="flip-card" class="action primary">Reveal answer</button>
+        <div id="flash-recall" hidden>
+          <p>How well did you remember? <button type="button" class="text-button" id="flash-back">Flip back</button></p>
+          <div>
+            <button value="AGAIN">Again<small>Next session</small></button>
+            <button value="HARD">Hard<small>1 day</small></button>
+            <button value="GOOD">Good<small>3 days</small></button>
+            <button value="EASY">Easy<small>7 days</small></button>
+          </div>
+        </div>
+      </div>
+      <div id="flash-done" hidden>
+        <p id="flash-summary" role="status"></p>
+        <div class="deck-actions">
+          <button class="action primary" id="flash-again">Review again</button>
+          <button class="action secondary" data-close>Done</button>
+        </div>
+      </div>
+      <p class="error-message" id="flash-error" role="alert"></p>
     </dialog>
     <dialog id="collection" class="study-dialog" aria-labelledby="calendar-title">
       <button type="button" class="study-close" data-close aria-label="Close calendar">×</button>

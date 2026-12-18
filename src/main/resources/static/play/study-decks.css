@@ -1,0 +1,105 @@
+.deck-actions, .study-insight {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-block: 14px;
+}
+.deck-actions .action { flex: 1 1 auto; }
+#study-review #begin-review, #bookmarks-dialog #study-bookmarks { margin: 0; }
+#notebook { width: min(780px, calc(100% - 24px)); }
+#notebook h2, #flash-progress { padding-right: 30px; overflow-wrap: anywhere; }
+.study-insight {
+  border-left: 3px solid var(--lime);
+  border-radius: 8px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--lime) 7%, var(--panel));
+}
+.study-insight div { flex: 1 1 220px; }
+.study-insight p { margin: 4px 0 0; }
+.note-filters { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 10px; }
+#notebook .field { min-width: 0; font-size: .85rem; color: var(--muted); }
+#notebook :is(input, select, textarea), #flash-source {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: var(--stage);
+  border-radius: 9px;
+  padding: 11px;
+  margin-top: 6px;
+  font: 500 .95rem/1.4 system-ui;
+  color: var(--ink);
+  resize: vertical;
+}
+#notebook select, #flash-source { display: flex; align-items: center; justify-content: space-between; }
+#notebook select selectedcontent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mistake-list { display: grid; gap: 10px; }
+#mistake-list details {
+  padding: 14px 17px;
+  border: 1px solid var(--edge);
+  background: var(--stage);
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#mistake-list summary { cursor: pointer; color: var(--muted); }
+#mistake-list summary strong { display: block; margin-top: 5px; color: var(--ink); }
+#mistake-list details[open] summary strong { display: none; }
+#mistake-list details[open] { border-color: var(--lime); }
+.note-prompt { font-weight: 650; padding: 12px 0; }
+#mistake-list .study-answer { border-block: 1px solid var(--edge); padding: 14px 0; }
+#mistake-list [role=status] { margin-inline-start: 12px; font-size: .86rem; }
+.study-answer > div { margin-top: 6px; font-weight: 650; }
+.study-answer p { margin: 10px 0 0; font-weight: 450; line-height: 1.5; }
+#flash-setup p { margin-block: 10px; }
+#flash-recall p { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 7px; }
+#flash-back { flex-shrink: 0; }
+#flashcards { width: min(600px, calc(100% - 24px)); }
+#flash-meter { width: 100%; accent-color: var(--lime); height: 7px; }
+#flash-sheet {
+  margin: 16px 0;
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at top right, color-mix(in srgb, var(--lime) 9%, transparent), transparent 70%), var(--stage);
+  border: 1px solid var(--edge);
+  min-height: min(30dvh, 240px);
+  max-height: 48dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: 650 clamp(1.15rem, 3vw, 1.55rem)/1.45 system-ui;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  box-shadow: 0 4px 0 var(--edge);
+}
+#flash-sheet > * { flex-shrink: 0; }
+#flash-sheet details { margin-top: 18px; font: 500 .92rem/1.5 system-ui; }
+#flash-sheet summary { color: var(--muted); cursor: pointer; }
+#flash-sheet summary:hover { color: var(--lime); }
+#flash-sheet li { margin-top: 8px; }
+#flip-card, #flash-setup .action { width: 100%; margin-top: 8px; }
+#flash-recall > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+#flash-recall button[value] {
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  padding: 10px 2px;
+  background: var(--stage);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+#flash-recall button[value]:is(:hover, :focus-visible) { border-color: var(--lime); color: var(--lime); }
+#flash-recall small { display: block; font-size: .75rem; font-weight: 450; color: var(--muted); }
+#flash-recall[inert] { opacity: .6; }
+@media (max-width: 630px) {
+  .note-filters { grid-template-columns: 1fr 1fr; }
+  .note-filters > :first-child { grid-column: 1/-1; }
+  #notebook .note-filters .field { margin: 0; }
+  #flash-recall > div { grid-template-columns: 1fr 1fr; }
+  #flash-recall button[value] { padding: 5px; }
+  #flash-sheet { max-height: 40dvh; }
+  #notebook .study-insight .action { width: 100%; }
+  #notebook :is(input, select, textarea), #flash-source { font-size: 1rem; }
+}
