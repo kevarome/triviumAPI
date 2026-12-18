@@ -1,0 +1,82 @@
+#appearance { border: 0; min-width: 0; padding: 0; margin: 0 0 20px; }
+#appearance legend { font-weight: 650; font-size: .86rem; }
+#appearance a { color: var(--muted); font-size: .8rem; text-underline-offset: 3px; }
+.theme-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
+.theme-options label {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  flex: 1 1 72px;
+  font: 600 .73rem system-ui;
+  cursor: pointer;
+}
+.theme-options input {
+  appearance: none;
+  width: 100%;
+  height: 29px;
+  border: 1px solid #858aa480;
+  margin: 0;
+  cursor: inherit;
+  border-radius: 6px;
+  background: radial-gradient(circle at 71% 35%, var(--accent) 4px, transparent 5px),
+    linear-gradient(152deg, transparent 52%, color-mix(in srgb, var(--accent) 38%, var(--base)) 53%),
+    var(--base);
+}
+.theme-options label:is(:hover, :has(:checked)) { border-color: var(--lime); color: var(--lime); }
+:root[data-theme=eclipse] {
+  --page: #000; --panel: #080f10; --line: #253c3b; --muted: #a5bdbc; --lime: #4dfdde;
+  --surface: #020606; --edge-line: #254a49; --sky: #002d34;
+}
+:root[data-theme=nebula] {
+  --page: #130f2c; --panel: #261c4a; --line: #503973; --muted: #c9badf; --lime: #e7a8ff;
+  --surface: #211943; --edge-line: #5e5181; --sky: #613b99;
+  --review-correct: #89e3ff; --review-missed: #ffa1d7;
+}
+:root[data-theme=monochrome] {
+  --page: #111; --panel: #202020; --ink: #fff; --line: #444; --muted: #bbb; --lime: #eee;
+  --surface: #191919; --edge-line: #494949; --sky: #373737;
+}
+:root[data-theme=dawn] {
+  color-scheme: light;
+  --page: #fbf3e6; --panel: #fffdf8; --line: #dfcebe; --ink: #372b35; --muted: #68565b;
+  --lime: #9d3729; --surface: #fffaf2; --edge-line: #d9c4b1; --sky: #ebbeaa;
+  --review-correct: #12635f; --review-missed: #953451;
+}
+:root[data-theme]:not([data-theme=midnight]) {
+  --well: color-mix(in srgb, var(--page) 76%, var(--panel));
+  --highlight: color-mix(in srgb, var(--lime) 13%, var(--panel));
+  accent-color: var(--lime);
+}
+:root[data-theme]:not([data-theme=midnight]) .game-shell {
+  --stage: var(--surface); --edge: var(--edge-line); --soft-ink: var(--muted);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.hero, .panel:not(.sky), .study-dialog, .profile-menu,
+  #key-settings summary, #exit-dialog, .round-actions, .answer:not([data-feedback]), .action.secondary,
+  #play-preferences, .question-tools button, .daily-info, #resume-rounds button, #collection-slot) {
+  background: var(--panel); border-color: var(--edge-line); color: var(--ink);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.mode-options, .length-options, #motion-controls > div,
+  .field input, .field select, #study-schedule div, .setup-options, .play-keys kbd, #advanced-settings,
+  #category, #question-report textarea, .setup-checks label, #category-hand) {
+  background: var(--well); color: var(--ink); border-color: var(--edge-line);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.length-options, .mode-options)::before {
+  background: var(--highlight); box-shadow: inset 0 0 0 1px var(--lime);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.mode-options, .length-options) label { color: var(--muted); }
+:root[data-theme]:not([data-theme=midnight]) :is(.mode-options, .length-options) label:has(:checked) { color: var(--lime); }
+:root[data-theme]:not([data-theme=midnight]) :is(.answer:not([data-feedback]):has(:checked),
+  .action.secondary:hover, .question-tools button:hover, #key-settings summary:hover, .setup-checks label:has(:checked)) {
+  background: var(--highlight); color: var(--ink); border-color: var(--lime);
+}
+:root[data-theme]:not([data-theme=midnight]) :is(.action.primary, .play-cta) {
+  color: var(--page); background: var(--lime);
+  --wipe: linear-gradient(115deg, var(--lime), color-mix(in srgb, var(--lime) 88%, var(--ink))) !important;
+}
+:root[data-theme]:not([data-theme=midnight], [data-theme=dawn]) .sky.panel,
+:root:is([data-theme=eclipse], [data-theme=nebula], [data-theme=monochrome]) .deck-art {
+  background: radial-gradient(ellipse at 85% 75%, var(--sky), #101326 126%);
+}
