@@ -26,6 +26,27 @@ Run `mvn verify` to build the app and exercise the API against an in-memory H2 d
 | `TRIVIUM_BIND_ADDRESS` | `127.0.0.1` | Interface address for the HTTP server |
 | `TRIVIUM_STARTER_QUESTIONS` | `true` | Load 843 starter questions for an empty bank, expand databases with the original starter set, and add the ISA and OS banks to existing databases |
 
+## Project structure and assets
+
+**A fresh clone includes all the visual assets needed to run Trivium.** The app serves images, fonts, and interface code from [static/](src/main/resources/static/). CSS, JavaScript, and SVG draw and animate the cards, constellations, and mastery effects in the browser.
+
+```text
+src/main/resources/
+├── starter-questions/    Starter question banks
+└── static/
+    ├── isa/              Question images (PNG)
+    ├── fonts/            Barlow Condensed and its license
+    ├── play/             Category deck, quiz, and animations
+    ├── profile/          Star Atlas, personal universe, and mastery rewards
+    └── appearance.css    Shared theme styles
+docs/images/              Screenshots for the documentation
+```
+
+Two local folders are [excluded from Git](.gitignore) for different reasons.
+
+- **`target/`** contains generated build files. Maven copies resources into `target/classes/` during the build. Make changes in `src/main/resources/` so they survive a clean rebuild.
+- **`data/`** contains the local H2 database. Trivium creates it on first launch. Keep this folder to preserve your players, scores, and question edits.
+
 ## Play a quiz
 
 Choose a player name, select **Mixed** or a category, pick a round of 3, 5, or 10 questions, and select **Start quiz**. Finish the round to see your score, all-time rank, and answer review. The review shows your choices, the correct answers, and any explanations. If the selected category has fewer questions than requested, the round uses the available questions.
