@@ -30,9 +30,16 @@ function layout(questions, miniature = false) {
   questions.forEach((q, i) => {
     const point = points[i];
     const group = groups.get(q.source) ?? [];
-    const distance = p => Math.hypot(p.x - point.x, p.y - point.y);
     if (group.length) {
-      const near = group.reduce((a, b) => distance(a) < distance(b) ? a : b);
+      // Only the ordering matters. Check each candidate's squared distance once.
+      let near, best = Infinity;
+      for (const p of group) {
+        const distance = (p.x - point.x) ** 2 + (p.y - point.y) ** 2;
+        if (distance <= best) {
+          best = distance;
+          near = p;
+        }
+      }
       paths.push("M" + near.x + " " + near.y + "L" + point.x + " " + point.y);
     }
     group.push(point);
@@ -49,14 +56,20 @@ function draw({ points, size, path }, questions, miniature) {
   const links = create("path");
   links.setAttribute("d", path);
   svg.append(links);
-  if (miniature) points.forEach(({ x, y }, i) => {
+  if (!miniature) return svg;
+  // A single group can pulse for all the amber dots in a category.
+  const amber = create("g");
+  amber.classList.add("frequent-stars");
+  points.forEach(({ x, y }, i) => {
+    const state = light(questions[i]);
     const dot = create("circle");
     dot.setAttribute("cx", x);
     dot.setAttribute("cy", y);
-    dot.setAttribute("r", size / (light(questions[i]) === "unseen" ? 95 : 60));
-    dot.dataset.light = light(questions[i]);
-    svg.append(dot);
+    dot.setAttribute("r", size / (state === "unseen" ? 95 : 60));
+    dot.dataset.light = state;
+    (state === "frequent" ? amber : svg).append(dot);
   });
+  if (amber.childElementCount) svg.append(amber);
   return svg;
 }
 
@@ -80,12 +93,12 @@ async function startPractice(question) {
 }
 
 function explore(group, questionId, topic) {
-  const { geometry, questions, category } = group;
+  const { questions, category } = group;
+  const geometry = group.geometry ??= layout(questions);
   const { size, points } = geometry;
   const field = document.createElement("div");
   field.className = "star-plane";
   field.append(draw(geometry, questions, false));
-  chart.replaceChildren(field);
   let index = Math.max(0, questions.findIndex(q => q.id === questionId));
   let zoom = 1;
   const buttons = points.map(({ x, y }, i) => {
@@ -99,6 +112,7 @@ function explore(group, questionId, topic) {
     field.append(button);
     return button;
   });
+  chart.replaceChildren(field);
 
   function center() {
     chart.scrollLeft = buttons[index].offsetLeft - chart.clientWidth / 2;
@@ -152,22 +166,11 @@ function explore(group, questionId, topic) {
   resize(0);
 }
 
-export async function showUniverse(categories, categoryId, questionId, onSelect, topicName) {
-  const request = ++generation;
-  let stars;
-  try {
-    loading ??= requestJson("/api/profile/universe", { apiKey: currentPlayer().apiKey });
-    stars = await loading;
-  } catch {
-    loading = null;
-    el("universe-count").textContent = "Couldn’t load stars. Reload to retry.";
-    return;
-  }
-  if (request !== generation || el("atlas-panel").hidden) return;
-  const groups = categories.map(category => {
-    const questions = stars.filter(q => q.category === category.id);
-    return { category, questions, geometry: layout(questions, true) };
-  }).filter(group => group.questions.length);
+// The profile and question history share one page lifetime. Build the overview
+// only on its first visit, including when returning from a direct question link.
+function buildUniverse(stars, categories, onSelect, topicName) {
+  const groups = new Map(categories.map(category => [category.id, { category, questions: [] }]));
+  for (const q of stars) groups.get(q.category)?.questions.push(q);
   const back = el("universe-back");
   const field = el("star-field");
   function open(group, id) {
@@ -177,9 +180,14 @@ export async function showUniverse(categories, categoryId, questionId, onSelect,
     el("universe-title").textContent = group.category.label;
     el("universe-count").hidden = true;
     el("universe-guide").textContent = "Drag or use the arrow keys to explore. Mastered stars have at least two correct answers and more correct answers than misses. Amber stars have at least two misses and no more correct answers than misses.";
-    explore({ ...group, geometry: layout(group.questions) }, id, q => topicName(q, categories));
+    explore(group, id, q => topicName(q, categories));
   }
   function all() {
+    if (!overview.childElementCount) {
+      for (const group of groups.values()) {
+        if (group.questions.length) overview.append(miniature(group));
+      }
+    }
     field.hidden = back.hidden = true;
     overview.hidden = false;
     el("universe-title").textContent = "Your universe";
@@ -187,15 +195,15 @@ export async function showUniverse(categories, categoryId, questionId, onSelect,
     el("universe-count").textContent = stars.length.toLocaleString() + " questions";
     el("universe-guide").textContent = "Choose a category to zoom in. Each star is a practice question. Lines connect questions from the same source or category.";
   }
-  overview.replaceChildren(...groups.map(group => {
-    const { category, questions, geometry } = group;
+  function miniature(group) {
+    const { category, questions } = group;
     const button = document.createElement("button");
     button.dataset.category = category.id;
     const icon = document.createElement("span");
     renderCategoryConstellation(icon, category.id);
     const count = document.createElement("small");
     count.textContent = category.mastered + " / " + questions.length;
-    button.append(draw(geometry, questions, true), icon, category.label, count);
+    button.append(draw(layout(questions, true), questions, true), icon, category.label, count);
     button.onclick = () => {
       onSelect(category);
       open(group);
@@ -203,15 +211,34 @@ export async function showUniverse(categories, categoryId, questionId, onSelect,
       field.scrollIntoView({ block: "nearest" });
     };
     return button;
-  }));
+  }
   back.onclick = () => {
     all();
     history.replaceState(null, "", "#atlas");
     overview.querySelector('[data-category="' + field.dataset.category + '"]')?.focus();
   };
-  const selected = groups.find(g => g.category.id === categoryId);
-  if (selected) open(selected, questionId);
-  else all();
+  return (categoryId, questionId) => {
+    const selected = groups.get(categoryId);
+    if (selected?.questions.length) open(selected, questionId);
+    else all();
+  };
+}
+
+export async function showUniverse(categories, categoryId, questionId, onSelect, topicName) {
+  const request = ++generation;
+  let show;
+  try {
+    loading ??= requestJson("/api/profile/universe", { apiKey: currentPlayer().apiKey })
+      .then(stars => buildUniverse(stars, categories, onSelect, topicName));
+    show = await loading;
+  } catch {
+    if (request !== generation) return;
+    loading = null;
+    el("universe-count").textContent = "Couldn’t load stars. Reload to retry.";
+    return;
+  }
+  if (request !== generation || el("atlas-panel").hidden) return;
+  show(categoryId, questionId);
 }
 
 // Touch uses native scrolling. Only capture the mouse once a drag begins,

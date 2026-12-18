@@ -59,7 +59,7 @@ function buildConstellation(category, left, top, strokes) {
   return symbol;
 }
 
-const symbols = constellations.map(values => buildConstellation(...values));
+const symbols = sky ? constellations.map(values => buildConstellation(...values)) : [];
 sky?.append(...symbols);
 
 export function showCategoryConstellation(category) {

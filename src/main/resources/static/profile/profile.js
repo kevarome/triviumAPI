@@ -211,6 +211,8 @@ function changeView(categories) {
   set("title", atlas ? "Star Atlas" : "My progress");
   document.title = byId("title").textContent + " · TriviumAPI";
   if (atlas && categories.length) {
+    // The statistics view doesn't need the hundreds of constellation strokes.
+    if (!byId("map").childElementCount) renderMap(categories);
     const selected = categories.find(c => c.id === category)
       ?? categories.toSorted((a, b) => earned(b) - earned(a))[0];
     selectCategory(selected);
@@ -235,7 +237,6 @@ async function load() {
     decorate(player, atlasCategories);
     set("username", data.username);
     renderStats(data);
-    renderMap(data.categories);
     byId("status").hidden = true;
     document.querySelector(".views").hidden = false;
     byId("atlas-link").hidden = !data.categories.length;
