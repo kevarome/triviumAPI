@@ -1,8 +1,134 @@
 /* Shared by the unlock preview, the hand of cards and the moving deck. */
 .art-card.front[data-category], .category-hand-face, .foil-preview {
+  --atlas-gold: linear-gradient(125deg, #ffcf73, #fffac3 25%, #f9b557 47%, #fffde7 60%, #ffc15f 80%, #fff3b4);
+  --atlas-prism: var(--atlas-foil);
   --atlas-foil:
     radial-gradient(ellipse at 15% 11%, #ffffffeb, transparent 26%),
     repeating-linear-gradient(135deg, transparent 0 9px, #ffffff4a 10px, transparent 11px),
     linear-gradient(126deg, var(--category-accent), #fff5ad 22%, var(--category-accent) 39%,
       #deffff 47%, #e4c3ff 53%, var(--category-accent) 65%, #ffefa7 88%, #ffe2bd);
 }
+.back-preview, .deck-stack {
+  --back-orbit: repeating-radial-gradient(ellipse at 40% 50%, #131931 0 6px, #b99ce9 7px, #21233e 8px 12px);
+  --back-lattice: repeating-linear-gradient(45deg, #8eead66b 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(-45deg, #8eead66b 0 1px, #132f39 1px 10px);
+}
+.card-preview { position: relative; margin-left: 28px; }
+.back-preview {
+  position: absolute;
+  inset: 0;
+  translate: -24% -4%;
+  rotate: -11deg;
+  border: 1px solid #acb7e0;
+  border-radius: 9px;
+  background: repeating-linear-gradient(45deg, #6978a3 0 1px, #343d61 1px 8px);
+}
+#details .foil-preview { opacity: 1; filter: none; background: var(--category-accent); position: relative; }
+#equipment { display: grid; gap: 7px; margin-bottom: 12px; }
+#equipment label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .86rem;
+  color: var(--muted);
+}
+#equipment select {
+  background: var(--page);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px;
+  width: min(50%, 165px);
+  font: 600 .86rem system-ui;
+}
+#equipment select:disabled { opacity: .52; }
+
+#evolution {
+  margin-top: 18px;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+  color: var(--lime);
+  font-size: .85rem;
+  font-weight: 650;
+}
+/* The inner bevel stays on the face while it moves between the hand and deck. */
+:is(.art-card.front, .category-hand-face, .foil-preview)[data-tier] {
+  outline: 3px ridge color-mix(in srgb, var(--category-accent) 58%, #fff7cf);
+  outline-offset: -6px;
+}
+.mastery-sigil {
+  position: absolute;
+  width: 22%;
+  aspect-ratio: 1;
+  top: 1%;
+  border: 1px solid #ffffff80;
+  background: var(--category-ink);
+  color: var(--category-accent);
+  border-radius: 50%;
+}
+.mastery-sigil .constellation-star { width: 7%; }
+[data-tier]:not([data-tier="1"]) :is(.mastery-sigil, .category-hand-constellation, .foil-preview > span) {
+  box-shadow: 0 0 5px white, 0 0 14px var(--category-accent);
+  border-radius: 50%;
+}
+[data-tier]:not([data-tier="1"]) .constellation-star {
+  box-shadow: 0 0 3px currentColor, 0 0 6px currentColor;
+}
+[data-tier]:not([data-tier="1"]) .constellation-line { opacity: 1; }
+:is(.art-card.front, .category-hand-face, .foil-preview)[data-tier]:not([data-tier="1"], [data-tier="2"]) > .mastery-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 32%, #fff4, transparent 53%, #c8ffff36, transparent 72%) 48% 0 / 300% 100%;
+  animation: shift-luster 4s ease-in-out infinite alternate;
+}
+[data-tier="3"] :is(.art-core, .category-hand-constellation),
+.foil-preview[data-tier="3"] {
+  background-image: radial-gradient(ellipse, color-mix(in srgb, var(--category-accent) 35%, transparent), transparent 46%);
+  background-size: 200% 160%;
+  animation: shift-luster 4s ease-in-out infinite alternate;
+}
+.art-card.front[data-tier="3"] .art-core::before,
+.category-hand-face[data-tier="3"]::before { animation: drift-engraving 15s linear infinite; }
+@keyframes drift-engraving { to { mask-position: calc(50% + 38px) calc(50% + 38px); } }
+.art-card.front[data-tier="3"] .art-core::before { mask-size: 38px 38px; }
+#welcome-screen .front:is([data-tier="4"], [data-tier="5"]),
+#category-hand .category-hand-card .category-hand-face:is([data-tier="4"], [data-tier="5"]),
+#details .foil-preview:is([data-tier="4"], [data-tier="5"]) {
+  background: var(--earned-finish, var(--atlas-prism));
+  color: #142039;
+  border-color: #fff6bd;
+}
+#category-hand .category-hand-card .category-hand-face:is([data-tier="4"], [data-tier="5"]) .category-hand-count { color: inherit; }
+#category-hand .category-hand-card[aria-pressed=true] .category-hand-face[data-tier] { outline-color: #132041; }
+.art-card.front[data-tier="5"], .category-hand-face[data-tier="5"], .foil-preview[data-tier="5"] {
+  outline: 4px double #794b12;
+  outline-offset: -6px;
+  filter: drop-shadow(0 0 6px #ffdf81a1);
+}
+[data-tier="5"] > .mastery-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 6px;
+  mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
+  background: linear-gradient(125deg, #ca7c1e, #fff4ac 30%, #fff, #fdb842 47%, #fffae7 70%, #bc752a) 40% / 270% 100%;
+  animation: shift-luster 2s ease-in-out infinite alternate;
+}
+.art-card[data-tier="5"] .mastery-sheen::after, .category-hand-face[data-tier="5"] .mastery-sheen::after {
+  content: "";
+  position: absolute;
+  top: 5%;
+  right: 7%;
+  width: 12%;
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 61% 34%, 85% 15%, 66% 39%, 100% 50%, 66% 61%, 85% 85%, 61% 66%, 50% 100%, 39% 66%, 15% 85%, 34% 61%, 0 50%, 34% 39%, 15% 15%, 39% 34%);
+  background: #82591b;
+  animation: legendary-orbit 12s linear infinite;
+}
+@keyframes legendary-orbit { to { rotate: 360deg; } }
+@keyframes shift-luster { from { background-position-x: 98%; } to { background-position-x: 2%; } }
