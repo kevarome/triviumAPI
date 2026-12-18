@@ -24,7 +24,7 @@ class SmartReviewService {
 
     void record(User player, List<Question> assigned, List<QuizController.AnswerReview> review, Set<Long> guessed) {
         var active = new HashMap<Long, ReviewCard>();
-        for (var card : cards.active(player.getId())) active.put(card.getQuestion().getId(), card);
+        for (var card : cards.forQuestions(player.getId(), assigned)) active.put(card.getQuestion().getId(), card);
         Instant now = clock.instant();
         for (int i = 0; i < assigned.size(); i++) {
             var question = assigned.get(i);
@@ -35,29 +35,27 @@ class SmartReviewService {
             if (card == null && correct && !uncertain) continue;
             if (card == null) card = new ReviewCard(player, question);
             card.schedule(correct, uncertain, now);
-            cards.save(card);
+            // Existing cards are already managed by the submission transaction.
+            if (!active.containsKey(question.getId())) cards.save(card);
         }
     }
 
     @Transactional(readOnly = true)
     Summary summary(User player) {
-        var all = cards.active(player.getId());
         var stages = new HashMap<String, Integer>();
         int due = 0;
         Instant next = null;
-        Instant now = clock.instant();
-        for (var card : all) {
-            stages.merge(card.getStage(), 1, Integer::sum);
-            if (!card.getDueAt().isAfter(now)) due++;
-            else if (next == null) next = card.getDueAt();
+        for (var stage : cards.summary(player.getId(), clock.instant())) {
+            stages.put(stage.getStage(), Math.toIntExact(stage.getTotal()));
+            due += Math.toIntExact(stage.getDue());
+            var future = stage.getNextDue();
+            if (future != null && (next == null || future.isBefore(next))) next = future;
         }
         return new Summary(due, next, stages);
     }
 
     List<Question> due(User player, Instant now) {
-        return cards.active(player.getId()).stream()
-                .filter(card -> !card.getDueAt().isAfter(now))
-                .map(ReviewCard::getQuestion).toList();
+        return cards.due(player.getId(), now);
     }
 
     @Transactional

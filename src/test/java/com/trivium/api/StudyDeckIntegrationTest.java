@@ -121,6 +121,34 @@ class StudyDeckIntegrationTest {
     }
 
     @Test
+    void smartReviewCountsActiveStagesAndDealsOnlyDueQuestionsInOrder() {
+        var player = auth.requirePlayer(auth.register("Cassiopeia"));
+        var now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        var first = save(new Question("Due first"));
+        var second = save(new Question("Due second"));
+        var scheduled = save(new Question("Scheduled"));
+        var later = save(new Question("Later"));
+        var retired = save(new Question("Retired"));
+        retired.archive();
+        questions.saveAndFlush(retired);
+        for (var question : List.of(second, first, scheduled, later, retired)) {
+            var card = new ReviewCard(player, question);
+            card.rate(ReviewCard.Recall.AGAIN, now);
+            if (question == first) card.rate(ReviewCard.Recall.HARD, now.minus(Duration.ofDays(2)));
+            if (question == scheduled) card.rate(ReviewCard.Recall.HARD, now);
+            if (question == later) card.rate(ReviewCard.Recall.EASY, now);
+            cards.save(card);
+        }
+
+        var summary = review.summary(player);
+        assertThat(summary.stages()).isEqualTo(Map.of("guessed", 2, "missed", 1, "mastered", 1));
+        assertThat(summary.due()).isEqualTo(2);
+        assertThat(summary.next()).isEqualTo(now.plus(Duration.ofDays(1)));
+        assertThat(review.due(player, now)).extracting(Question::getId)
+                .containsExactly(first.getId(), second.getId());
+    }
+
+    @Test
     void ratingsChangeTheDueDateWithoutMakingScoredRounds() {
         var key = auth.register("Orion");
         var player = auth.requirePlayer(key);
