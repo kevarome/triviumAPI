@@ -151,3 +151,88 @@ function explore(group, questionId, topic) {
   select(index);
   resize(0);
 }
+
+export async function showUniverse(categories, categoryId, questionId, onSelect, topicName) {
+  const request = ++generation;
+  let stars;
+  try {
+    loading ??= requestJson("/api/profile/universe", { apiKey: currentPlayer().apiKey });
+    stars = await loading;
+  } catch {
+    loading = null;
+    el("universe-count").textContent = "Couldn’t load stars. Reload to retry.";
+    return;
+  }
+  if (request !== generation || el("atlas-panel").hidden) return;
+  const groups = categories.map(category => {
+    const questions = stars.filter(q => q.category === category.id);
+    return { category, questions, geometry: layout(questions, true) };
+  }).filter(group => group.questions.length);
+  const back = el("universe-back");
+  const field = el("star-field");
+  function open(group, id) {
+    overview.hidden = true;
+    field.hidden = back.hidden = false;
+    field.dataset.category = group.category.id;
+    el("universe-title").textContent = group.category.label;
+    el("universe-count").hidden = true;
+    el("universe-guide").textContent = "Drag or use the arrow keys to explore. Mastered stars have at least two correct answers and more correct answers than misses. Amber stars have at least two misses and no more correct answers than misses.";
+    explore({ ...group, geometry: layout(group.questions) }, id, q => topicName(q, categories));
+  }
+  function all() {
+    field.hidden = back.hidden = true;
+    overview.hidden = false;
+    el("universe-title").textContent = "Your universe";
+    el("universe-count").hidden = false;
+    el("universe-count").textContent = stars.length.toLocaleString() + " questions";
+    el("universe-guide").textContent = "Choose a category to zoom in. Each star is a practice question. Lines connect questions from the same source or category.";
+  }
+  overview.replaceChildren(...groups.map(group => {
+    const { category, questions, geometry } = group;
+    const button = document.createElement("button");
+    button.dataset.category = category.id;
+    const icon = document.createElement("span");
+    renderCategoryConstellation(icon, category.id);
+    const count = document.createElement("small");
+    count.textContent = category.mastered + " / " + questions.length;
+    button.append(draw(geometry, questions, true), icon, category.label, count);
+    button.onclick = () => {
+      onSelect(category);
+      open(group);
+      back.focus({ preventScroll: true });
+      field.scrollIntoView({ block: "nearest" });
+    };
+    return button;
+  }));
+  back.onclick = () => {
+    all();
+    history.replaceState(null, "", "#atlas");
+    overview.querySelector('[data-category="' + field.dataset.category + '"]')?.focus();
+  };
+  const selected = groups.find(g => g.category.id === categoryId);
+  if (selected) open(selected, questionId);
+  else all();
+}
+
+// Touch uses native scrolling. Only capture the mouse once a drag begins,
+// so a stationary click on a star still activates its button.
+chart.addEventListener("pointerdown", event => {
+  if (event.pointerType !== "mouse" || event.button !== 0) return;
+  const { pointerId, clientX, clientY } = event;
+  const { scrollLeft, scrollTop } = chart;
+  const controller = new AbortController();
+  const signal = controller.signal;
+  window.addEventListener("pointermove", move => {
+    if (move.pointerId !== pointerId) return;
+    const dx = clientX - move.clientX;
+    const dy = clientY - move.clientY;
+    if (!chart.hasPointerCapture(pointerId)) {
+      if (Math.hypot(dx, dy) < 5) return;
+      chart.setPointerCapture(pointerId);
+    }
+    chart.scrollTo(scrollLeft + dx, scrollTop + dy);
+  }, { signal });
+  for (const name of ["pointerup", "pointercancel", "blur"]) {
+    window.addEventListener(name, () => controller.abort(), { signal });
+  }
+});

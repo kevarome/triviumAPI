@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/player-menu.css">
   <link rel="stylesheet" href="/site-nav.css">
   <link rel="stylesheet" href="/appearance.css">
+  <link rel="stylesheet" href="./universe.css">
   <script type="module" src="/site-nav.js"></script>
   <script type="module" src="/player-menu.js"></script>
 </head>
@@ -111,6 +112,45 @@
       </div>
     </div>
     <div id="atlas-panel" hidden>
+      <section class="panel universe" aria-labelledby="universe-title">
+        <div class="section-head">
+          <h2 id="universe-title">Your universe</h2>
+          <button id="universe-back" hidden>← All categories</button>
+          <small id="universe-count">Loading stars…</small>
+        </div>
+        <div id="universe-view">
+          <div id="galaxies"></div>
+          <div id="star-field" hidden>
+            <div class="star-window">
+              <div id="star-chart" role="group" aria-label="Question stars"></div>
+              <div class="zoom-tools">
+                <button id="zoom-out" aria-label="Zoom out">−</button>
+                <button id="zoom-in" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="star-reader">
+              <div class="star-step">
+                <button id="previous-star" aria-label="Previous question">←</button>
+                <strong id="star-number"></strong>
+                <button id="next-star" aria-label="Next question">→</button>
+              </div>
+              <div aria-live="polite">
+                <p id="star-state"></p>
+                <p id="star-text"></p>
+                <small id="star-record"></small>
+              </div>
+              <button class="play-cta" id="practice-star">Practice question →</button>
+              <p id="star-error" role="alert"></p>
+            </div>
+          </div>
+        </div>
+        <div class="star-legend">
+          <span data-light="unseen">Unseen</span><span data-light="missed">Missed</span>
+          <span data-light="correct">Correct</span><span data-light="mastered">Mastered</span>
+          <span data-light="frequent">Often missed</span>
+        </div>
+        <p class="note" id="universe-guide"></p>
+      </section>
       <div class="atlas-layout">
         <section class="panel sky">
           <div class="section-head">

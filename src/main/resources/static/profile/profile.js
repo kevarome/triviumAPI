@@ -1,6 +1,7 @@
 import { currentPlayer, requestJson } from "../play/quiz-session.js?v=round-controls";
 import { renderCategoryConstellation } from "../play/category-sky.js?v=category-hand";
 import { decorate, showRewards } from "./atlas-cards.js";
+import { showUniverse } from "./universe.js";
 
 let atlasCategories;
 
@@ -16,7 +17,7 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
 const date = round => round.completedAt ? dateTime.format(new Date(round.completedAt)) : "Earlier round";
 const mode = round => ({
   practice: "Practice", daily: "Daily Challenge", exam: "Exam", review: "Smart Review",
-  challenge: "Challenge", archive: "Archive", bookmarks: "Bookmarks",
+  challenge: "Challenge", archive: "Archive", bookmarks: "Bookmarks", atlas: "Star Atlas",
 })[round.mode] ?? "Practice";
 const subject = round => round.dailyDate ?? round.category ?? "Mixed";
 
@@ -191,6 +192,7 @@ function renderMap(categories) {
     button.addEventListener("click", () => {
       history.replaceState(null, "", "#atlas/" + c.id);
       selectCategory(c);
+      showUniverse(categories, c.id, null, selectCategory, topicName);
       if (matchMedia("(max-width: 820px)").matches) byId("details").scrollIntoView({ block: "nearest" });
     });
     byId("map").append(button);
@@ -212,6 +214,7 @@ function changeView(categories) {
     const selected = categories.find(c => c.id === category)
       ?? categories.toSorted((a, b) => earned(b) - earned(a))[0];
     selectCategory(selected);
+    showUniverse(categories, category, Number(question), selectCategory, topicName);
   }
   if (view === "#history") byId("history").parentNode.scrollIntoView();
   else if (view === "#achievements") byId("milestones").scrollIntoView({ block: "center" });
