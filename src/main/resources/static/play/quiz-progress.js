@@ -10,19 +10,32 @@ browse.className = "progress-browser";
 browse.hidden = true;
 browse.tabIndex = 0;
 browse.setAttribute("role", "slider");
-browse.setAttribute("aria-label", "Preview answered questions");
+browse.setAttribute("aria-label", "Browse questions. Use arrow keys to preview and Enter to open.");
 browse.setAttribute("aria-valuemin", "1");
-const preview = document.createElement("div");
+const preview = document.createElement("button");
+preview.type = "button";
+preview.tabIndex = -1;
 preview.className = "progress-preview";
 preview.hidden = true;
-preview.setAttribute("aria-hidden", "true");
 const caption = document.createElement("strong");
-const prompt = document.createElement("p");
+const prompt = document.createElement("span");
 const picked = document.createElement("small");
-preview.append(caption, prompt, picked);
+const action = document.createElement("b");
+preview.append(caption, prompt, picked, action);
 strip.append(browse, preview);
-let completed = [];
+let round;
 let selected;
+let navigate;
+
+export function bindProgressNavigation(goTo) {
+  navigate = goTo;
+}
+
+function openPreview() {
+  if (preview.hidden || round.sent) return;
+  dismiss();
+  if (selected !== round.index) navigate(selected);
+}
 
 function dismiss() {
   preview.hidden = true;
@@ -30,23 +43,26 @@ function dismiss() {
 }
 
 function show(position, display = true) {
-  const entry = completed[position];
-  if (!entry) return dismiss();
+  const question = round.questions[position];
+  if (!question || round.sent) return dismiss();
   if (position !== selected) {
     selected = position;
-    const { question, answer, index } = entry;
-    const letters = question.choices.flatMap((choice, i) => answer.includes(choice.id) ? String.fromCharCode(65 + i) : []);
-    caption.textContent = `Question ${index + 1} of ${meter.max}`;
+    const answer = round.answers[position];
+    const ids = Array.isArray(answer) ? answer : [answer];
+    const letters = question.choices.flatMap((choice, i) => ids.includes(choice.id) ? String.fromCharCode(65 + i) : []);
+    caption.textContent = `Question ${position + 1} of ${meter.max}`;
     // Only the prompt and the player's own selections belong here, including on locked Dailies.
     prompt.textContent = question.text.replace(/ \[\[isa:\d{2}-\d{2}-\d{2}\]\]$/, "");
-    picked.textContent = "You chose " + letters.join(", ");
+    picked.textContent = answer === null ? (round.skipped?.includes(position) ? "Skipped" : "Unanswered")
+      : "You chose " + letters.join(", ") + (round.checkedAnswers?.[position] ? " · Locked" : "");
+    action.textContent = position === round.index ? "Current" : "Go to question →";
     browse.setAttribute("aria-valuenow", position + 1);
     browse.setAttribute("aria-valuetext", [caption.textContent, prompt.textContent, picked.textContent].join(". "));
   }
   if (!display || !preview.hidden && browse.dataset.preview === String(position)) return;
   preview.hidden = false;
   browse.dataset.preview = position;
-  const segment = rail.children[entry.index];
+  const segment = rail.children[position];
   const center = segment ? segment.offsetLeft + segment.offsetWidth / 2
     : (position + .5) / meter.max * strip.clientWidth;
   const panel = strip.closest(".round-panel").getBoundingClientRect();
@@ -59,16 +75,19 @@ function show(position, display = true) {
 function point(event) {
   const bounds = browse.getBoundingClientRect();
   const fraction = (event.clientX - bounds.left) / bounds.width;
-  const slot = Math.floor(fraction * meter.max);
-  // The continuous meter packs completed answers together. Segments keep their question numbers.
-  show(rail.hidden ? slot : completed.findIndex(item => item.index === slot));
+  show(Math.max(0, Math.min(meter.max - 1, Math.floor(fraction * meter.max))));
 }
 
 browse.onpointermove = browse.onpointerdown = point;
+browse.onclick = event => {
+  // A tap opens the preview first so small touch targets can be confirmed.
+  if (event.pointerType !== "touch") openPreview();
+};
+preview.onclick = openPreview;
 browse.onpointercancel = dismiss;
 strip.onpointerleave = event => { if (event.pointerType !== "touch") dismiss(); };
 browse.onfocus = () => { if (browse.matches(":focus-visible")) show(selected); };
-browse.onblur = dismiss;
+strip.addEventListener("focusout", event => { if (!strip.contains(event.relatedTarget)) dismiss(); });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !preview.hidden && strip.offsetWidth) {
     event.preventDefault();
@@ -76,36 +95,39 @@ document.addEventListener("keydown", event => {
   }
 });
 browse.onkeydown = event => {
-  const last = completed.length - 1;
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (preview.hidden) show(selected);
+    else openPreview();
+    return;
+  }
+  const last = meter.max - 1;
   const keys = { ArrowLeft: selected - 1, ArrowDown: selected - 1, ArrowRight: selected + 1,
-    ArrowUp: selected + 1, Home: 0, End: last, Enter: selected, " ": selected };
+    ArrowUp: selected + 1, Home: 0, End: last };
   if (!Object.hasOwn(keys, event.key)) return;
   event.preventDefault();
   show(Math.min(last, Math.max(0, keys[event.key])));
 };
 document.addEventListener("pointerdown", event => {
-  if (event.target !== browse) dismiss();
+  if (!strip.contains(event.target)) dismiss();
 });
 window.addEventListener("resize", dismiss);
 window.addEventListener("scroll", dismiss, { passive: true });
 
-export function renderQuizProgress({ sessionToken, questions, answers, index }) {
+export function renderQuizProgress(current) {
+  round = current;
+  const { sessionToken, questions, answers, index } = round;
   const total = questions.length;
   dismiss();
   selected = undefined;
-  completed = [];
-  answers.forEach((answer, index) => {
-    if (answer !== null) completed.push({ question: questions[index], answer: [answer].flat(), index });
-  });
-  const answered = completed.length;
+  const answered = answers.filter(answer => answer !== null).length;
   meter.max = total;
   meter.value = answered;
   meter.setAttribute("aria-valuetext", `${answered} of ${total} questions answered`);
-  browse.hidden = !answered;
-  if (answered) {
-    browse.setAttribute("aria-valuemax", answered);
-    show(answered - 1, false);
-  }
+  browse.hidden = Boolean(round.sent);
+  browse.setAttribute("aria-valuemax", total);
+  show(index, false);
 
   const segmented = total <= MAX_VISIBLE_SEGMENTS;
   rail.hidden = !segmented;
@@ -121,8 +143,10 @@ export function renderQuizProgress({ sessionToken, questions, answers, index }) 
     rail.replaceChildren(...questions.map(() => document.createElement("span")));
   }
 
+  const skipped = new Set(round.skipped);
   Array.from(rail.children).forEach((segment, questionIndex) => {
     segment.toggleAttribute("data-answered", answers[questionIndex] !== null);
+    segment.toggleAttribute("data-skipped", skipped.has(questionIndex));
     segment.toggleAttribute("data-current", questionIndex === index);
   });
 }

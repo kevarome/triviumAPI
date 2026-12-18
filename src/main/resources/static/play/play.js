@@ -20,7 +20,7 @@ import { playEntrance, prepareScorecard } from "./motion.js?v=supernova";
 import { playSelection } from "./answer-motion.js";
 import { cancelSkyTransition, transitionSky } from "./sky-transition.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js?v=layout";
-import { renderQuizProgress } from "./quiz-progress.js";
+import { bindProgressNavigation, renderQuizProgress } from "./quiz-progress.js";
 import { renderQuestionContent, prepareQuestionLayout } from "./question-content.js?v=focus";
 import { clearQuestionCopyStatus } from "./question-copy.js?v=proof";
 import { currentPlayer, newRound, recordFeedback, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
@@ -505,6 +505,11 @@ function goToQuestion(index) {
   saveRound(round);
   showQuestion(true, { dealtIndex });
 }
+
+bindProgressNavigation(index => {
+  if (!round || round.result || round.sent || checking || submitting || exiting || byId("question-screen").hidden) return;
+  goToQuestion(index);
+});
 
 function advanceRound() {
   const next = nextPending();
