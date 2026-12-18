@@ -216,3 +216,63 @@
   .deck-art[data-daily] { height: 312px; --mail-width: min(70cqi, 208px); }
   [data-unsealed] .mail-hint { bottom: -4%; }
 }
+
+.stamped-envelope, .slot-week > .stamped-envelope {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 98px;
+  aspect-ratio: 1.72;
+  border: 1px solid color-mix(in srgb, var(--lime) 32%, var(--line));
+  border-radius: 6px;
+  background: linear-gradient(35deg, transparent 49%, #0002 50%, transparent 52%),
+    linear-gradient(-35deg, transparent 49%, #0002 50%, transparent 52%),
+    color-mix(in srgb, var(--lime) 12%, var(--panel));
+  box-shadow: 0 3px 0 #13152933;
+}
+.stamped-envelope::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--lime) 23%, var(--panel));
+  clip-path: polygon(0 0,100% 0,50% 65%);
+  border-radius: inherit;
+}
+.stamped-envelope .sky-foil { width: 35%; }
+.score-stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px double currentColor;
+  color: var(--ink);
+  rotate: -14deg;
+  font: 800 .91rem var(--mono);
+}
+[data-stamping] .score-stamp { animation: stamp-score .46s 1.52s ease-out both; }
+@keyframes stamp-score {
+  from { opacity: 0; scale: 1.85; rotate: -28deg; }
+  63% { opacity: 1; scale: .87; }
+  82% { scale: 1.05; }
+}
+#calendar-grid button .stamped-envelope {
+  width: 82%;
+  margin-top: 10px;
+  border-radius: 3px;
+}
+#calendar-grid button .stamped-envelope .sky-foil { width: 35%; translate: none; }
+#calendar-grid .score-stamp {
+  font-size: .65rem;
+  border-width: 1px;
+}
+@media (max-width: 560px) {
+  #calendar-grid .stamped-envelope .sky-foil { display: none; }
+  #calendar-grid .score-stamp { width: auto; aspect-ratio: auto; border: none; rotate: none; }
+  .slot-week { gap: 2px; }
+  .slot-week > span:not(.stamped-envelope) { width: 19px; }
+  .slot-week > .stamped-envelope { width: 78px; }
+  .slot-week .score-stamp { font-size: .72rem; }
+}

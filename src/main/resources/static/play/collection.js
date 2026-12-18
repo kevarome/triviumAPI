@@ -39,6 +39,17 @@ function foil(date) {
   return badge;
 }
 
+// A completed server-side Daily entry is the permanent record. Rebuild
+// the postmark and its original sky even on a different device.
+function stampedEnvelope(date, score) {
+  const mail = node("span");
+  mail.className = "stamped-envelope";
+  const ink = node("strong", score + "/5");
+  ink.className = "score-stamp";
+  mail.append(foil(date), ink);
+  return mail;
+}
+
 function showAnswers(result) {
   answers.replaceChildren();
   for (const item of result.review) {
@@ -65,7 +76,7 @@ function selectDate(date, stamp) {
     button.disabled = true;
     button.textContent = "Review at 00:00 UTC";
   }
-  details.replaceChildren(stamp ? foil(date) : node("span", "✧"), label, button);
+  details.replaceChildren(stamp ? stampedEnvelope(date, stamp.score) : node("span", "✧"), label, button);
   button.onclick = async () => {
     button.disabled = true;
     const apiKey = currentPlayer().apiKey;
@@ -116,7 +127,7 @@ async function drawMonth(date) {
       if (key === today) cell.setAttribute("aria-current", "date");
       cell.setAttribute("aria-label", key + (stamp ? ", " + stamp.score + " out of 5" : ""));
       cell.append(node("span", cursor.getUTCDate()));
-      if (stamp) cell.append(foil(key));
+      if (stamp) cell.append(stampedEnvelope(key, stamp.score));
       cell.onclick = () => selectDate(key, stamp);
       grid.append(cell);
       cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -159,14 +170,16 @@ export function showCollectionSlot(round, animate) {
   week.className = "slot-week";
   const day = new Date(date);
   const offset = (day.getUTCDay() + 6) % 7;
-  const badge = foil(date);
+  const envelope = stampedEnvelope(date, round.result.score);
+  const badge = envelope.querySelector(".sky-foil");
   for (let i = 0; i < 7; i++) {
     const cursor = new Date(date);
     cursor.setUTCDate(cursor.getUTCDate() - offset + i);
-    week.append(i === offset ? badge : node("span", cursor.getUTCDate()));
+    week.append(i === offset ? envelope : node("span", cursor.getUTCDate()));
   }
   slot.append(week, node("span", "View daily collection →"));
   if (!animate || motionLevel() !== "full") return;
+  envelope.dataset.stamping = "";
   badge.style.visibility = "hidden";
   badgeTimer = setTimeout(() => {
     badge.style.visibility = "";
