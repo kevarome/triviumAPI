@@ -67,7 +67,7 @@ function render(data) {
 
 function scheduleRefresh() {
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => document.hidden ? scheduleRefresh() : load(), 7000);
+  if (!document.hidden) refreshTimer = setTimeout(load, 7000);
 }
 
 async function load() {
@@ -236,6 +236,9 @@ byId("duel-next").addEventListener("click", () => selectCard(position + 1));
 autoplay.addEventListener("click", () => selectCard(position === info.total - 1 ? 0 : position, !playTimer));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && playTimer) selectCard(position);
+  if (info?.state !== "waiting") return;
+  if (document.hidden) clearTimeout(refreshTimer);
+  else scheduleRefresh();
 });
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();

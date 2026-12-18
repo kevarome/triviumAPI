@@ -1,5 +1,5 @@
 import "./card-tilt.js";
-import { bindElimination } from "./answer-elimination.js";
+import { bindElimination, clearElimination } from "./answer-elimination.js";
 import { bindPlayControls, renderControls, renderClearAnswer, setAnswerShortcut } from "./play-controls.js";
 import { attachQuestionTools, bindQuestionTools, refreshBookmarks } from "./question-tools.js";
 import { cue } from "./play-cues.js";
@@ -20,7 +20,7 @@ import { playEntrance, prepareScorecard } from "./motion.js?v=supernova";
 import { playSelection } from "./answer-motion.js";
 import { cancelSkyTransition, transitionSky } from "./sky-transition.js";
 import { bindPlayerSetup, refreshCategories, renderPlayerSetup } from "./player-setup.js?v=layout";
-import { bindProgressNavigation, renderQuizProgress } from "./quiz-progress.js";
+import { bindProgressNavigation, clearQuizProgress, renderQuizProgress } from "./quiz-progress.js";
 import { renderQuestionContent, prepareQuestionLayout } from "./question-content.js?v=focus";
 import { clearQuestionCopyStatus } from "./question-copy.js?v=proof";
 import { currentPlayer, newRound, recordFeedback, rememberPlayer, requestJson, restoreRound, saveRound } from "./quiz-session.js?v=round-controls";
@@ -51,7 +51,15 @@ let checking = false;
 let exiting = false;
 
 function showScreen(screenId, moveFocus) {
-  if (screenId !== "question-screen") clearExam();
+  if (screenId !== "question-screen") {
+    clearExam();
+    clearQuizProgress();
+    clearQuestionCopyStatus();
+    clearElimination();
+    // Each choice's pencil-mark handlers close over the full round.
+    choices.replaceChildren();
+    byId("question-text").replaceChildren();
+  }
   if (screenId !== "results-screen" && !byId("results-screen").hidden) resetAnswerReview();
   clearRoundMotion();
   if (screenId !== "welcome-screen") finishDeckShuffle();

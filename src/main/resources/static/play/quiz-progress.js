@@ -42,8 +42,14 @@ function dismiss() {
   delete browse.dataset.preview;
 }
 
+export function clearQuizProgress() {
+  dismiss();
+  browse.hidden = true;
+  round = selected = displayedToken = undefined;
+}
+
 function show(position, display = true) {
-  const question = round.questions[position];
+  const question = round?.questions[position];
   if (!question || round.sent) return dismiss();
   if (position !== selected) {
     selected = position;

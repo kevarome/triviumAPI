@@ -37,11 +37,14 @@ function addInk(text) {
   ink.setAttribute("aria-hidden", "true");
   ink.setAttribute("data-html2canvas-ignore", "");
   text.append(content, ink);
-  sizes.observe(text);
+}
+
+export function clearElimination() {
+  sizes.disconnect();
 }
 
 export function bindElimination(choices, round, saveRound) {
-  sizes.disconnect();
+  clearElimination();
   const questionId = round.questions[round.index].id;
   const prior = round.eliminated?.[questionId];
   const eliminated = new Set(Array.isArray(prior) ? prior : []);
@@ -71,8 +74,13 @@ export function bindElimination(choices, round, saveRound) {
       const active = eliminated.has(id);
       toggle.setAttribute("aria-pressed", String(active));
       toggle.title = (active ? "Restore answer " : "Eliminate answer ") + letter;
-      if (active) input.setAttribute("aria-description", "Eliminated. Select to restore.");
-      else input.removeAttribute("aria-description");
+      if (active) {
+        input.setAttribute("aria-description", "Eliminated. Select to restore.");
+        sizes.observe(text);
+      } else {
+        input.removeAttribute("aria-description");
+        sizes.unobserve(text);
+      }
     }
     function update() {
       (round.eliminated ??= {})[questionId] = [...eliminated];
