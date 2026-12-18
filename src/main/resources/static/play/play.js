@@ -626,8 +626,8 @@ byId("play-again").addEventListener("click", () => {
     const finished = round;
     clearCurrentRound();
     if (finished.mode === "exam") openExam(finished.examConfig);
-    else if (finished.mode === "review") byId("smart-review").click();
-    else if (finished.mode === "bookmarks") byId("open-bookmarks").click();
+    else if (finished.mode === "review") openReview();
+    else if (finished.mode === "bookmarks") openBookmarks();
     else openCollection(finished.archiveDate);
     return;
   }
@@ -673,14 +673,14 @@ function startStudy(quiz) {
   enterRound(started);
 }
 
-bindStudy({ start: startStudy, resume: enterRound, daily: () => {
+const { openReview, openNotebook, openFlashcards } = bindStudy({ start: startStudy, resume: enterRound, daily: () => {
   openMode("daily");
   if (!round) byId("start-form").requestSubmit();
 } });
 bindExam({ getRound: () => round, ensurePlayer, start: startStudy, submit: submitAnswers, goTo: goToQuestion });
 byId("play-mode").addEventListener("change", event => transitionSky(() => openMode(event.target.value)));
 bindPlayControls(() => round);
-bindQuestionTools({ getRound: () => round, ensurePlayer, start: startStudy });
+const openBookmarks = bindQuestionTools({ getRound: () => round, ensurePlayer, start: startStudy });
 bindPlayerSetup((player, quiz, instantFeedback, settings) => {
   cancelSkyTransition();
   round = newRound(player.username, quiz);
@@ -696,16 +696,42 @@ bindPlayerSetup((player, quiz, instantFeedback, settings) => {
     showQuestion(true, { card: captureFrontCard() });
   }
 });
+const tools = new Map([
+  ["build-exam", openExam],
+  ["smart-review", openReview],
+  ["open-bookmarks", openBookmarks],
+  ["open-notebook", openNotebook],
+  ["open-flashcards", openFlashcards],
+  ["open-collection", openCollection],
+  ["play-preferences", () => byId("play-preferences").click()],
+  ["appearance", () => {
+    byId("play-preferences").click();
+    byId("appearance").querySelector("input:checked")?.focus();
+  }],
+  ["friend", () => byId("friend-start").showModal()],
+]);
+document.addEventListener("play-tool", event => tools.get(event.detail)?.());
 const initialUrl = new URL(location.href);
+const requested = initialUrl.searchParams.get("tool");
 const tool = initialUrl.searchParams.has("review") ? "smart-review"
-  : initialUrl.searchParams.has("collection") ? "open-collection" : null;
+  : initialUrl.searchParams.has("collection") ? "open-collection"
+  : requested === "practice" || tools.has(requested) ? requested : null;
 if (tool || initialUrl.searchParams.has("category") || byId("exam-builder")?.open) {
+  initialUrl.searchParams.delete("tool");
   initialUrl.searchParams.delete("review");
   initialUrl.searchParams.delete("collection");
   history.replaceState(null, "", initialUrl);
-  mode = "practice";
-  applyMode(mode);
-  welcome("", false);
-  if (tool) byId(tool).click();
+  if (tool === "practice" || (tool === "friend" && restoreRound("practice"))) {
+    openMode("practice", false, tool === "practice");
+    if (tool === "friend" && round?.result) {
+      byId("friend-challenge").scrollIntoView({ block: "center" });
+      byId("friend-challenge").querySelector("button")?.focus();
+    }
+  } else {
+    mode = "practice";
+    applyMode(mode);
+    welcome("", false);
+    tools.get(tool)?.();
+  }
 } else openMode(mode, false);
 if (round) refreshBookmarks();

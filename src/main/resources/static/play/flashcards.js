@@ -183,6 +183,17 @@ export function bindStudyDecks(ensurePlayer, refresh) {
     Object.assign(session, { cards: session.repeat, index: 0, repeat: [] });
     deal();
   };
+  dialog.onkeydown = event => {
+    if (!document.body.hasAttribute("data-play-keys") || byId("flash-session").hidden ||
+        event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === "Space" && event.target === sheet && !session.saving) {
+      event.preventDefault();
+      if (flip.hidden) deal();
+      else reveal();
+    } else if (/^[1-4]$/.test(event.key) && !recall.hidden) {
+      rate(recall.querySelectorAll("button[value]")[Number(event.key) - 1].value);
+    }
+  };
   dialog.onclose = () => {
     if (session?.changed) refresh();
     session = null;

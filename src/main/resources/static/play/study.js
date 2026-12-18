@@ -2,6 +2,7 @@ import { currentPlayer, rememberPlayer, requestJson, newRound, saveRound, record
 import { renderPlayerSetup } from "./player-setup.js?v=layout";
 import { applyAtlasCards } from "../profile/atlas-cards.js";
 import { bindCollection } from "./collection.js";
+import { bindStudyDecks } from "./flashcards.js";
 
 const byId = id => document.getElementById(id);
 const playerDialog = byId("study-player");
@@ -121,20 +122,23 @@ function dueLabel(summary) {
   return summary.due ? summary.due + " due now" : "All caught up";
 }
 
+let refreshNumber = 0;
 async function refreshStudy() {
+  const request = ++refreshNumber;
   const player = currentPlayer();
   applyAtlasCards(player);
-  byId("review-count").textContent = "Study missed questions";
+  byId("review-count").textContent = "";
   resumeList.replaceChildren();
   resumeList.hidden = true;
   if (!player) return;
   const apiKey = player.apiKey;
   requestJson("/api/quiz/review", { apiKey }).then(summary => {
-    if (currentPlayer() === player) byId("review-count").textContent = dueLabel(summary);
+    if (request !== refreshNumber) return;
+    byId("review-count").textContent = dueLabel(summary);
   }).catch(() => {});
   try {
     const saved = await requestJson("/api/quiz/saved", { apiKey });
-    if (currentPlayer() !== player) return;
+    if (request !== refreshNumber) return;
     resumeList.hidden = !saved.length;
     resumeList.replaceChildren(...saved.map(item => savedCard(item, player)));
   } catch {
@@ -150,7 +154,7 @@ async function openReview() {
   const status = byId("study-due");
   status.textContent = "Checking your deck…";
   schedule.replaceChildren();
-  begin.disabled = true;
+  begin.disabled = byId("flash-review").disabled = true;
   try {
     const summary = await requestJson("/api/quiz/review", { apiKey: player.apiKey });
     const next = summary.next ? " · Next review " + new Date(summary.next).toLocaleString(undefined,
@@ -169,7 +173,7 @@ async function openReview() {
       cell.append(label, value);
       schedule.append(cell);
     }
-    begin.disabled = !summary.due;
+    begin.disabled = byId("flash-review").disabled = !summary.due;
     begin.textContent = summary.due ? "Review " + summary.due + (summary.due === 1 ? " card" : " cards") : "No cards due";
   } catch (error) { status.textContent = error.message; }
 }
@@ -192,8 +196,8 @@ export function bindStudy(callbacks) {
     close.onclick = () => close.closest("dialog").close();
   }
   byId("study-login").onsubmit = signIn;
-  byId("smart-review").onclick = openReview;
   begin.onclick = startReview;
   bindCollection({ ...actions, ensurePlayer });
   document.addEventListener("player-ready", refreshStudy);
+  return { openReview, ...bindStudyDecks(ensurePlayer, refreshStudy) };
 }

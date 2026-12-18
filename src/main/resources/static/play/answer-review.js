@@ -233,6 +233,14 @@ function createReviewItem(answer, index) {
   if (Number.isSafeInteger(answer.questionId)) {
     const tools = document.createElement("div");
     attachQuestionTools(tools, answer.questionId);
+    if (!answer.correct) {
+      const note = document.createElement("button");
+      note.type = "button";
+      note.textContent = "Study note";
+      note.className = "text-button";
+      note.onclick = () => document.dispatchEvent(new CustomEvent("study-note", { detail: answer.questionId }));
+      tools.append(note);
+    }
     item.append(tools);
   }
   return item;

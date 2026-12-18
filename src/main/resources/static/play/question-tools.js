@@ -40,7 +40,7 @@ function paintButton(group) {
 
 function refreshButtons() {
   byId("bookmark-count").textContent = cards.size
-    ? cards.size + (cards.size === 1 ? " saved question" : " saved questions") : "Your study deck";
+    ? cards.size + (cards.size === 1 ? " saved question" : " saved questions") : "";
   for (const group of document.querySelectorAll(".question-tools[data-question-id]")) paintButton(group);
 }
 
@@ -78,7 +78,7 @@ export function refreshBookmarks() {
 function updateStudyCount() {
   const selected = list.querySelectorAll("input:checked").length;
   study.textContent = selected ? "Study " + selected + (selected === 1 ? " question" : " questions") : "Study bookmarks";
-  study.disabled = selected === 0;
+  study.disabled = byId("flash-bookmarks").disabled = selected === 0;
 }
 
 function excerpt(text) {
@@ -210,17 +210,17 @@ export function bindQuestionTools({ getRound, ensurePlayer, start }) {
     else changeBookmark(id, sourceToken(round), button).catch(error => announce(error.message));
   });
   form.onsubmit = submitReport;
-  byId("open-bookmarks").onclick = async () => {
+  async function openBookmarks() {
     if (!await ensurePlayer()) return;
     deck.showModal();
     deck.scrollTop = 0;
     list.replaceChildren();
-    study.disabled = true;
+    study.disabled = byId("flash-bookmarks").disabled = true;
     byId("bookmark-message").textContent = "Loading bookmarks…";
     byId("bookmark-error").textContent = "";
     await refreshBookmarks();
     if (deck.open) showLibrary();
-  };
+  }
   list.onchange = updateStudyCount;
   study.onclick = async () => {
     const questionIds = Array.from(list.querySelectorAll("input:checked"), input => Number(input.value));
@@ -240,4 +240,5 @@ export function bindQuestionTools({ getRound, ensurePlayer, start }) {
       updateStudyCount();
     }
   };
+  return openBookmarks;
 }

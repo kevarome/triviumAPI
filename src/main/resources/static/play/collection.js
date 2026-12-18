@@ -144,7 +144,6 @@ export async function openCollection(date) {
 
 export function bindCollection(callbacks) {
   actions = callbacks;
-  byId("open-collection").onclick = () => openCollection();
   byId("month-back").onclick = () => changeMonth(-1);
   byId("month-forward").onclick = () => changeMonth(1);
 }

@@ -332,7 +332,6 @@ export function bindBuilder(callbacks) {
   dialog = byId("exam-builder");
   form = byId("exam-form");
   rows = byId("exam-rows");
-  byId("build-exam").addEventListener("click", () => openExam());
   dialog.querySelector(".exam-x").addEventListener("click", () => dialog.close());
   dialog.addEventListener("cancel", event => { if (generating) event.preventDefault(); });
   dialog.addEventListener("close", () => requestNumber++);
