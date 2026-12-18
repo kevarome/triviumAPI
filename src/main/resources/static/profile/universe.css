@@ -1,0 +1,195 @@
+.universe { margin-bottom: var(--gap); }
+.universe .section-head { flex-wrap: wrap; }
+.universe .section-head h2 { font: 800 clamp(1.75rem, 3vw, 2.4rem)/1 var(--display); }
+.universe button { font: inherit; cursor: pointer; }
+.universe button:disabled { opacity: .45; cursor: default; }
+.universe :is(#universe-back, .star-step button, .zoom-tools button) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--panel);
+  border-radius: 24px;
+  min-width: 40px;
+  min-height: 40px;
+}
+#universe-back { padding: 6px 14px; font-size: .88rem; }
+.universe button:enabled:hover { border-color: var(--lime); }
+#universe-view, [data-theme=dawn] .sky.panel {
+  --space: color-mix(in srgb, var(--page), #101731 42%);
+  background: radial-gradient(ellipse at 70% 100%, color-mix(in srgb, var(--sky, #545fa3) 36%, transparent), transparent 74%),
+    radial-gradient(var(--sky-dot, #acbaef22) .8px, transparent 1px) 0 0 / 19px 19px, var(--space);
+  border: 1px solid var(--line);
+}
+#universe-view {
+  border-radius: 12px;
+  overflow: hidden;
+}
+#galaxies {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px;
+}
+#galaxies button {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  padding: 8px 2px 14px;
+  border-radius: 45% 45% 14px 14px;
+  border: 1px solid transparent;
+  background: radial-gradient(ellipse at center 37%, color-mix(in srgb, var(--category-accent) 15%, transparent), transparent 67%);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: .92rem;
+}
+#galaxies button:is(:hover, :focus-visible) { border-color: var(--category-accent); }
+#galaxies svg, #galaxies button > span { grid-area: 1 / 1; align-self: center; }
+#galaxies svg {
+  width: min(100%, 158px);
+  overflow: visible;
+}
+#galaxies button > span {
+  position: relative;
+  width: min(36%, 50px);
+  aspect-ratio: 1;
+  color: var(--category-accent);
+}
+#galaxies small { margin-top: 4px; font: .75rem var(--mono); }
+#universe-view path {
+  fill: none;
+  stroke: var(--category-accent);
+  stroke-opacity: .3;
+  vector-effect: non-scaling-stroke;
+}
+#galaxies path { stroke-width: .7; }
+#galaxies circle { fill: var(--starlight); }
+#star-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(275px, 34%);
+}
+.star-window { position: relative; align-self: stretch; }
+#star-chart { overflow: auto; height: 100%; position: absolute; inset: 0; scrollbar-width: thin; cursor: grab; user-select: none; }
+#star-chart:active { cursor: grabbing; }
+.star-plane { position: relative; margin: auto auto 56px; aspect-ratio: 1; min-width: 100%; }
+.star-plane svg { display: block; width: 100%; }
+.star-plane button {
+  position: absolute;
+  translate: -50% -50%;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+}
+.star-plane button[aria-current] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.star-plane button::after, .star-legend span::before {
+  content: "";
+  display: inline-block;
+  width: var(--diameter, 9px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--starlight);
+  background: currentColor;
+  box-shadow: var(--halo, none);
+}
+.star-plane button::after { display: block; margin: auto; }
+[data-light=unseen] { --starlight: color-mix(in srgb, var(--ink) 51%, transparent); --diameter: 6px; }
+[data-light=missed] { --starlight: #eaa68b; --diameter: 7px; }
+[data-light=correct] { --starlight: #6de2ff; --halo: 0 0 10px currentColor; }
+[data-light=mastered] { --starlight: white; --diameter: 12px; --halo: 0 0 5px 2px #fff, 0 0 18px 5px #7bcaff; }
+[data-light=frequent] { --starlight: #ffba42; --diameter: 11px; --halo: 0 0 12px currentColor; }
+.zoom-tools { display: flex; position: absolute; bottom: 14px; right: 16px; gap: 5px; font-size: 1.4rem; }
+.star-reader {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--gutter);
+  gap: 20px;
+  background: var(--page);
+  min-height: 365px;
+}
+.star-step { display: flex; align-items: center; justify-content: space-between; font-size: .9rem; }
+#star-state { color: var(--category-accent); font-size: .85rem; font-weight: 600; }
+#star-text { font-size: 1.08rem; font-weight: 600; overflow-wrap: anywhere; margin-block: 10px; }
+#star-text img { display: block; max-width: 100%; max-height: 190px; border-radius: 5px; }
+#star-error:empty { display: none; }
+#practice-star { font-weight: 700; justify-content: center; border: none; }
+.star-legend { display: flex; gap: 10px 20px; flex-wrap: wrap; margin: 18px 0 10px; font-size: .85rem; }
+.star-legend span { display: flex; align-items: center; gap: 9px; }
+:root[data-motion=full] .star-plane { animation: star-zoom .5s ease-out; }
+:root[data-motion=full] #galaxies svg { transition: transform .45s ease; }
+:root[data-motion=full] #galaxies button:hover svg { transform: scale(1.09) rotate(8deg); }
+:root[data-motion=full] :is(.star-plane [data-light=frequent]::after, #galaxies [data-light=frequent]) {
+  animation: amber-pulse 1.9s ease-in-out infinite;
+}
+@keyframes amber-pulse { 50% { opacity: var(--pulse-opacity, .55); filter: drop-shadow(0 0 5px #ffb347); } }
+@keyframes star-zoom { from { scale: .82; opacity: .1; } }
+@media (max-width: 850px) {
+  #galaxies { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
+  #star-field { grid-template-columns: minmax(0, 1fr); }
+  .star-window { height: clamp(215px, 36vh, 320px); }
+  .star-reader { min-height: 0; gap: 12px; }
+}
+@media (max-width: 450px) {
+  #galaxies { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 5px; }
+  #galaxies svg { max-width: 108px; }
+  #galaxies button { font-size: .8rem; }
+}
+
+/* The two Dawn maps share category inks. Question status has its own key. */
+:root[data-theme=dawn] #atlas-panel {
+  #universe-view, .sky {
+    --space: #fbf0e3;
+    --sky-dot: #8b553d16;
+  }
+  :is(#universe-view, #map) [data-category] {
+    --category-accent: var(--equipped-ink, var(--atlas-ink, var(--lime)));
+  }
+  [data-category="GENERAL_KNOWLEDGE"] { --atlas-ink: #536b0b; }
+  [data-category="SCIENCE_NATURE"]    { --atlas-ink: #006d80; }
+  [data-category="GEOGRAPHY"]         { --atlas-ink: #ab460b; }
+  [data-category="ARTS_CULTURE"]      { --atlas-ink: #a32369; }
+  [data-category="HISTORY"]           { --atlas-ink: #835c00; }
+  [data-category="DEVOPS"]            { --atlas-ink: #78399e; }
+  [data-category="ISA"]               { --atlas-ink: #115ca1; }
+  [data-category="ISA_SECURITY"]      { --atlas-ink: #b12732; }
+  [data-category="OS"]                { --atlas-ink: #006944; }
+  [data-category="OS_LECTURES"]       { --atlas-ink: #4544a2; }
+
+  #galaxies button {
+    background: radial-gradient(ellipse at center 37%, color-mix(in srgb, var(--category-accent) 9%, transparent), transparent 66%);
+  }
+  #galaxies small { color: var(--category-accent); font-weight: 700; }
+  #galaxies .constellation-star { width: 4.5px; box-shadow: none; }
+  #galaxies .constellation-line, #map .constellation-line.lit { height: 2px; opacity: 1; }
+  #universe-view path { stroke-opacity: .46; }
+  #galaxies path { stroke-width: 1px; }
+  [data-light=unseen] { --starlight: #84766f; }
+  [data-light=missed] { --starlight: #ab2947; }
+  [data-light=correct] { --starlight: #006c74; }
+  [data-light=mastered] { --starlight: white; --halo: 0 0 0 2px #10545d, 0 0 11px 3px #0e8788; }
+  [data-light=frequent] { --starlight: #a94d00; --pulse-opacity: .86; }
+  #galaxies circle[data-light=mastered] {
+    stroke: #10545d;
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sky::before { display: none; }
+  .sky::after { border-color: #ab634825; box-shadow: 0 0 0 14px #ab634809; }
+  .sky .note { color: var(--muted); }
+  #map button { color: var(--ink); }
+  #map button:is(:hover, :focus-visible) { background: var(--panel); }
+  #map button[aria-pressed=true] {
+    background: color-mix(in srgb, var(--category-accent) 8%, var(--panel));
+    border-color: var(--category-accent);
+  }
+  #map small { font-weight: 700; }
+  #map .symbol { color: color-mix(in srgb, var(--category-accent) 74%, var(--space)); }
+  #map .constellation-line:not(.lit) { height: 1.5px; opacity: .88; }
+  #map .constellation-star { width: 5px; box-shadow: none; }
+  #map .constellation-star:not(.lit) { border: 1px solid currentColor; background: var(--space); }
+}
