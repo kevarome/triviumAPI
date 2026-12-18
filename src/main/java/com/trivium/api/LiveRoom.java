@@ -4,6 +4,8 @@ import com.trivium.api.QuizController.QuizQuestion;
 import com.trivium.api.domain.Choice;
 import com.trivium.api.domain.Question;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.context.request.async.DeferredResult;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
@@ -46,7 +48,9 @@ final class LiveRoom {
     private final ScheduledExecutorService scheduler;
     private final Map<String, Integer> scores = new LinkedHashMap<>();
     private final Map<String, List<Long>> answers = new HashMap<>();
+    private final Map<DeferredResult<ResponseEntity<State>>, String> listeners = new HashMap<>();
     private ScheduledFuture<?> timer;
+    private ScheduledFuture<?> progress;
     private ScheduledFuture<?> expiry;
     private List<Player> standings;
     private Phase phase = Phase.LOBBY;
@@ -134,7 +138,10 @@ final class LiveRoom {
         if (answers.size() == scores.size()) {
             reveal();
         } else {
+            // A classroom may lock dozens of answers in one second. Acknowledge
+            // each voter immediately, but batch the public count updates.
             version++;
+            if (progress == null) progress = scheduler.schedule(this::notifyPlayers, 250, TimeUnit.MILLISECONDS);
         }
         return state(name);
     }
@@ -184,9 +191,35 @@ final class LiveRoom {
                 answers.get(name), reveal ? card.key() : null, reveal ? card.explanation() : null, standings);
     }
 
+    // Long polling frees the servlet thread while the room is idle.
+    synchronized DeferredResult<ResponseEntity<State>> watch(String name, long after) {
+        requireMember(name);
+        checkDeadline();
+        var result = new DeferredResult<ResponseEntity<State>>(11000L, ResponseEntity.noContent().build());
+        if (version != after || phase == Phase.FINISHED || phase == Phase.CLOSED) {
+            result.setResult(ResponseEntity.ok(state(name)));
+        } else {
+            if (listeners.size() >= 192) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+            listeners.put(result, name);
+            result.onCompletion(() -> {
+                synchronized (LiveRoom.this) { listeners.remove(result); }
+            });
+        }
+        return result;
+    }
+
     private void publish() {
         version++;
         standings = null;
+        if (progress != null) progress.cancel(false);
+        notifyPlayers();
+    }
+
+    private synchronized void notifyPlayers() {
+        progress = null;
+        listeners.forEach((result, name) -> result.setResult(scores.containsKey(name)
+                ? ResponseEntity.ok(state(name)) : ResponseEntity.status(HttpStatus.FORBIDDEN).build()));
+        listeners.clear();
     }
 
     private void requireMember(String name) {
