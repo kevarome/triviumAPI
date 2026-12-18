@@ -2,12 +2,6 @@ import { motionLevel, onMotionChange, subtleFade } from "./motion-preference.js"
 
 const easeOut = [0.16, 0.8, 0.28, 1];
 
-// The locally bundled browser distribution installs Motion on globalThis.
-// All screens already have usable resting states if the optional download fails.
-const library = import("/vendor/motion.js")
-  .then(() => globalThis.Motion)
-  .catch(() => null);
-
 let screenVersion = 0;
 let entrance;
 let scoreCounter;
@@ -149,13 +143,15 @@ export async function playEntrance(screen) {
     subtleFade(screen.id === "question-screen" ? screen.querySelector("#question-capture") : screen);
     return;
   }
+  if (screen.id === "question-screen") return;
   const version = screenVersion;
   if (screen.id === "results-screen") {
     const score = screen.querySelector("#result-score").textContent;
     screen.dataset.scorePrint = score === screen.querySelector("#result-total").textContent ? "gold" : "foil";
   }
   const requested = performance.now();
-  const motion = await library;
+  // Reduced and Subtle never need the optional animation library.
+  const motion = await import("/vendor/motion.js").then(() => globalThis.Motion).catch(() => null);
   // Don't replay an entrance after the reader has moved on or the screen has settled.
   if (!motion || version !== screenVersion || screen.hidden || performance.now() - requested > 350) return;
 

@@ -1,4 +1,3 @@
-import "/vendor/html2canvas.js";
 import { motionLevel, onMotionChange } from "./motion-preference.js";
 
 const button = document.getElementById("copy-question");
@@ -37,6 +36,9 @@ export function clearQuestionCopyStatus() {
 }
 
 async function captureQuestion() {
+  const version = questionVersion;
+  await import("/vendor/html2canvas.js");
+  if (version !== questionVersion) throw new Error("The question changed before capture.");
   const { width, height } = section.getBoundingClientRect();
   // Keep tall questions with code images within a 4096 × 4096 canvas.
   const scale = Math.min(2, 4096 / Math.ceil(width), 4096 / Math.ceil(height));
@@ -49,6 +51,10 @@ async function captureQuestion() {
         // The clone can have a different scrollbar width. Keep the card's live wrapping.
         capture.style.width = `${width}px`;
         capture.style.opacity = "1";
+        // html2canvas can't parse the color-mix() gradients in the pointer
+        // glow and selection wipe. Keep the theme's border, letter and tick.
+        capture.style.setProperty("--highlight", "var(--panel)");
+        for (const glow of capture.querySelectorAll(".answer > html2canvaspseudoelement")) glow.remove();
         for (const element of capture.querySelectorAll(".prompt, .answer, .answer-check")) {
           element.style.opacity = "1";
           element.style.transform = "none";
