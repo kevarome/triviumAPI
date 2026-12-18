@@ -235,6 +235,105 @@
   --ticket-tint: color-mix(in srgb, var(--lime) 20%, var(--panel));
   .result-emblem::before { box-shadow: 2px 4px 0 var(--ticket-shadow); }
 }
+
+/* Match the numbered shortcuts to their review cards. */
+:root:is([data-theme=nebula], [data-theme=dawn]) {
+  .review-item, .result-strip-items button { --answer-status: var(--review-correct); }
+  .review-item[data-outcome=incorrect], .result-strip-items button[data-outcome=missed] {
+    --answer-status: var(--review-missed);
+  }
+  .result-strip-legend > :first-child > span { color: var(--review-correct); }
+  .result-strip-legend > :nth-child(2) > span { color: var(--review-missed); }
+  .result-strip-items button {
+    color: var(--answer-status);
+    background: color-mix(in srgb, currentColor 12%, var(--panel));
+    border-color: color-mix(in srgb, currentColor 50%, var(--panel));
+  }
+  .result-strip-items button:hover { border-color: currentColor; }
+  .review-item {
+    background-image: linear-gradient(105deg, color-mix(in srgb, var(--answer-status) 8%, transparent), transparent 75%);
+  }
+  .review-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: .82rem;
+    line-height: 1.35;
+    background: var(--answer-status);
+    color: var(--panel);
+  }
+  .review-status::before {
+    content: "✓" / "";
+    font: 700 1rem/1 system-ui;
+  }
+  [data-outcome=incorrect] .review-status::before { content: "×" / ""; }
+}
+:root[data-theme]:not([data-theme=midnight]) #resume-rounds button {
+  background: linear-gradient(90deg, var(--lime) var(--percent), transparent 0) bottom left / 100% 3px no-repeat, var(--panel);
+}
+:root[data-theme]:not([data-theme=midnight]) select::picker(select) { color: var(--ink); background: var(--panel); }
+:root[data-theme]:not([data-theme=midnight]) select option:hover { background: var(--highlight); }
+:root[data-theme=monochrome] :is(.game-panel, .hero, .sky, .foil-preview, .category-hand-card, .category-row, .details, .board) {
+  filter: grayscale(1);
+}
+:root[data-theme=dawn] :is(.intro, #recommend-reason, .game-intro, .field-caption, .setup-checks label,
+  .instant-feedback-field, #category-status, .text-button, #play-preferences, #shortcut-hint, .answer-text,
+  .play-toggle, #motion-controls label:not(:has(:checked)), .review-item h3, .study-dialog .field) { color: var(--ink); }
+:root[data-theme=dawn] .progress-preview {
+  box-shadow: 0 6px 20px #372b3533;
+}
+/* Keep completion consistent even when a Mixed round changes category. */
+:root[data-theme=dawn] .quiz-meter {
+  progress { accent-color: var(--lime); background: var(--line); }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--lime); }
+  progress::-moz-progress-bar { background: var(--lime); }
+  .progress-segments > span {
+    background: var(--line);
+    border-color: var(--edge-line);
+  }
+  .progress-segments > span::before { background: var(--lime); }
+  .progress-segments > [data-answered] { border-color: var(--lime); }
+  .progress-segments > [data-skipped]:not([data-current]) {
+    border: 1px solid var(--edge-line);
+    background: repeating-linear-gradient(120deg, var(--surface) 0 5px, var(--lime) 5px 7px);
+  }
+  .progress-segments > [data-current] {
+    background: var(--panel);
+    border-color: var(--lime);
+    outline: 1px solid var(--lime);
+    outline-offset: 1px;
+  }
+}
+:root[data-theme=dawn] :is(#question-category, .progress-preview strong, #result-category, .category-icon, #milestones [data-earned] span,
+  .details .eyebrow, #details #reward, .miss small, .category-row:hover, #flag-question[aria-pressed=true],
+  #guess-question[aria-pressed=true]) { color: color-mix(in srgb, var(--category-accent) 33%, #231928); }
+:root[data-theme=dawn] :is(#player-initial, .answer:has(input:checked) .answer-key, .play-toggle input:checked) { color: white; }
+:root[data-theme=dawn] #choices .answer:not(:has(:checked)) .answer-key { color: var(--ink); }
+:root[data-theme=dawn] #choices .answer:has(input[type=radio]:checked) .answer-check::after { color: white; }
+:root[data-theme=dawn] .play-toggle input:checked::before { background: white; }
+:root[data-theme=dawn] :is(.deck-view-actions .deck-view-all, .copy-question, .copy-question-icon::after,
+  .action.secondary, .review-filters button, .answer:has(input:disabled), #guess-question[aria-pressed=true]::before) {
+  background: var(--panel); --wipe: var(--highlight); color: var(--ink);
+}
+:root[data-theme=dawn] :is(.action.secondary, .text-button)[data-fill] { --wipe: var(--highlight); }
+:root[data-theme=dawn] #choices .answer[data-feedback=correct] {
+  background: #e8f1d7; border-color: #578241; color: #315723;
+}
+:root[data-theme=dawn] #choices .answer[data-feedback=incorrect] {
+  background: #ffe3dd; color: #902619;
+}
+:root[data-theme=dawn] .answer[data-feedback=correct] .answer-feedback-tag {
+  color: #315723;
+}
+:root[data-theme=dawn] :is(.answer[data-feedback=incorrect] .answer-feedback-tag,
+  #bookmark-list button, #exit-dialog form > [value=exit], #exam-delete, #exam-status[data-error], .rank-delta) { color: #902619; }
+:root[data-theme=dawn] :is(.duel-score, #duel-timeline, .exam-note, .deck-view-actions) { --soft-ink: var(--muted); }
+:root[data-theme=dawn] .duel-score { background: var(--panel); box-shadow: 0 4px var(--line); }
+:root[data-theme=dawn] .field input::placeholder { color: var(--muted); }
+:root[data-theme=dawn] .error-message { color: #a42424; }
 :root[data-theme=dawn] .category-hand {
   box-shadow: 0 20px 65px #44211e47;
   &::backdrop { background: #372b358c; }
