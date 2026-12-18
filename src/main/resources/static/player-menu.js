@@ -135,6 +135,20 @@ byId("switch-player").addEventListener("click", () => {
 document.addEventListener("player-ready", renderPlayerMenu);
 renderPlayerMenu();
 
+// Outside Play setup, request the latest counts only when Study opens.
+document.querySelector('[aria-controls="nav-study"]').addEventListener("click", () => {
+  const player = currentPlayer();
+  if (!player || byId("nav-study").hidden || byId("welcome-screen")?.hidden === false) return;
+  const load = (path, id, label) => {
+    requestJson("/api/quiz/" + path, { apiKey: player.apiKey }).then(data => {
+      if (currentPlayer() === player) byId(id).textContent = label(data);
+    }).catch(() => {});
+  };
+  load("review", "review-count", ({ due }) => due ? due + " due now" : "All caught up");
+  load("bookmarks", "bookmark-count", ({ length }) => length
+    ? length + (length === 1 ? " saved question" : " saved questions") : "");
+});
+
 const key = "trivium.controls.v1";
 let settings;
 try { settings = JSON.parse(localStorage.getItem(key)); } catch { /* Storage is optional. */ }
