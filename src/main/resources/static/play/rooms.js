@@ -18,6 +18,41 @@ function message(text) {
   el("room-error").hidden = !text;
 }
 
+function selectMode(join) {
+  joining = join;
+  el("host-tab").setAttribute("aria-pressed", String(!join));
+  el("join-tab").setAttribute("aria-pressed", String(join));
+  el("options").hidden = join;
+  el("code-field").hidden = code.disabled = !join;
+  el("enter-room").textContent = join ? "Join room →" : "Create room →";
+  message("");
+}
+
+function identity() {
+  const player = currentPlayer();
+  const signIn = el("identity").querySelector("details").open;
+  el("identity").hidden = Boolean(player);
+  el("playing-as").hidden = !player;
+  el("playing-as").querySelector("bdi").textContent = player?.username || "";
+  el("nickname").disabled = Boolean(player) || signIn;
+  el("nickname").closest("label").hidden = signIn;
+  el("player-key").disabled = Boolean(player) || !signIn;
+  document.dispatchEvent(new Event("player-ready"));
+}
+
+async function authenticate() {
+  if (currentPlayer()) return;
+  if (el("player-key").disabled) {
+    rememberPlayer(await requestJson("/api/auth/register", { body: { username: el("nickname").value.trim() } }));
+  } else {
+    const apiKey = el("player-key").value.trim();
+    const { username } = await requestJson("/api/auth/me", { apiKey });
+    rememberPlayer({ username, apiKey });
+    el("player-key").value = "";
+  }
+  identity();
+}
+
 function roomUrl(id) {
   const url = new URL("/play/rooms.html", location.origin);
   url.searchParams.set("code", id);
@@ -158,3 +193,78 @@ el("leave-dialog").onclose = event => {
   if (state.phase === "LOBBY") act("/leave", {});
   else location.assign("./rooms.html");
 };
+
+el("host-tab").onclick = () => selectMode(false);
+el("join-tab").onclick = () => selectMode(true);
+el("identity").querySelector("details").ontoggle = identity;
+code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  message("");
+  busy = true;
+  el("enter-room").disabled = true;
+  const joinCode = joining && code.value.toUpperCase();
+  const settings = { category: el("room-category").value || null,
+    count: Number(el("length").value), seconds: Number(el("pace").value) };
+  try {
+    await authenticate();
+    const path = "/api/rooms" + (joinCode ? "/" + joinCode + "/join" : "");
+    accept(await requestJson(path, { apiKey: currentPlayer().apiKey, body: joinCode ? {} : settings }));
+    watch();
+  } catch (error) {
+    if (error.status === 401) {
+      rememberPlayer(null);
+      identity();
+    }
+    message(error.message);
+  } finally {
+    busy = false;
+    if (state) updateButtons(state, false);
+    el("enter-room").disabled = false;
+  }
+};
+
+async function init() {
+  identity();
+  selectMode(Boolean(invite));
+  const notice = new URLSearchParams(location.search).get("notice");
+  if (notice) message(notice === "closed" ? "The host closed the room." : "The room is no longer available.");
+  if (invite) {
+    code.value = invite.toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code.value)) {
+      code.value = "";
+      message("Enter a six-character room code.");
+    } else if (currentPlayer()) {
+      el("enter-room").disabled = true;
+      try {
+        accept(await requestJson("/api/rooms/" + code.value, { apiKey: currentPlayer().apiKey }));
+        watch();
+        return;
+      } catch (error) {
+        if (error.status === 401) {
+          rememberPlayer(null);
+          identity();
+        } else if (error.status !== 403) message(error.message);
+      } finally {
+        el("enter-room").disabled = false;
+      }
+    }
+  } else if (currentPlayer()) {
+    try {
+      const last = sessionStorage.getItem(lobbyKey);
+      if (last) {
+        el("resume-room").href = roomUrl(last);
+        el("resume-room").textContent = "Return to room " + last + " →";
+        el("resume-room").hidden = false;
+      }
+    } catch { /* Optional shortcut. */ }
+  }
+  try {
+    const categories = await requestJson("/api/quiz/categories");
+    for (const c of categories) el("room-category").add(new Option(c.label, c.id));
+  } catch {
+    if (!joining) message("Categories unavailable. Try Mixed or reload.");
+  }
+}
+init();
