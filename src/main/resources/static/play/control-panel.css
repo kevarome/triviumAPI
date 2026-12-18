@@ -1,56 +1,3 @@
-/* Player identity stays available without taking a row in the setup form. */
-.site-header { position: relative; z-index: 6; }
-#returning-player { position: relative; z-index: 6; }
-body:has(#welcome-screen[hidden]) #returning-player { display: none; }
-#key-settings summary {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  cursor: pointer;
-  padding: 4px 13px 4px 4px;
-  border-radius: 30px;
-  border: 1px solid var(--line);
-  background: #1d2336;
-  font-weight: 650;
-  font-size: .87rem;
-}
-#key-settings summary::-webkit-details-marker, #advanced-settings summary::-webkit-details-marker { display: none; }
-#key-settings summary::after, #advanced-settings summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border: solid var(--muted);
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg);
-}
-#key-settings[open] summary::after, #advanced-settings[open] summary::after {
-  transform: translateY(2px) rotate(225deg);
-}
-#returning-name { max-width: 12ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#player-initial {
-  display: grid;
-  place-items: center;
-  width: 29px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--lime);
-  color: #202735;
-}
-.profile-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 9px);
-  width: min(286px, 88vw);
-  padding: 18px;
-  border-radius: 12px;
-  border: 1px solid #54607b;
-  background: #21283d;
-  box-shadow: 0 16px 34px #070e2399;
-  font-size: .87rem;
-}
-#profile-name { display: block; font-weight: bold; overflow-wrap: anywhere; }
-.profile-menu p { color: var(--muted); margin-block: 9px 4px; }
-.profile-menu #saved-key-output { padding: 4px; min-height: 36px; }
 .player-setup:has(#username-field[hidden]), .setup-fields:has(#category-field[hidden]):has(#username-field[hidden]) {
   display: none;
 }
@@ -206,19 +153,8 @@ body:has(#welcome-screen[hidden]) #returning-player { display: none; }
   .deck-view-all { padding-inline: 10px; font-size: .78rem; }
   .mode-options label { font-size: .85rem; }
   #start-form { margin-top: 18px; gap: 13px; }
-  .site-header nav, .nav-links { gap: 12px; }
-  #key-settings summary { padding: 2px; }
-  #returning-name, #key-settings summary::after { display: none; }
-}
-@media (max-width: 480px) {
-  body:has(#welcome-screen:not([hidden])) .site-header:has(#returning-player:not([hidden])) .brand { font-size: 0; }
-  body:has(#welcome-screen:not([hidden])) .site-header:has(#returning-player:not([hidden])) .brand-mark { margin: 0; }
 }
 @media (max-width: 370px) {
-  .nav-links { gap: 8px; }
-  .site-header nav { gap: 7px; }
-  .nav-links a { gap: 2px; white-space: nowrap; font-size: .71rem; }
-  .brand { font-size: 1rem; }
   .mode-options label { font-size: .78rem; }
   .deck-size { max-width: 14ch; }
 }

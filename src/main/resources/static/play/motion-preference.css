@@ -25,7 +25,7 @@
 :root:is([data-motion="subtle"], [data-motion="reduced"]) .category-hand-face {
   rotate: none !important;
 }
-:root:is([data-motion="subtle"], [data-motion="reduced"]) :is(.study-tools svg, .answer-key, .answer) {
+:root:is([data-motion="subtle"], [data-motion="reduced"]) :is(.answer-key, .answer) {
   transform: none !important;
 }
 :root:is([data-motion="subtle"], [data-motion="reduced"]) #choices:enabled .answer::before,
@@ -34,7 +34,7 @@
 }
 
 /* Subtle preserves color feedback. Nothing shifts position or scales. */
-:root[data-motion="subtle"] :is(button, .answer, .study-tools a, .mode-options label, .length-options label,
+:root[data-motion="subtle"] :is(button, .answer, .site-sections a, .mode-options label, .length-options label,
     .progress-segments > span, .daily-star-progress .constellation-star, .art-card.front) {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease !important;
 }
