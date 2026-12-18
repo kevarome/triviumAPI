@@ -80,3 +80,145 @@
 :root:is([data-theme=eclipse], [data-theme=nebula], [data-theme=monochrome]) .deck-art {
   background: radial-gradient(ellipse at 85% 75%, var(--sky), #101326 126%);
 }
+:root[data-theme=dawn] .deck-art {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--lime) 12%, var(--surface)),
+    color-mix(in srgb, var(--lime) 28%, var(--surface)));
+
+  &::before, .deck-particles {
+    mix-blend-mode: multiply;
+    filter: grayscale(1) brightness(.72);
+  }
+  .deck-track {
+    border-color: #9d37292b;
+    box-shadow: 0 0 0 14px #fffaf238, 0 0 0 15px #9d372920;
+  }
+  .art-spark, .daily-sky { color: var(--lime); }
+  .deck-comet { background: var(--lime); }
+  .deck-comet::before { background: linear-gradient(90deg, transparent, var(--lime)); }
+  .category-constellation { color: color-mix(in srgb, var(--category-accent) 25%, var(--ink)); }
+  .daily-sky .constellation-star:last-child { color: var(--ink); }
+  .daily-sky .constellation-line { background: currentColor; }
+
+  .deck-sheets i, .art-card.back, .art-card.middle {
+    border-color: var(--surface);
+    background:
+      repeating-linear-gradient(var(--hatch, 135deg), transparent 0 7px, #fffaf243 7px 8px),
+      linear-gradient(145deg, color-mix(in srgb, var(--lime) 56%, var(--surface)),
+        color-mix(in srgb, var(--lime) 86%, var(--surface)));
+    box-shadow: 1px 2px 0 var(--lime), inset 0 0 0 3px #fffaf225;
+  }
+  .art-card.middle { --hatch: 45deg; }
+  .deck-sheets:has([data-spread]), .deck-sheets:not(:has([data-spread])) + .back {
+    filter: drop-shadow(8px 12px 10px #7e352738);
+  }
+  .front:not([data-category]) { box-shadow: 2px 5px 0 #bc8173, 4px 8px 0 #7e352738; }
+  .art-card.front::after {
+    background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%), #fffaf27a, transparent 65%);
+  }
+}
+/* Keep the Mixed face on the same paper as it flies into the first question. */
+:root[data-theme=dawn] .art-card.front:not([data-category]) {
+  --category-accent: var(--surface);
+  background: var(--surface);
+  border-color: var(--edge-line);
+  .art-core {
+    color: var(--lime);
+    border-color: currentColor;
+    background: repeating-linear-gradient(135deg, transparent 0 6px, #9d372926 6px 7px);
+  }
+  .art-core strong {
+    color: inherit;
+    background: var(--panel);
+    border-color: currentColor;
+    outline-color: currentColor;
+    text-shadow: 2px 2px var(--panel), 3px 3px currentColor;
+  }
+}
+:root:is([data-theme=eclipse], [data-theme=nebula], [data-theme=monochrome]) {
+  .deck-sheets i, .art-card.back, .art-card.middle {
+    border-color: color-mix(in srgb, var(--lime) 65%, var(--panel));
+    background:
+      repeating-linear-gradient(var(--hatch, 135deg), transparent 0 7px, color-mix(in srgb, var(--lime) 22%, transparent) 7px 8px),
+      linear-gradient(145deg, color-mix(in srgb, var(--lime) 40%, var(--panel)),
+        color-mix(in srgb, var(--lime) 15%, var(--panel)));
+    box-shadow: 1px 2px 0 var(--page), inset 0 0 0 3px #ffffff12;
+  }
+  .art-card.middle { --hatch: 45deg; }
+  .deck-sheets:has([data-spread]), .deck-sheets:not(:has([data-spread])) + .back {
+    filter: drop-shadow(9px 15px 12px #0007);
+  }
+  .deck-art .front:not([data-category]) {
+    box-shadow: 2px 5px 0 color-mix(in srgb, var(--lime) 48%, var(--panel)), 4px 8px 0 #0005;
+  }
+  .art-card.front:not([data-category]) {
+    --category-accent: var(--lime);
+    border-color: color-mix(in srgb, var(--lime) 55%, white);
+    background: linear-gradient(130deg, color-mix(in srgb, var(--lime) 60%, white),
+      var(--lime) 45%, color-mix(in srgb, var(--lime) 84%, var(--panel)) 82%, var(--lime));
+    .art-core {
+      color: var(--panel);
+      border-color: currentColor;
+      background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, currentColor 15%, transparent) 6px 7px);
+    }
+    .art-core strong {
+      color: inherit;
+      background: var(--lime);
+      border-color: currentColor;
+      outline-color: currentColor;
+      text-shadow: 2px 2px var(--lime), 3px 3px currentColor;
+    }
+    &::after {
+      background: radial-gradient(ellipse at var(--light-x, 50%) var(--light-y, 50%), #fff9, transparent 65%);
+    }
+  }
+}
+:root[data-theme=dawn] .category-hand {
+  box-shadow: 0 20px 65px #44211e47;
+  &::backdrop { background: #372b358c; }
+  .category-hand-header { background: var(--well); border-color: var(--edge-line); }
+  .category-hand-close {
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--edge-line);
+  }
+  .category-hand-close:hover { background: var(--highlight); color: var(--lime); }
+  .category-hand-face {
+    color: var(--ink);
+    border-color: var(--edge-line);
+    background: linear-gradient(150deg, var(--panel), var(--page));
+    box-shadow: inset 0 0 0 3px var(--panel), 1px 3px 0 var(--edge-line);
+  }
+  .category-hand-face::before { background: var(--lime); opacity: .055; }
+  .category-hand-count { color: var(--muted); font-weight: 550; }
+  .category-hand-constellation {
+    color: color-mix(in srgb, var(--category-accent) 25%, var(--ink));
+    background: color-mix(in srgb, var(--category-accent) 33%, var(--panel));
+    border: 5px solid transparent;
+    outline: 1px solid color-mix(in srgb, currentColor 54%, transparent);
+    outline-offset: -1px;
+  }
+  .constellation-star { box-shadow: none; }
+  .constellation-line { opacity: .85; }
+  .category-hand-card:is(:hover, :focus-visible) .category-hand-face {
+    border-color: var(--lime);
+    box-shadow: inset 0 0 0 3px var(--highlight), 1px 3px 0 var(--lime);
+  }
+  .category-hand-card[aria-pressed=true] .category-hand-face {
+    color: var(--ink);
+    border-color: var(--lime);
+    background: linear-gradient(150deg, var(--surface), var(--highlight));
+    box-shadow: inset 0 0 0 1px var(--lime), 1px 3px 0 var(--lime);
+  }
+  &:not([data-folding]) .category-hand-card[aria-pressed=true]::after {
+    content: "✓" / "";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 20px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--panel);
+    font: 700 13px/20px system-ui;
+  }
+}
+@media (forced-colors: active) { .theme-options input { appearance: auto; } }
