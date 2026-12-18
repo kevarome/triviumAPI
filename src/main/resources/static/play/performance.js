@@ -45,7 +45,7 @@ function elapsed(ms) {
 export function showPerformance(round) {
   const { score, total, review } = round.result;
   const first = round.questions[0].category;
-  const singleTopic = ["exam", "review", "bookmarks"].includes(round.mode) && round.questions.every(q => q.category === first);
+  const singleTopic = ["exam", "review", "bookmarks", "atlas"].includes(round.mode) && round.questions.every(q => q.category === first);
   const category = round.dailyDate ? "" : singleTopic ? first : round.settings?.category;
   const name = round.dailyDate ? "Daily" : category ? round.questions[0].categoryLabel || category : "Mixed";
   const size = `${total} ${total === 1 ? "question" : "questions"}`;

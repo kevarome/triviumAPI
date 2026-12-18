@@ -11,7 +11,7 @@ let dailyInfoRefresh;
 
 export function modeFromLocation() {
   const mode = new URLSearchParams(location.search).get("mode");
-  return ["daily", "retry", "review", "archive", "exam", "challenge", "bookmarks"].includes(mode) ? mode : "practice";
+  return ["daily", "retry", "review", "archive", "exam", "challenge", "bookmarks", "atlas"].includes(mode) ? mode : "practice";
 }
 
 export function applyMode(mode) {

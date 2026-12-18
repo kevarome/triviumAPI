@@ -41,7 +41,7 @@ const questionFrame = byId("question-capture");
 const flag = byId("flag-question");
 const guess = byId("guess-question");
 const specialModes = { exam: "Exam", challenge: "Friend challenge", review: "Smart Review",
-  archive: "Daily archive", bookmarks: "Bookmarks" };
+  archive: "Daily archive", bookmarks: "Bookmarks", atlas: "Star Atlas" };
 const screens = ["welcome-screen", "question-screen", "results-screen"].map(byId);
 let mode = modeFromLocation();
 let round;
@@ -105,7 +105,7 @@ function answerOption(choice, position, multiple, selection) {
 }
 
 function showFlag() {
-  guess.hidden = !["practice", "exam", "review"].includes(mode);
+  guess.hidden = !["practice", "exam", "review", "atlas"].includes(mode);
   guess.setAttribute("aria-pressed", String(!!round.guesses?.includes(round.questions[round.index].id)));
   guess.disabled = Boolean(round.sent);
   const marked = !!round.marked?.includes(round.index);
@@ -308,7 +308,7 @@ async function showResult(moveFocus = true) {
   showReview(finished.result);
   nextDailyAvailable = false;
   setReplayLabel(finished.retry ? "Back to scorecard" : finished.dailyDate ? "Play practice"
-    : mode === "exam" ? "New variant" : mode === "archive" ? "Daily collection"
+    : mode === "atlas" ? "Back to Star Atlas" : mode === "exam" ? "New variant" : mode === "archive" ? "Daily collection"
     : mode === "review" ? "Review schedule" : mode === "bookmarks" ? "Back to bookmarks" : "Play again");
   if (finished.dailyDate) renderDailyProgress(finished, true);
   showScreen("results-screen", moveFocus);
@@ -616,6 +616,12 @@ byId("play-again").addEventListener("click", () => {
   if (round?.retry) {
     saveRound(null, "retry");
     openMode(round.retry.sourceMode);
+    return;
+  }
+  if (mode === "atlas") {
+    const star = round.questions[0];
+    saveRound(null, mode);
+    location.href = "/profile/#atlas/" + star.category + "/" + star.id;
     return;
   }
   if (mode === "daily" && !nextDailyAvailable) {

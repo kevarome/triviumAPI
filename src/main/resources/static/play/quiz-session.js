@@ -3,7 +3,7 @@ const roundKey = "trivium.round.v1";
 const dailyRoundKey = "trivium.daily-round.v1";
 const retryRoundKey = "trivium.retry-round.v1";
 const roundKeys = { practice: roundKey, daily: dailyRoundKey, retry: retryRoundKey };
-for (const mode of ["review", "archive", "exam", "challenge", "bookmarks"]) roundKeys[mode] = `trivium.${mode}-round.v1`;
+for (const mode of ["review", "archive", "exam", "challenge", "bookmarks", "atlas"]) roundKeys[mode] = `trivium.${mode}-round.v1`;
 
 // A player survives browser restarts. Each tab owns its own unfinished round.
 function readSaved(area, key) {
