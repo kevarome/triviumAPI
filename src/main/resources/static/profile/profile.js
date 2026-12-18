@@ -196,8 +196,8 @@ function renderMap(categories) {
 }
 
 function changeView(categories) {
-  const [view, category] = location.hash.split("/");
-  const atlas = view === "#atlas";
+  const [view, category, question] = location.hash.split("/");
+  const atlas = view === "#atlas" || view === "#achievements";
   byId("stats-panel").hidden = atlas;
   byId("atlas-panel").hidden = !atlas;
   byId("stats-link").removeAttribute("aria-current");
@@ -205,12 +205,14 @@ function changeView(categories) {
   byId(atlas ? "atlas-link" : "stats-link").setAttribute("aria-current", "page");
   set("title", atlas ? "Star Atlas" : "My progress");
   document.title = byId("title").textContent + " · TriviumAPI";
-  if (atlas) {
+  if (atlas && categories.length) {
     const selected = categories.find(c => c.id === category)
       ?? categories.toSorted((a, b) => earned(b) - earned(a))[0];
     selectCategory(selected);
   }
-  window.scrollTo(0, 0);
+  if (view === "#history") byId("history").parentNode.scrollIntoView();
+  else if (view === "#achievements") byId("milestones").scrollIntoView({ block: "center" });
+  else window.scrollTo(0, 0);
 }
 
 function showStatus(message) {
