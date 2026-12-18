@@ -2,6 +2,8 @@
 
 TriviumAPI is a Spring Boot trivia app for authoring questions, playing quizzes, and tracking all-time standings. It uses a local H2 file database.
 
+The [illustrated design guide](docs/DESIGN.md) explains the interface, motion, themes and study flows, with a [gallery of Star Atlas rewards](docs/DESIGN.md#reward-gallery).
+
 ## Run locally
 
 Install JDK 27 and Maven 3.10.2, then run this command from the repository root.

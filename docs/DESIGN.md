@@ -8,6 +8,8 @@ That continuity is the main design choice behind Trivium. Cards represent things
 
 *The two most important numbers here are 5 and 843. Five is the commitment the player is making. The other number describes the pool the deck can draw from.*
 
+[Choosing a round](#choosing-a-round) · [Answering questions](#answering-questions) · [The scorecard](#the-scorecard) · [Study tools](#study-tools) · [Daily Challenge](#daily-challenge) · [Standings and statistics](#standings-and-statistics) · [Star Atlas](#star-atlas) · [Reward gallery](#reward-gallery) · [Themes](#themes) · [Motion and access](#motion-and-access)
+
 ## Choosing a round
 
 ### Two ways to choose, one selection
@@ -169,3 +171,142 @@ Practice earns one point per correct answer. Equal totals share a rank. The all-
 The top row separates accuracy, volume, coverage, pace and Daily streak. The trend chart puts the latest result in context. Beside it, **Practice next** identifies a weak topic and offers a direct route into a round. Category breakdowns, frequently missed questions and round history let the player investigate the recommendation.
 
 The player key carries private progress, bookmarks, saved Practice rounds and study records between devices. The browser holds preferences, exam presets, selected card cosmetics and local score comparisons. **Copy key** and **Use an existing player key** reconnect the same player elsewhere. Treat that key as private.
+
+## Star Atlas
+
+### Find one question in a bank of hundreds
+
+![Your universe with ten category spirals, each centered on a recognizable category icon and labeled with a coverage count](images/design/universe.png)
+
+Each point around a category symbol is one active practice question. A spiral distributes points around a clear center. Related questions occupy nearby sectors, with lines joining questions from the same source or category. The varying density gives an immediate sense of scale. ISA has a visibly larger bank than Geography, and the fractions underneath give exact counts.
+
+The map answers two different questions. **Coverage** counts each question the player has ever answered correctly once. **Star appearance** reflects the balance of correct answers and misses. That explains the amber ring around General knowledge at 50/50 in this example. The player has covered every question and still has reasons to revisit some.
+
+| Star | What it means | Why it looks that way |
+| --- | --- | --- |
+| Unseen | No recorded attempts | Faint dots show the extent of the bank without dominating it. |
+| Missed | A miss with no correct answer yet, below the frequent-miss threshold | A warm dot distinguishes a first difficulty from untouched material. |
+| Correct | At least one correct answer, below the mastered threshold and outside the frequent-miss rule | A lit point records the first success. |
+| Mastered | At least two correct answers and more correct answers than misses | The brightest treatment signals repeated success. |
+| Often missed | At least two misses, with misses equal to or greater than correct answers | A pulsing amber point draws attention to where practice may help most. This rule takes priority. |
+
+![Geography zoomed in with a selected star, the question about Greece and Turkey, its attempt record and a Practice question button](images/design/star.png)
+
+Selecting a category expands the map. A ring locates the selected star, and a reading panel gives the prompt, counts and **Practice question** action. Dragging and zooming support exploration. Previous, next and arrow controls give a predictable route through dense regions. The single-question round is unranked and returns to the Atlas.
+
+### Read the six milestone stars
+
+![General knowledge selected in Constellations, with six earned milestones and three unlocked equipment menus](images/design/milestones.png)
+
+The smaller constellation map gives each category six milestones regardless of bank size. Selecting a symbol puts the checklist, preview, next threshold and equipment in one panel. A player can tell which achievement is missing without guessing from an empty point.
+
+For the 50-question General knowledge bank, the six goals are to finish a round, score at least 80% on five or more questions, get 25 different questions right, complete a perfect round of ten or more, attempt every question and answer every question correctly at least once. The numerical targets shrink for smaller banks. Where questions have sources, the coverage goal tracks completion across quizzes, exams or lectures.
+
+The accuracy and perfect-round goals each measure a single round. Coverage accumulates across rounds. A later miss can change a question's appearance on the map while an earned milestone stays lit.
+
+## Reward gallery
+
+**The percentage changes the card automatically. The star count unlocks choices.** For example, getting ten different General knowledge questions right earns the 20% border. Whether the player can change its color depends on how many milestones they have earned.
+
+### Six stages of the same card
+
+| 0% · Printed | 20% · Embossed | 40% · Illuminated |
+| --- | --- | --- |
+| ![Printed lime General knowledge card with engraved stars](images/design/tier-0.png) | ![Embossed General knowledge card with a raised inner rim](images/design/tier-1.png) | ![Illuminated card with a glowing book constellation above the name](images/design/tier-2.png) |
+| The name, pattern and category color establish the basic card. | A bevel just inside the edge rewards the first ten distinct correct answers. | The book appears in a lit medallion above the name, linking the card back to its Atlas symbol. |
+
+| 60% · Animated | 80% · Holographic | 100% · Legendary |
+| --- | --- | --- |
+| ![Animated stage with a luminous sweep crossing the engraved pattern](images/design/tier-3.png) | ![Holographic stage with diagonal bands of iridescent foil](images/design/tier-4.png) | ![Legendary stage with a gold frame and starburst in the top corner](images/design/tier-5.png) |
+| Light moves over the face and the engraving drifts behind the fixed title. | Iridescent bands catch the eye across a wider area of the card. | A gold frame, turning starburst and deeper three-dimensional shuffle mark full coverage. |
+
+The card keeps its name, silhouette and central reading area throughout. The first change is at the edge. Later effects move inward, but the category remains identifiable in a fast shuffle. The full-motion Legendary turn takes about 680 ms at a deliberate pace, compared with 460 ms for a standard shuffle.
+
+### What the player can equip
+
+| Milestones in one category | Control unlocked | Choices |
+| --- | --- | --- |
+| 2 stars | Constellation color | Original, Aquamarine, Rose, Ice blue |
+| 4 stars | Card back | Classic, Orbit, Lattice |
+| 6 stars | Finish | Matte, Prismatic, Sunrise gold |
+
+These four screenshots show the same fully mastered card. Compare the ink around the title, the exposed edges of the cards behind it and the light across the front.
+
+| Original · Classic · Matte | Rose · Orbit · Prismatic |
+| --- | --- |
+| ![Lime matte face with diagonal Classic backs and a gold Legendary frame](images/design/reward-classic.png) | ![Pink face with rainbow foil and purple concentric Orbit backs](images/design/reward-orbit.png) |
+| **Aquamarine · Lattice · Sunrise gold** | **Ice blue · Orbit · Matte** |
+| ![Aquamarine center surrounded by Sunrise gold foil with crosshatched Lattice backs](images/design/reward-lattice.png) | ![Pale blue matte card and purple Orbit backs](images/design/reward-ice.png) |
+
+The three menus work independently. An unlocked finish overrides the automatic hologram, so a player can equip Matte and keep the Legendary frame. Prismatic is the default after all six milestones. Selections are saved per player and category in the current browser. This lets a player give each subject its own look without changing the app-wide theme.
+
+## Themes
+
+### One visual hierarchy in five palettes
+
+The Mixed card makes a useful comparison because it carries no category color. Look at the relationship between the question mark, paper, card backs and sky. Each palette changes all four together.
+
+| Midnight | Eclipse | Dawn | Nebula | Monochrome |
+| --- | --- | --- | --- | --- |
+| ![Lime face and navy backs](images/design/theme-midnight.png) | ![Mint face and teal backs](images/design/theme-eclipse.png) | ![Ivory face and terracotta backs](images/design/theme-dawn.png) | ![Lilac face and violet backs](images/design/theme-nebula.png) | ![White face and graphite backs](images/design/theme-monochrome.png) |
+
+| Theme | Page and primary accent | Design choice |
+| --- | --- | --- |
+| Midnight | `#10131F` and `#D7F85A` | The default navy leaves room for a bright lime action, individual category hues and the gold of a reward. |
+| Eclipse | `#000000` and `#4DFDDE` | Black surrounds near-black panels. Fine teal edges and mint selection marks separate interactive surfaces. |
+| Dawn | `#FBF3E6` and `#9D3729` | Warm paper, dark ink and terracotta keep the deck and page close in brightness. Darker constellation inks prevent pale stars from disappearing. |
+| Nebula | `#130F2C` and `#E7A8FF` | A violet sky and lilac actions carry the theme into the card backs. Cyan and pink distinguish review outcomes. |
+| Monochrome | `#111111` and `#EEEEEE` | Lightness, line weight and shape do most of the work. Category symbols and status labels remain useful when hues are subdued. |
+
+Three kinds of color coexist. The **theme accent** identifies actions and selections. The **category color** identifies a subject across screens. **Outcome colors** explain a graded result. A selected answer can carry the theme accent before the app knows whether it is correct. After grading, words and symbols make the outcome explicit. In Dawn, teal checks and berry crosses work on warm paper without a bright border around every review card.
+
+### Typography and spacing
+
+Heavy **Barlow Condensed** gives short headlines and large scores a narrow footprint. A system sans serif handles instructions, choices and explanations. Monospaced labels and digits make a timer, fraction or question number easy to locate while it changes. Small uppercase labels describe the section, leaving the largest type for the decision or result.
+
+The main page width caps at 1160 pixels. A centered header, consistent gutters and rounded panels keep the setup, quiz and results aligned. At 720 pixels and below, the setup becomes one column and the action bar sticks to the bottom. Compact four-choice sets can still use two columns at intermediate widths. The category picker and Atlas reflow independently because their smallest useful unit is a card or a constellation.
+
+## Motion and access
+
+### Spend time where the player needs an explanation
+
+The first deal travels farther than the next question. Opening the deck changes the whole screen, so the card needs time to connect its starting and ending positions. By question ten the player already understands the relationship. Repeating a long flight on every answer would interrupt the reading rhythm.
+
+| Interaction | What moves in Full motion | Why |
+| --- | --- | --- |
+| Arriving at Play | The headline draws in and a wave of theme color crosses the letters. The deck tilts and the dot field responds to the pointer. | The deck suggests that it can be handled before a player clicks it. |
+| Hovering over an action | Primary buttons respond to pointer proximity. Start quiz and Play again roll their letters in sequence. Menu icons animate within their controls. | The action gets emphasis while the text and hit area stay predictable. |
+| Changing category | The front card arcs away. Stars move between positions, and connecting lines redraw. The open hand staggers visible cards by 14 ms. | The same choice appears to move between the selector, sky and hand. |
+| Starting a round | The front card expands into the question area over about 510 ms. | A player can follow the selected subject into the quiz. |
+| Changing an answer | A themed highlight follows the pointer. The selection marker travels for about 200 ms, curving through the gaps between choices. | The player can see which choice lost selection and which gained it. |
+| Saving a question | A miniature copy of the prompt flies toward the bookmark icon. | The movement identifies what was saved and where the action completed. |
+| Advancing | The next question settles in about 245 ms. A small card returns toward the visible progress target. | The previous answer has a destination while the next prompt becomes readable quickly. |
+| Finishing | The numbered result strip fades in at its final size. Short strips stagger by 10 ms per item. Above 12 items the whole strip fades together. | The score remains steady and a long exam avoids a long cascade. |
+| Reviewing and retrying | Review unfolds in about 400 ms. A numbered jump traces its destination. Missed cards gather into a new pile for retry. | The player can follow a particular error from the summary to its explanation and back into practice. |
+| Earning a result | Rank changes animate. Personal bests can receive laurels, a short perfect round gets sparkles, and longer perfect rounds get a burst. Retry recoveries have their own emblem. | A different visual treatment tells the player which achievement the app is recognizing. |
+
+### Give the player control
+
+![Settings with five theme swatches, three motion levels, sound and haptic switches and the shortcut legend](images/design/settings.png)
+
+Motion follows the operating system's reduced-motion preference until the player chooses a level. **Full** includes the flights, tilt, rolling digits and star effects. **Subtle** keeps brief fades while removing decorative movement. **Reduced** goes straight to the resting state. The selected answer, earned frame, score and status text remain available at every level.
+
+Sound starts off. Optional paper flicks accompany dealing, short tones acknowledge selections and saves, and a rising chord marks completion. A perfect result adds a higher note. Supported touch devices can give a brief vibration when a card snaps into place. Each cue has a visible equivalent.
+
+| Context | Keyboard path |
+| --- | --- |
+| Quiz | **1–4** select or undo the first four choices. Higher number keys work for additional choices. **F** flags and **Enter** continues. |
+| Progress strip | **Arrow keys** browse, **Home** and **End** reach the extremes, **Enter** or **Space** opens the previewed question, **Esc** dismisses the preview. |
+| Exam | **P** and **N** move between questions. **G** opens the review grid. |
+| Flashcards | With the card focused, **Space** flips it. **1–4** rate the revealed answer. |
+| Preferences and focus | **?** opens Play settings. **Esc** leaves Focus mode. |
+
+### Keeping the question bank trustworthy
+
+Reporting stays beside the question so the player can identify incorrect answers, unclear wording or broken images while the context is visible. The administrator can inspect the original question and its answers, edit an eligible question and resolve the report. Editing creates a revision, so an old scorecard still refers to the question the player saw.
+
+The question bank also supports category and status filters, authoring, archiving and validated JSON batch imports. The API documentation is available from Explore for people who want to work with the same questions and scoring rules programmatically.
+
+---
+
+*Screenshots were captured from the running app at revision `067132e` using temporary demo players and the 843-question starter bank. The desktop and phone examples use the same question. The shuffle is paused mid-flight, and the reward gallery shows real card states at successive thresholds. Names, ranks, timings and dates are examples.*
