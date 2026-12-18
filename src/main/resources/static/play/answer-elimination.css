@@ -1,4 +1,6 @@
 /* The strike control sits inside the answer without moving its selection marker. */
+#choices { --strike-ink: var(--lime); }
+:root[data-theme=midnight] #choices { --strike-ink: #ffc498; }
 #choices .answer-text {
   position: relative;
   width: fit-content;
@@ -33,9 +35,17 @@
 }
 .eliminate-choice[aria-pressed=false] path:last-child,
 .eliminate-choice[aria-pressed=true] path:first-child { display: none; }
-.eliminate-choice[aria-pressed=true] { color: #ffc498; }
+.eliminate-choice[aria-pressed=true] {
+  color: var(--strike-ink);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+.eliminate-choice[aria-pressed=true] svg { stroke-width: 2.3; }
 @media (hover: hover) {
-  .eliminate-choice:hover { color: #ffc498; background: #ffc49814; }
+  .eliminate-choice:hover {
+    color: var(--strike-ink);
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
 }
 #choices:disabled .eliminate-choice, .answer:has(input:checked) .eliminate-choice { visibility: hidden; }
 .answer-strike {
@@ -46,18 +56,26 @@
   overflow: visible;
   pointer-events: none;
   fill: none;
-  stroke: #ffc498;
-  stroke-width: 1.9;
+  stroke: var(--strike-ink);
+  stroke-width: 2.6;
   stroke-linecap: round;
   clip-path: inset(-3px calc(100% + 3px) -3px -3px);
 }
 #choices:enabled .answer:has(.eliminate-choice[aria-pressed=true]) {
-  color: var(--muted);
-  border-color: #353e54;
-  background-color: #1d2334;
-}
-#choices:enabled .answer:has(.eliminate-choice[aria-pressed=true]) .answer-strike {
-  clip-path: inset(-3px);
+  --choice-background: color-mix(in srgb, var(--muted) 9%, var(--stage));
+  background-color: var(--choice-background);
+  border: 1px dashed color-mix(in srgb, var(--muted) 65%, var(--stage));
+
+  @media (forced-colors: none) {
+    /* Fade the content without losing the pen stroke or the restore control. */
+    .answer-text > span:first-child { opacity: .65; }
+    .answer-key, .answer-check { opacity: .5; }
+    .answer-text:has(img, code) .answer-strike {
+      filter: drop-shadow(0 1px var(--stage)) drop-shadow(0 -1px var(--stage));
+    }
+  }
+  .answer-strike { clip-path: inset(-3px); }
+  &::before, &::after { opacity: 0; }
 }
 @media (hover: none), (pointer: coarse) {
   :root[data-motion="full"] #choices:enabled .answer {
@@ -69,6 +87,9 @@
 }
 :root[data-motion="full"] .answer-strike {
   transition: clip-path 265ms cubic-bezier(.35, .03, .2, 1);
+}
+:root[data-motion="full"] .answer-text > span:first-child {
+  transition: opacity 180ms ease;
 }
 @media (max-width: 720px) {
   .eliminate-choice { right: 36px; }

@@ -92,7 +92,8 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 145ms ease;
-    background: radial-gradient(160px circle at var(--answer-x, 50%) var(--answer-y, 50%), #d7f85a17, transparent);
+    background: radial-gradient(160px circle at var(--answer-x, 50%) var(--answer-y, 50%),
+      color-mix(in srgb, var(--lime) 9%, transparent), transparent);
   }
   #choices:enabled .answer:hover::before { opacity: 1; }
 
@@ -100,7 +101,8 @@
   @supports (mask-composite: exclude) {
     #choices:enabled .answer::after {
       padding: 1px;
-      background: radial-gradient(125px circle at var(--answer-x, 50%) var(--answer-y, 50%), #edff9c, transparent);
+      background: radial-gradient(125px circle at var(--answer-x, 50%) var(--answer-y, 50%),
+        color-mix(in srgb, var(--lime) 70%, var(--ink)), transparent);
       mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
       mask-composite: exclude;
     }
