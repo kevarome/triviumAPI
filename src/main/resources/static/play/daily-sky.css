@@ -33,7 +33,7 @@
 }
 .daily-sky .constellation-star {
   width: clamp(3px, .9cqi, 5px);
-  box-shadow: 0 0 6px #d7dbff, 0 0 13px #a3acffca;
+  box-shadow: none;
 }
 .daily-sky .constellation-star:last-child {
   width: clamp(4px, 1.2cqi, 7px);

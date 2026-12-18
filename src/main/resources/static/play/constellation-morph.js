@@ -26,8 +26,7 @@ function snapshot(symbols) {
   return { stars, lines };
 }
 
-// Sample across the whole Mixed sky. Extra stars rise from, or sink into,
-// the nearby background instead of sending a hundred trails over the cards.
+// Stars without a counterpart rise from or sink into the nearby background.
 function routes(from, to, width, height) {
   function spread(points, count) {
     const slots = [];
@@ -123,13 +122,10 @@ function animate(sky, from, to, finish) {
         }
       }
       ctx.globalAlpha = alpha;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = ratio * 7;
       ctx.fillStyle = light > .78 ? "#fff" : color;
       ctx.beginPath();
       ctx.arc(x, y, radius * (1 + light * .4), 0, 2 * Math.PI);
       ctx.fill();
-      ctx.shadowBlur = 0;
     }
     frame = requestAnimationFrame(draw);
   }

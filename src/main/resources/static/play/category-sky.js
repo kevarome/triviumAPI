@@ -62,10 +62,9 @@ function buildConstellation(category, left, top, strokes) {
 const symbols = constellations.map(values => buildConstellation(...values));
 sky?.append(...symbols);
 
-export function showCategoryConstellations(categories) {
-  const selected = new Set(categories);
+export function showCategoryConstellation(category) {
   for (const symbol of symbols) {
-    symbol.hidden = !selected.has(symbol.dataset.category);
+    symbol.hidden = symbol.dataset.category !== category;
   }
 }
 

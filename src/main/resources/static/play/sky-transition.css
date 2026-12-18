@@ -14,7 +14,6 @@
   [data-shifting-sky] .daily-sky .constellation-line {
     display: block;
     background: #fff3af;
-    box-shadow: 0 0 5px #ffe398;
   }
 
   /* The category preview can stay selected even in Daily mode. In that case

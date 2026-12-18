@@ -1,5 +1,5 @@
 /* Each card carries its ink and repeating engraving, including the two faces
-   that can be visible together during a swipe. Mixed keeps the lime deck. */
+   that can be visible together during a swipe. Mixed follows the active theme. */
 .game-panel { --category-accent: var(--lime); }
 :is([data-category="GENERAL_KNOWLEDGE"], [value="GENERAL_KNOWLEDGE"]) {
   --category-accent: #d7f85a;
@@ -51,10 +51,7 @@
 .category-icon .constellation-line { opacity: .88; }
 .category-icon .constellation-star { width: 2.5px; box-shadow: none; }
 .category-constellation { color: color-mix(in srgb, var(--category-accent) 72%, white); }
-.category-constellation .constellation-star { box-shadow: 0 0 8px currentColor; }
-#welcome-screen[data-category]:not([data-category=""]) .deck-art:not([data-daily])::after {
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--category-accent) 35%, transparent), transparent 62%);
-}
+.category-constellation .constellation-star { box-shadow: none; }
 
 /* The print lives below the type, so each motif can use the same mask on
    bright paper, dark card backs and the score ticket. */

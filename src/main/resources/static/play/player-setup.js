@@ -2,7 +2,7 @@ import { startLabel } from "./daily-round.js?v=glint";
 import { setDeckDepth } from "./deck-depth.js";
 import { rollNumber } from "./rolling-count.js";
 import { paintIcon } from "./category-label.js";
-import { replayCategoryConstellation, showCategoryConstellations } from "./category-sky.js?v=category-hand";
+import { replayCategoryConstellation, showCategoryConstellation } from "./category-sky.js?v=category-hand";
 import { bindCategoryDeck, deckCategory, setDeckCategories, setDeckEnabled,
   syncDeckCategory } from "./category-deck.js?v=riffle";
 import { setStartLabel } from "./button-label.js";
@@ -131,13 +131,6 @@ function updateRoundCount(event) {
   rollNumber(questionCount, count, count === 1 ? " question" : " questions");
 }
 
-function updateCategorySky() {
-  const practice = selectedMode() === "practice";
-  const category = practice ? categorySelect.value : deckCategory();
-  const categories = practice ? selectedMixedCategories() : [];
-  showCategoryConstellations(category ? [category] : categories);
-}
-
 function updateCategorySelectors(event) {
   const practice = selectedMode() === "practice";
   if (practice) syncDeckCategory(categorySelect.value);
@@ -150,7 +143,7 @@ function updateCategorySelectors(event) {
   }
   mixedCategories.hidden = !practice || categorySelect.value !== "" || !mixedOptions.childElementCount;
   mixedCategories.disabled = busy || mixedCategories.hidden;
-  updateCategorySky();
+  showCategoryConstellation(practice ? categorySelect.value : deckCategory());
   updateRoundCount(event);
 }
 
@@ -286,10 +279,7 @@ export function bindPlayerSetup(onStarted) {
     updateCategorySelection();
     rememberPractice();
   });
-  mixedOptions.addEventListener("change", () => {
-    updateCategorySky();
-    updateRoundCount();
-  });
+  mixedOptions.addEventListener("change", updateRoundCount);
   byId("copy-key").addEventListener("click", copyPlayerKey);
   byId("switch-player").addEventListener("click", () => {
     rememberPlayer(null);

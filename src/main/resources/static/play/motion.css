@@ -58,8 +58,7 @@
   min-height: 0;
 }
 
-.round-deck-fade *,
-.round-deck-fade .deck-art::after {
+.round-deck-fade * {
   animation: none !important;
 }
 
@@ -146,16 +145,18 @@
   }
 }
 
-@supports (background-clip: text) {
+@supports (background-clip: text) and (color: color-mix(in srgb, black, white)) {
   @media (forced-colors: none) {
+    :root[data-theme="monochrome"] #welcome-title { --tide-color: var(--muted); }
     :where(:root[data-motion="full"]) #welcome-title {
+      --tide-color: var(--lime);
       background: linear-gradient(
         108deg,
         var(--ink) 30%,
-        #bdf9ff 42%,
-        #68e3dd 48%,
-        #e6fffe 52%,
-        #8cf3ef 57%,
+        color-mix(in srgb, var(--tide-color) 50%, var(--ink)) 42%,
+        var(--tide-color) 48%,
+        color-mix(in srgb, var(--tide-color) 15%, var(--ink)) 52%,
+        color-mix(in srgb, var(--tide-color) 80%, var(--ink)) 57%,
         var(--ink) 70%
       ) 100% center / 420% 100% no-repeat;
       background-clip: text;
@@ -202,16 +203,6 @@
 }
 
 :where(:root[data-motion="full"]) {
-  .deck-art::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -15%;
-    pointer-events: none;
-    background: radial-gradient(ellipse at center, #8188ff80, #626bdb4d 31%, transparent 60%);
-    animation: deck-glow-drift 13s ease-in-out infinite alternate;
-  }
-
   @supports (offset-path: ellipse(50% 50%)) {
     .deck-comet {
       position: absolute;
@@ -219,7 +210,6 @@
       aspect-ratio: 1;
       border-radius: 50%;
       background: #edffa2;
-      box-shadow: 0 0 8px 2px #dcff75a6;
       offset-path: ellipse(50% 50%);
       animation: deck-comet-pass 16s linear infinite;
     }
@@ -279,11 +269,6 @@
       230% 0 / 240% 100% no-repeat;
     animation: sweep-foil 900ms 220ms cubic-bezier(.35, .1, .4, 1) both;
   }
-}
-
-@keyframes deck-glow-drift {
-  from { transform: translate(-24%, -16%); }
-  to { transform: translate(24%, 16%); }
 }
 
 /* Follow the upper arc, then wait offscreen before the next pass. */
