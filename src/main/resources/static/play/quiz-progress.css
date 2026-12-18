@@ -1,6 +1,5 @@
 .quiz-meter {
   position: relative;
-  inline-size: min(44%, 18rem);
   margin-inline-start: auto;
 }
 
@@ -140,8 +139,7 @@
 }
 
 @media (max-width: 530px) {
-  .round-progress { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .quiz-meter { inline-size: min(100%, 18rem); margin-inline-start: 0; }
+  .quiz-meter { margin-inline-start: 0; }
 }
 
 .result-strip {

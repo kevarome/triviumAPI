@@ -45,11 +45,13 @@
 
 /* Keep the printable area flush with the rest of the question panel. */
 .question-capture {
-  margin-top: 20px;
-  padding-block: 50px var(--capture-inset);
-  border: 0;
+  --capture-inset: clamp(10px, 1.4vw, 17px);
+  position: relative;
+  margin: 20px calc(-1 * var(--capture-inset)) 0;
+  padding: 50px var(--capture-inset) var(--capture-inset);
+  border-radius: 2px;
+  background: var(--stage);
 }
-.question-capture .copy-question { right: var(--capture-inset); top: 0; }
 .question-kind, #selection-hint {
   position: absolute;
   top: 0;
@@ -57,7 +59,6 @@
   display: flex;
   align-items: center;
   height: 36px;
-  max-width: calc(100% - 64px - 2 * var(--capture-inset));
   color: var(--muted);
   font: 650 .72rem/1.45 var(--mono);
   text-transform: uppercase;

@@ -279,7 +279,7 @@
   filter: grayscale(1);
 }
 :root[data-theme=dawn] :is(.intro, #recommend-reason, .game-intro, .field-caption, .setup-checks label,
-  .instant-feedback-field, #category-status, .text-button, #play-preferences, #shortcut-hint, .answer-text,
+  .instant-feedback-field, #category-status, .text-button, #play-preferences, .answer-text,
   .play-toggle, #motion-controls label:not(:has(:checked)), .review-item h3, .study-dialog .field) { color: var(--ink); }
 :root[data-theme=dawn] .progress-preview {
   box-shadow: 0 6px 20px #372b3533;
