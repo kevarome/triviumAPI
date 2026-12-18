@@ -82,16 +82,16 @@
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(120deg, transparent 32%, #fff4, transparent 53%, #c8ffff36, transparent 72%) 48% 0 / 300% 100%;
-  animation: shift-luster 4s ease-in-out infinite alternate;
+  animation: shift-luster 4s ease-in-out 2 alternate both;
 }
 [data-tier="3"] :is(.art-core, .category-hand-constellation),
 .foil-preview[data-tier="3"] {
   background-image: radial-gradient(ellipse, color-mix(in srgb, var(--category-accent) 35%, transparent), transparent 46%);
   background-size: 200% 160%;
-  animation: shift-luster 4s ease-in-out infinite alternate;
+  animation: shift-luster 4s ease-in-out 2 alternate both;
 }
 .art-card.front[data-tier="3"] .art-core::before,
-.category-hand-face[data-tier="3"]::before { animation: drift-engraving 15s linear infinite; }
+.category-hand-face[data-tier="3"]::before { animation: drift-engraving 15s linear; }
 @keyframes drift-engraving { to { mask-position: calc(50% + 38px) calc(50% + 38px); } }
 .art-card.front[data-tier="3"] .art-core::before { mask-size: 38px 38px; }
 #welcome-screen .front:is([data-tier="4"], [data-tier="5"]),
@@ -117,7 +117,7 @@
   mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
   mask-composite: exclude;
   background: linear-gradient(125deg, #ca7c1e, #fff4ac 30%, #fff, #fdb842 47%, #fffae7 70%, #bc752a) 40% / 270% 100%;
-  animation: shift-luster 2s ease-in-out infinite alternate;
+  animation: shift-luster 2s ease-in-out 4 alternate both;
 }
 .art-card[data-tier="5"] .mastery-sheen::after, .category-hand-face[data-tier="5"] .mastery-sheen::after {
   content: "";
@@ -128,7 +128,7 @@
   aspect-ratio: 1;
   clip-path: polygon(50% 0, 61% 34%, 85% 15%, 66% 39%, 100% 50%, 66% 61%, 85% 85%, 61% 66%, 50% 100%, 39% 66%, 15% 85%, 34% 61%, 0 50%, 34% 39%, 15% 15%, 39% 34%);
   background: #82591b;
-  animation: legendary-orbit 12s linear infinite;
+  animation: legendary-orbit 12s linear;
 }
 @keyframes legendary-orbit { to { rotate: 360deg; } }
 @keyframes shift-luster { from { background-position-x: 98%; } to { background-position-x: 2%; } }

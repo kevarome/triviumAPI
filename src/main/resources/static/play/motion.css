@@ -161,15 +161,15 @@
       ) 100% center / 420% 100% no-repeat;
       background-clip: text;
       color: transparent;
-      animation: title-tide 7s ease-in-out infinite;
+      animation: title-tide 7s ease-in-out;
     }
     :where(:root[data-motion="full"]) .welcome-heading[data-draw-title] #welcome-title {
-      animation: title-fill-in 1.4s ease both, title-tide 7s 1.4s ease-in-out infinite;
+      animation: title-fill-in 1.4s ease both, title-tide 7s 1.4s ease-in-out;
     }
   }
 }
 
-/* Sweep in, wash back out, then leave a beat of still water between waves. */
+/* Finish at the resting gradient so the title stops repainting after the sweep. */
 @keyframes title-tide {
   0%, 94%, 100% { background-position-x: 100%; }
   44%, 50% { background-position-x: 0%; }
@@ -211,7 +211,7 @@
       border-radius: 50%;
       background: #edffa2;
       offset-path: ellipse(50% 50%);
-      animation: deck-comet-pass 16s linear infinite;
+      animation: deck-comet-pass 4.64s 1.6s linear both;
     }
 
     .deck-comet::before {
@@ -227,28 +227,28 @@
   }
 
   .deck-art .art-spark {
-    animation: star-twinkle 7.4s 750ms ease-in-out infinite both;
+    animation: star-twinkle 2.8s 750ms ease-in-out both;
   }
 
   .deck-art .spark-far {
-    animation-duration: 9.1s;
+    animation-duration: 3.46s;
     animation-delay: 3.6s;
   }
 
   .deck-art .spark-upper-right {
-    animation-duration: 10.8s;
+    animation-duration: 4.1s;
     animation-delay: 5.2s;
   }
 
   @supports (offset-path: ellipse(50% 50%)) {
     .deck-art .spark-upper-right {
-      animation: star-twinkle 10.8s 5.2s ease-in-out infinite both,
-        comet-star-glint 16s ease-in-out infinite;
+      animation: star-twinkle 4.1s 5.2s ease-in-out both,
+        comet-star-glint 1.44s 5.28s ease-in-out;
     }
   }
 
   .deck-art .spark-lower-left {
-    animation-duration: 8.3s;
+    animation-duration: 3.15s;
     animation-delay: 2.1s;
   }
 
@@ -271,22 +271,21 @@
   }
 }
 
-/* Follow the upper arc, then wait offscreen before the next pass. */
+/* A single pass meets the upper star at 5.76s. */
 @keyframes deck-comet-pass {
-  0%, 10% { offset-distance: 52%; opacity: 0; }
-  14% { opacity: 1; }
-  33% { opacity: 1; }
-  39%, 100% { offset-distance: 97%; opacity: 0; }
+  from { offset-distance: 52%; opacity: 0; }
+  14%, 79% { opacity: 1; }
+  to { offset-distance: 97%; opacity: 0; }
 }
 
 @keyframes comet-star-glint {
-  0%, 33%, 42%, 100% { transform: scale(1); filter: none; }
-  36% { transform: scale(1.35); filter: brightness(1.6); }
+  0%, 100% { transform: scale(1); filter: none; }
+  33% { transform: scale(1.35); filter: brightness(1.6); }
 }
 
 @keyframes star-twinkle {
-  0%, 38%, 100% { opacity: .64; scale: .94; }
-  18% { opacity: 1; scale: 1.19; }
+  0%, 100% { opacity: .64; scale: .94; }
+  47% { opacity: 1; scale: 1.19; }
 }
 
 /* Individual translate preserves the artwork's resting rotation and perspective. */
