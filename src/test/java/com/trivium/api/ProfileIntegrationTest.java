@@ -82,6 +82,7 @@ class ProfileIntegrationTest {
         sessions.saveAndFlush(new QuizSession(player, "pending", List.of(multi)));
 
         var weak = profile.dashboard(key);
+        assertThat(profile.cards(key).getBody()).isEqualTo(weak.categories());
         assertThat(profile.universe(key).getBody()).containsExactly(new ProfileService.QuestionStar(
                 multi.getId(), QuestionCategory.OS_LECTURES, 3, "Select both", 0, 2));
         assertThat(weak.rounds()).isEqualTo(2);
@@ -96,6 +97,11 @@ class ProfileIntegrationTest {
         submit(player, multi, at.minusSeconds(30), 1, List.of(b, a));
         submit(player, multi, at, 1, List.of(a, b));
         var progress = profile.dashboard(key);
+        var cards = profile.cards(key);
+        assertThat(cards.getHeaders().getCacheControl()).isEqualTo("no-store");
+        assertThat(cards.getBody()).isEqualTo(progress.categories());
+        assertThat(profile.cards(other).getBody()).singleElement().satisfies(c -> assertThat(c.mastered()).isZero());
+        assertThatThrownBy(() -> profile.cards(null)).isInstanceOf(ResponseStatusException.class);
         assertThat(progress.seconds()).isEqualTo(48);
         assertThat(progress.timedQuestions()).isEqualTo(4);
         assertThat(progress.categories()).singleElement().satisfies(category -> {
@@ -116,6 +122,7 @@ class ProfileIntegrationTest {
         assertThat(retired.rounds()).isEqualTo(4);
         assertThat(retired.mostMissed()).isEmpty();
         assertThat(retired.categories()).isEmpty();
+        assertThat(profile.cards(key).getBody()).isEmpty();
     }
 
     @Test

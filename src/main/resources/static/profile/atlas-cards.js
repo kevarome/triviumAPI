@@ -128,9 +128,9 @@ export async function applyAtlasCards(player) {
   refreshCards([]);
   if (!player) return;
   try {
-    const profile = await requestJson("/api/profile", { apiKey: player.apiKey });
+    const categories = await requestJson("/api/profile/cards", { apiKey: player.apiKey });
     if (requested !== generation) return;
-    decorate(player, profile.categories);
+    decorate(player, categories);
   } catch {
     // An unavailable profile should never prevent a round from starting.
   }

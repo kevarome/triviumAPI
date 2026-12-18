@@ -36,6 +36,12 @@ class ProfileController {
         return profiles.dashboard(auth.requirePlayer(key));
     }
 
+    @GetMapping("/api/profile/cards")
+    @ResponseBody
+    ResponseEntity<List<ProfileService.Category>> cards(@RequestHeader(value = "X-API-KEY", required = false) String key) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(profiles.cards(auth.requirePlayer(key)));
+    }
+
     @GetMapping("/api/profile/unlocks")
     @ResponseBody
     List<QuestionCategory> unlocks(@RequestHeader(value = "X-API-KEY", required = false) String key) {

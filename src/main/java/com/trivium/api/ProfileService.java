@@ -46,9 +46,12 @@ class ProfileService {
                 weakTopics(answers), mostMissed(answers), rounds.stream().limit(20).toList());
     }
 
+    List<Category> cards(User player) {
+        return categories(history.answers(player.getId()));
+    }
+
     List<QuestionCategory> unlocks(User player) {
-        return categories(history.answers(player.getId())).stream()
-                .filter(Category::unlocked).map(Category::id).toList();
+        return cards(player).stream().filter(Category::unlocked).map(Category::id).toList();
     }
 
     record QuestionStar(long id, QuestionCategory category, Integer source, String text,
